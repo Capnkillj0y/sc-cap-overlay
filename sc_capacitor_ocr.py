@@ -19,9 +19,14 @@ RUN
   python sc_capacitor_ocr.py
 """
 
-__version__ = "1.3.3"  # bump this before publishing each GitHub release
+__version__ = "1.3.4"  # bump this before publishing each GitHub release
 
 import sys
+if __name__ == "__main__" and sys.argv[1:] == ["--test-key-storage"]:
+    import game_link
+    game_link.smoke_test()
+    raise SystemExit(0)
+
 # Run the separate replacement helper before loading OCR/Tk or the application.
 if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "--apply-update":
     from updater import apply_update

@@ -82,7 +82,7 @@ class TelemetryOnly(unittest.TestCase):
             save.assert_not_called()
             self.send("nominal")
             self.send("major_on")
-            save.assert_called_once_with("test-placeholder")
+            save.assert_called_once_with("test-placeholder",r.folder)
         self.assertNotIn("test-placeholder", (r.folder / "rwr.log").read_text())
 
     def test_game_start_and_exit(self):

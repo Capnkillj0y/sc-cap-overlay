@@ -45,13 +45,15 @@ def main():
     if not args.metadata_only:
         if os.name!='nt': raise RuntimeError('Build this Windows release on Windows or use the included GitHub workflow.')
         cmd=[sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onefile','--windowed',
-             '--name','SC_Capacitor_Overlay','--icon','sc_capacitor.ico','--hidden-import','glass_skin','--hidden-import','updater','--collect-submodules','grpc','--hidden-import','google.protobuf.internal.api_implementation','--hidden-import','google._upb._message','--collect-all','pygame']
+             '--name','SC_Capacitor_Overlay','--icon','sc_capacitor.ico','--hidden-import','win32cred','--hidden-import','win32crypt','--hidden-import','glass_skin','--hidden-import','updater','--collect-submodules','grpc','--hidden-import','google.protobuf.internal.api_implementation','--hidden-import','google._upb._message','--collect-all','pygame']
         for name in ('sc_capacitor.ico','sc_capacitor_icon.png','glass_cockpit_skin.png','update_config.json'):
             cmd+=['--add-data',name+';.']
         cmd += ['--add-data', 'assets/Orbitron.ttf;assets', '--add-data', 'assets/Orbitron-OFL.txt;assets']
         subprocess.run(cmd+['sc_capacitor_ocr.py'],check=True)
         exe=Path('dist')/ASSET
         if not exe.is_file(): raise RuntimeError('Build did not produce the release executable.')
+        if os.environ.get('GITHUB_ACTIONS') == 'true':
+            subprocess.run([str(exe.resolve()), '--test-key-storage'],check=True,timeout=60)
         Path(str(exe)+'.sha256').write_text(sha256_file(exe)+'  '+ASSET+'\n',encoding='ascii')
         build_installer(version)
     Path('release-info.json').write_text(json.dumps({'version':version,'tag':'v'+version}),encoding='utf-8')

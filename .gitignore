@@ -41,3 +41,4 @@ rwr.json
 rwr*.log
 voices/
 RWR-Tones.zip
+*.dpapi

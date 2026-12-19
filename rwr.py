@@ -44,7 +44,7 @@ class RWR:
                 self.game_open = True
                 if not self.paused and not self.stream and not self.needs_key:
                     try:
-                        key = game_link.read()
+                        key = game_link.read(self.folder)
                     except Exception:
                         self.app.feed_readout.config(
                             text="KEY UNAVAILABLE • OPEN SETUP"
@@ -84,7 +84,7 @@ class RWR:
 
     def forget(self):
         try:
-            game_link.forget()
+            game_link.forget(self.folder)
         except Exception:
             self.note.config(text="Windows could not remove the saved passphrase.")
             return
@@ -201,7 +201,7 @@ class RWR:
         )
         self.source.grid(row=14, columnspan=3)
         self.key_status = ttk.Label(
-            f, text="Valid keys save to Windows Credential Manager"
+            f, text="Valid keys are saved for this Windows user"
         )
         self.key_status.grid(row=16, columnspan=2, sticky="w")
         ttk.Button(f, text="Forget key", command=self.forget).grid(row=16, column=2)
@@ -368,11 +368,13 @@ class RWR:
         ship, maker, state = self.current[:3]
         if state in STATES and self.pending:
             try:
-                game_link.save(self.pending)
-                self.key_status.config(text="Key saved • disconnect to change")
-            except Exception:
+                storage = game_link.save(self.pending, self.folder)
+                self.key_status.config(text=f"Key saved • {storage}")
+            except game_link.StorageError as exc:
+                self.key_status.config(text=f"Connected • key not saved ({exc})")
+            except Exception as exc:
                 self.key_status.config(
-                    text="Connected, but Windows could not save the key"
+                    text=f"Connected • key not saved ({game_link.error_code(exc)})"
                 )
             finally:
                 self.pending = None

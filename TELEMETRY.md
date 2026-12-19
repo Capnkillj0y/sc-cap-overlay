@@ -1,8 +1,8 @@
-# RWR setup • 1.3.3
+# RWR setup • 1.3.4
 
 Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open RWR Setup and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Closing the panel leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
-After the first successful stream, the key is saved in Windows Credential Manager for this Windows user. Disconnect and connect with a new passphrase to replace it. Forget key disconnects and removes the stored credential. Forget it before uninstalling if you want it removed. The overlay checks for StarCitizen.exe every three seconds. A rejected key opens setup for correction. Transport failures retry with a warning after 30 seconds. If the feed stalls, live alerts stop after one second.
+After the first successful stream, the key is saved in Windows Credential Manager for this Windows user. If that fails, the app saves a user-scoped Windows DPAPI encrypted file in the local data folder. Both methods verify the saved key before reporting success. Disconnect and connect with a new passphrase to replace it. Forget key disconnects and removes the stored credential. Forget it before uninstalling if you want it removed. The overlay checks for StarCitizen.exe every three seconds. A rejected key opens setup for correction. Transport failures retry with a warning after 30 seconds. If the feed stalls, live alerts stop after one second.
 
 ## Missile settings
 

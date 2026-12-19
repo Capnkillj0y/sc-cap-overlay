@@ -1,4 +1,4 @@
-# SC Capacitor Overlay 1.3.3
+# SC Capacitor Overlay 1.3.4
 
 ## Windows quick start
 
