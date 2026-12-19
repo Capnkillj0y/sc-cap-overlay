@@ -2,6 +2,9 @@
 
 import os
 import tkinter as tk
+import customtkinter as ctk
+from PIL import Image, ImageDraw
+from tkinter import font as tkfont
 
 BG, BAR, CARD, EDGE = "#080f17", "#101a25", "#121f2d", "#263b4c"
 INK, DIM, CYAN, SELECT = "#edf5ff", "#a2b8cb", "#63f5ec", "#14373f"
@@ -27,43 +30,124 @@ def label(parent, text, size=14, color=INK, side="top", bold=False, mono=False, 
     return l
 
 
-class Button(tk.Button):
+SURFACE = "#1a2e40"
+HOVER = "#25485e"
+ACCENT = "#24505a"
+TYPE = ("Segoe UI", 14, "bold")
+
+
+def nav_icon(name, color):
+    """Render the sidebar symbols at 4x to keep diagonal strokes smooth."""
+    image = Image.new("RGBA", (80, 80))
+    pen = ImageDraw.Draw(image)
+
+    def line(*points):
+        pen.line(points, fill=color, width=6, joint="curve")
+
+    def circle(radius):
+        pen.ellipse(
+            (40 - radius, 40 - radius, 40 + radius, 40 + radius), outline=color, width=6
+        )
+
+    if name == "Overview":
+        for x in (6, 45):
+            for y in (6, 45):
+                pen.rounded_rectangle((x, y, x + 28, y + 28), 5, outline=color, width=5)
+    elif name == "RWR setup":
+        circle(34)
+        circle(18)
+        line((40, 40), (67, 13))
+    elif name == "Capacitor":
+        line((47, 4), (13, 46), (35, 46), (31, 76), (67, 32), (44, 32), (47, 4))
+    elif name == "HUD layout":
+        for x, dx in ((8, 20), (72, -20)):
+            for y, dy in ((12, 16), (68, -16)):
+                line((x + dx, y), (x, y), (x, y + dy))
+        circle(9)
+    elif name == "Hotkeys":
+        pen.rounded_rectangle((4, 15, 76, 65), 8, outline=color, width=5)
+        for x in range(16, 69, 12):
+            for y in (28, 39):
+                pen.rectangle((x - 2, y - 2, x + 2, y + 2), fill=color)
+        line((23, 53), (57, 53))
+    elif name == "Telemetry":
+        line((3, 41), (20, 41), (31, 12), (46, 68), (57, 31), (66, 41), (77, 41))
+    else:
+        for x, y in ((26, 16), (54, 40), (33, 64)):
+            line((6, y), (x - 9, y))
+            line((x + 9, y), (74, y))
+            pen.ellipse((x - 9, y - 9, x + 9, y + 9), outline=color, width=5)
+    return ctk.CTkImage(light_image=image, size=(19, 19))
+
+
+class Button(ctk.CTkButton):
     def set_disabled(self, disabled):
-        self.config(state="disabled" if disabled else "normal")
+        self.configure(state="disabled" if disabled else "normal")
 
     def set_text(self, text):
-        self.config(text=text)
+        self.configure(text=text)
 
     def set_colors(self, bg=None, fg=None):
-        self.config(bg=bg, fg=fg)
+        self.configure(
+            fg_color=bg,
+            text_color=fg,
+            hover_color=HOVER if fg != "#04211f" else "#95fff7",
+        )
 
 
 def button(parent, text, cmd, side="left", color=INK, **kw):
+    icon = len(text) == 1
+    nav = "anchor" in kw
+    width = kw.pop("width", None)
+    if width is None:
+        width = (
+            34
+            if icon
+            else tkfont.Font(
+                root=parent, family="Segoe UI", size=-14, weight="bold"
+            ).measure(text)
+            + 30
+        )
     b = Button(
         parent,
         text=text,
         command=cmd,
-        bg=EDGE,
-        fg=color,
-        activebackground=SELECT,
-        activeforeground=CYAN,
-        disabledforeground="#728598",
-        font=("Segoe UI", -14, "bold"),
-        relief="flat",
-        bd=0,
-        padx=12,
-        pady=8,
-        cursor="hand2",
-        highlightthickness=0,
+        width=width,
+        height=42 if nav else 34,
+        corner_radius=10 if nav else 9,
+        border_spacing=12 if nav else 2,
+        border_width=0 if nav else 1,
+        border_color=ACCENT if color == CYAN else "#30485c",
+        fg_color=SELECT if color == CYAN else SURFACE,
+        hover_color=HOVER,
+        text_color=color,
+        text_color_disabled="#728598",
+        font=TYPE,
         **kw,
     )
     b.pack(side=side, fill="x" if side == "top" else "none", padx=3, pady=3)
     return b
 
 
+def shell(parent, color=CARD, radius=16):
+    # Inset the Tk content so its background never covers the curved edges.
+    border = ctk.CTkFrame(
+        parent,
+        fg_color=color,
+        border_color=EDGE,
+        border_width=1,
+        corner_radius=radius,
+        width=1,
+        height=1,
+    )
+    content = tk.Frame(border, bg=color)
+    content.pack(fill="both", expand=True, padx=18, pady=14)
+    return border, content
+
+
 def card(parent, title):
-    box = panel(parent, CARD, pad=16, gap=6)
-    box.config(highlightbackground=EDGE, highlightthickness=1)
+    border, box = shell(parent)
+    border.pack(fill="x", pady=6)
     label(box, title, 18, bold=True)
     return box
 
@@ -74,6 +158,9 @@ class Dashboard:
         root = self.root
         self.drag = self.resize = self.native_frame = None
         self.maximized = False
+        # Keep the same physical coordinates as the Tk HUD and capture regions.
+        ctk.deactivate_automatic_dpi_awareness()
+        ctk.set_appearance_mode("dark")
         root.configure(bg=BG)
         root.minsize(990, 650)
         root.geometry(
@@ -94,7 +181,11 @@ class Dashboard:
                 ("□", self.maximize),
                 ("—", self.minimize),
             ):
-                button(bar, title, command, "right").config(bg=BAR)
+                button(bar, title, command, "right").configure(
+                    fg_color=BAR,
+                    border_width=0,
+                    hover_color="#973e50" if title == "×" else HOVER,
+                )
         app.feed_readout = label(
             bar, "OPEN TELEMETRY TO CONNECT", 13, CYAN, "right", mono=True
         )
@@ -119,8 +210,10 @@ class Dashboard:
         app.update_status_label = label(foot, "", 12, CYAN, "right")
         self.nav = panel(root, "#0c151f", "left", "y", pad=12)
         self.body = panel(root, BG, fill="both", expand=True, pad=18)
+        self.body.configure(pady=10)
         self.pages = {}
         self.links = {}
+        self.icons = {}
         self.r.load_controls()
         for group, items in (
             ("FLIGHT", ("Overview", "RWR setup", "Capacitor", "HUD layout")),
@@ -128,12 +221,14 @@ class Dashboard:
         ):
             label(self.nav, group, 12, DIM, mono=True, pady=14)
             for name in items:
+                self.icons[name] = (nav_icon(name, DIM), nav_icon(name, CYAN))
                 self.links[name] = button(
                     self.nav,
                     name,
                     lambda n=name: self.show(n),
                     "top",
-                    width=15,
+                    width=164,
+                    image=self.icons[name][0],
                     anchor="w",
                 )
                 page = self.pages[name] = tk.Frame(self.body, bg=BG)
@@ -156,6 +251,11 @@ class Dashboard:
     def show(self, name):
         for key, page in self.pages.items():
             page.pack_forget()
+            self.links[key].configure(
+                image=self.icons[key][key == name],
+                border_width=1 if key == name else 0,
+                border_color=ACCENT,
+            )
             self.links[key].set_colors(
                 SELECT if key == name else self.nav["bg"], CYAN if key == name else DIM
             )
@@ -172,34 +272,31 @@ class Dashboard:
         }
         var = r.values[key]
 
-        def select(value):
-            var.set(value)
-            control.config(text=names[value] + "   ▾")
+        actions = {title: value for value, title in names.items()}
+
+        def select(title):
+            var.set(actions[title])
             r.save()
 
-        control = tk.Menubutton(
+        control = ctk.CTkOptionMenu(
             parent,
-            text=names[var.get()] + "   ▾",
-            width=14,
-            bg=EDGE,
-            fg=INK,
-            activebackground=SELECT,
-            activeforeground=CYAN,
-            font=("Segoe UI", -14),
-            pady=7,
-            cursor="hand2",
+            values=list(actions),
+            command=select,
+            width=150,
+            height=34,
+            corner_radius=9,
+            dynamic_resizing=False,
+            font=("Segoe UI", 14),
+            dropdown_font=("Segoe UI", 14),
+            fg_color=SURFACE,
+            button_color=EDGE,
+            button_hover_color=HOVER,
+            text_color=INK,
+            dropdown_fg_color=BAR,
+            dropdown_text_color=INK,
+            dropdown_hover_color=ACCENT,
         )
-        menu = tk.Menu(
-            control,
-            tearoff=False,
-            bg=BAR,
-            fg=INK,
-            activebackground=SELECT,
-            activeforeground=CYAN,
-        )
-        for value, title in names.items():
-            menu.add_command(label=title, command=lambda v=value: select(v))
-        control.config(menu=menu)
+        control.set(names[var.get()])
         control.pack(side="right")
 
     def receiver(self):
@@ -221,59 +318,69 @@ class Dashboard:
         row.columnconfigure(1, weight=2, uniform="pair")
         boxes = []
         for i in range(2):
-            box = tk.Frame(
-                row,
-                bg=CARD,
-                padx=16,
-                pady=12,
-                highlightbackground=EDGE,
-                highlightthickness=1,
-            )
-            box.grid(row=0, column=i, sticky="nsew", padx=(0, 12) if not i else 0)
+            border, box = shell(row)
+            border.grid(row=0, column=i, sticky="nsew", padx=(0, 14) if not i else 0)
             boxes.append(box)
         tones, hud = boxes
         line = panel(tones)
         label(line, "Warning tones", 18, INK, "left", True)
         button(line, "Stop test", lambda: r.test("Silent"), "right", CYAN)
         for key in ("Major steady", "Major flashing", "Minor"):
-            line = panel(tones, gap=3)
-            button(line, "▶", lambda k=key: r.test(r.values[k].get()), color=CYAN)
+            line = panel(tones, gap=2)
+            play = button(
+                line, "▶", lambda k=key: r.test(r.values[k].get()), color=CYAN
+            )
+            if key == "Major flashing":
+                play.configure(
+                    fg_color="#3a242e",
+                    border_color="#6d3848",
+                    text_color="#ff8798",
+                    hover_color="#613244",
+                )
             label(line, "  " + key, 15, INK, "left", True)
             self.mapping(line, key)
-        line = panel(tones, gap=5)
+        line = panel(tones, gap=3)
         label(line, "VOLUME  ", 12, DIM, "left", mono=True)
         percent = label(
             line, str(r.vol.get()) + "%", 14, CYAN, "right", mono=True, width=5
         )
-        scale = tk.Scale(
+
+        def volume_changed(value):
+            percent.configure(text=f"{round(value)}%")
+            if getattr(self, "volume_job", None):
+                self.root.after_cancel(self.volume_job)
+            self.volume_job = self.root.after(200, self.save_volume)
+
+        scale = ctk.CTkSlider(
             line,
             from_=0,
             to=100,
-            orient="horizontal",
+            number_of_steps=100,
             variable=r.vol,
-            showvalue=False,
-            bg=CYAN,
-            activebackground=INK,
-            troughcolor=EDGE,
-            bd=0,
-            highlightthickness=0,
-            width=10,
-            sliderlength=14,
-            command=lambda n: percent.config(text=n + "%"),
+            width=120,
+            height=18,
+            fg_color=EDGE,
+            progress_color=CYAN,
+            button_color="#b7fff8",
+            button_hover_color=INK,
+            command=volume_changed,
         )
-        scale.pack(side="left", fill="x", expand=True)
-        for event in ("<ButtonRelease-1>", "<KeyRelease>"):
-            scale.bind(event, r.save)
+        scale.pack(side="left", fill="x", expand=True, padx=6)
+        scale.bind("<ButtonRelease-1>", self.save_volume)
         label(hud, "HUD preview", 18, bold=True)
+        rim = ctk.CTkFrame(
+            hud, fg_color=BG, corner_radius=11, border_width=1, border_color=EDGE
+        )
+        rim.pack(fill="x", pady=9)
         screen = tk.Canvas(
-            hud,
+            rim,
             bg=BG,
             width=100,
-            height=105,
-            highlightthickness=1,
+            height=94,
+            highlightthickness=0,
             highlightbackground=EDGE,
         )
-        screen.pack(fill="x", pady=9)
+        screen.pack(fill="x", padx=7, pady=7)
 
         def draw(event):
             screen.delete("all")
@@ -296,17 +403,33 @@ class Dashboard:
         label(hud, "Preview only   /   No audio", 13, DIM)
         cm = card(page, "Countermeasures")
         line = panel(cm)
-        self.switch = button(line, "", self.toggle, "right", CYAN)
-        self.refresh_switch()
+        self.switch = ctk.CTkSwitch(
+            line,
+            text="HUD warnings",
+            font=TYPE,
+            text_color=INK,
+            fg_color="#3b5266",
+            progress_color="#19a79f",
+            button_color=INK,
+            button_hover_color=CYAN,
+            switch_width=42,
+            switch_height=22,
+            command=r.toggle_hud,
+        )
+        self.switch.pack(side="right", pady=5, padx=4)
+        if r.hud_enabled:
+            self.switch.select()
         label(
             line, "LOW / OUT     •     HUD only when ship power is on", 13, DIM, "left"
         )
         r.counts = {}
         columns = panel(cm)
         for key in ("FLARE", "NOISE"):
+            if key == "NOISE":
+                tk.Frame(columns, bg=EDGE, width=1).pack(side="left", fill="y", padx=14)
             col = panel(columns, side="left", fill="both", expand=True)
             r.counts[key] = label(
-                col, key + "  —", 16, INK, "left", True, True, width=15
+                col, key + "  —", 16, INK, "left", True, True, width=14
             )
             var = r.values[key.title() + " low"]
             button(col, "+", lambda v=var: self.step(v, 1), "right", CYAN)
@@ -331,7 +454,7 @@ class Dashboard:
         self.feedback = tk.StringVar(
             self.root, value="Open Telemetry to connect or preview tones offline."
         )
-        label(page, "", 13, CYAN, textvariable=self.feedback)
+        self.message = label(page, "", 13, CYAN, textvariable=self.feedback)
 
     def paint_preview(self):
         name = ("FLARE LOW", "FLARE OUT", "NOISE LOW", "NOISE OUT", "FLARE")[
@@ -349,15 +472,11 @@ class Dashboard:
         var.set(str(max(0, min(100, int(var.get()) + amount))))
         self.r.save()
 
-    def toggle(self):
-        self.r.toggle_hud()
-        self.refresh_switch()
-
-    def refresh_switch(self):
-        self.switch.config(
-            text="HUD warnings   " + ("ON" if self.r.hud_enabled else "OFF"),
-            fg=CYAN if self.r.hud_enabled else DIM,
-        )
+    def save_volume(self, event=None):
+        if getattr(self, "volume_job", None):
+            self.root.after_cancel(self.volume_job)
+            self.volume_job = None
+        self.r.save()
 
     def telemetry(self):
         page = self.pages["Telemetry"]
@@ -365,18 +484,20 @@ class Dashboard:
         box = card(page, "Local connection    /    127.0.0.1:2942")
         line = panel(box, gap=8)
         label(line, "Passphrase    ", 14, DIM, "left")
-        r.key = tk.Entry(
+        r.key = ctk.CTkEntry(
             line,
             show="*",
-            bg=BG,
-            fg=INK,
-            insertbackground=CYAN,
-            relief="flat",
-            font=("Consolas", -16),
+            fg_color=BG,
+            text_color=INK,
+            border_color="#365069",
+            border_width=1,
+            corner_radius=10,
+            height=38,
+            font=("Consolas", 16),
         )
-        r.key.pack(side="left", fill="x", expand=True, ipady=8)
+        r.key.pack(side="left", fill="x", expand=True, padx=6)
         r.key.bind("<Return>", lambda e: r.toggle() if not r.stream else None)
-        r.connect = button(line, "Connect", r.toggle, color=CYAN)
+        r.connect = button(line, "Connect", r.toggle, color=CYAN, width=112)
         button(line, "Forget key", r.forget)
         r.key_status = label(
             box, "Valid keys are saved for this Windows user.", 14, DIM

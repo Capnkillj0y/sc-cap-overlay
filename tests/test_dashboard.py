@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock
 
-from glass_skin import Dashboard
+from glass_skin import Dashboard, nav_icon, CYAN
 from rwr import RWR
 
 
@@ -32,10 +32,25 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(r.values["Flare low"].get(), "0")
         self.assertEqual(r.values["Noise low"].get(), "100")
 
+    def test_sidebar_artwork(self):
+        for name in (
+            "Overview",
+            "RWR setup",
+            "Capacitor",
+            "HUD layout",
+            "Hotkeys",
+            "Telemetry",
+            "Settings",
+        ):
+            icon = nav_icon(name, CYAN)
+            self.assertEqual(icon.cget("size"), (19, 19))
+            self.assertIsNotNone(icon.cget("light_image").getbbox())
+
     def test_navigation_preserves_stream(self):
         view = self.view
         view.pages = {name: Mock() for name in ("RWR setup", "Telemetry")}
         view.links = {name: Mock() for name in view.pages}
+        view.icons = {name: (Mock(), Mock()) for name in view.pages}
         view.nav = {"bg": "black"}
         self.r.stream = stream = Mock()
         for name in view.pages:

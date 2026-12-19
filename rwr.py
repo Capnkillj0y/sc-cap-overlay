@@ -35,7 +35,7 @@ class RWR:
             if not active:
                 if self.game_open and self.stream:
                     self.close()
-                    self.connect.config(text="Connect")
+                    self.connect.configure(text="Connect")
                 self.game_open = False
                 self.paused = False
                 return
@@ -62,7 +62,7 @@ class RWR:
                     self.pending = None
                     self.close()
                     self.open()
-                    self.connect.config(text="Connect")
+                    self.connect.configure(text="Connect")
                     self.note.set("Passphrase rejected. Enter a new game passphrase.")
                     self.app.feed_readout.config(text="KEY REJECTED • OPEN TELEMETRY")
                     self.key.focus_set()
@@ -84,7 +84,7 @@ class RWR:
         self.needs_key = False
         self.key.delete(0, "end")
         self.close()
-        self.connect.config(text="Connect")
+        self.connect.configure(text="Connect")
         self.key_status.config(text="Saved key removed")
 
     def open(self):
@@ -195,7 +195,7 @@ class RWR:
         if self.stream:
             self.paused = True
             self.close()
-            self.connect.config(text="Connect")
+            self.connect.configure(text="Connect")
             self.app.refresh_status()
             return
         key = self.key.get().strip()
@@ -214,7 +214,7 @@ class RWR:
         self.stream = Stream(key)
         self.until = 0
         self.current = ("", "", "Connecting")
-        self.connect.config(text="Disconnect")
+        self.connect.configure(text="Disconnect")
         self.app.refresh_status()
         self.note.set("Telemetry active independently of capacitor monitoring.")
 

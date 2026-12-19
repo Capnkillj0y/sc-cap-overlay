@@ -24,6 +24,22 @@ class WindowsWindowLifecycleTests(unittest.TestCase):
             app.glass_surface.cycle()
             app.root.update()
             self.assertEqual(app.glass_surface.screen.itemcget("warning","text"),"FLARE OUT")
+            view = app.glass_surface
+            view.switch.toggle()
+            self.assertFalse(app.rwr.hud_enabled)
+            view.switch.toggle()
+            self.assertTrue(app.rwr.hud_enabled)
+            original = app.root.geometry()
+            app.root.geometry("990x650")
+            app.root.update()
+            self.assertTrue(view.message.winfo_ismapped())
+            self.assertTrue(view.switch.winfo_ismapped())
+            for page in view.pages:
+                view.show(page)
+                app.root.update_idletasks()
+                self.assertTrue(view.pages[page].winfo_ismapped())
+            view.show("RWR setup")
+            app.root.geometry(original)
             def pump():
                 end=time.monotonic()+0.25
                 while time.monotonic()<end:

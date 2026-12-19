@@ -8,3 +8,4 @@ protobuf>=5.28,<8
 pygame-ce>=2.5,<3
 pywin32>=306; sys_platform == "win32"
 psutil>=6,<8
+customtkinter==6.0.0
