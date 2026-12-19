@@ -19,7 +19,7 @@ RUN
   python sc_capacitor_ocr.py
 """
 
-__version__ = "1.2.4"  # bump this before publishing each GitHub release
+__version__ = "1.3.0"  # bump this before publishing each GitHub release
 
 import sys
 # Run the separate replacement helper before loading OCR/Tk or the application.
@@ -2340,6 +2340,8 @@ class App:
             except Exception as e:
                 print("Missile AI unavailable:", e)
 
+        from rwr import RWR
+        self.rwr = RWR(self, FlareOverlay, app_dir())
         self._build_glass_cockpit()
 
         self.refresh_status()
@@ -2566,8 +2568,8 @@ class App:
             "center-right": "Center Right", "custom": "Custom",
         }
         self.position_label.config(text=position_names.get(anchor, "Center Low"))
-        self.missile_toggle.set(missile_enabled)
-        self.missile_toggle.set_disabled(self.monitor_thread is not None or not calibrated)
+        self.missile_toggle.set(missile_enabled and not self.rwr.stream)
+        self.missile_toggle.set_disabled(self.rwr.stream is not None or self.monitor_thread is not None or not calibrated)
         ai_on = bool(current_cfg.get("missile_ai_enabled", True)) if calibrated else False
         assist_on = bool(current_cfg.get("missile_ai_assist", False)) if calibrated else False
         self.ai_assist_flag = assist_on
@@ -2753,6 +2755,8 @@ class App:
             cfg = load_config()
         except SystemExit:
             return
+        if self.rwr.stream:
+            cfg = dict(cfg, missile_enabled=False)
         self.cfg = cfg
         self.threshold_for_display = cfg["low_threshold_value"]
         # The first/highest valid OCR value establishes the full-scale ring
@@ -2982,6 +2986,7 @@ class App:
 
     # -- lifecycle --------------------------------------------------------
     def on_close(self):
+        self.rwr.close()
         if getattr(self, "updater", None):
             self.updater.close()
         self.stop_monitoring()

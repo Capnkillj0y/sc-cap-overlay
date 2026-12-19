@@ -35,3 +35,8 @@ migration-state.json
 migration-state.tmp
 migration-source.txt
 .migration-*/
+
+# Local telemetry preferences, traces and separately supplied voice packs
+rwr.json
+rwr*.log
+voices/

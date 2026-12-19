@@ -465,6 +465,7 @@ def build(app,module):
     for x,text in ((1318,'—'),(1374,'□'),(1429,'×')):
         command=s.minimize if x==1318 else s.maximize if x==1374 else app.on_close
         Button(s,(x-23,83,x+23,119),'',command)
+    app.rwr_btn=Button(s,(843,138,1126,188),'TELEMETRY',app.rwr.open,19,style='glass')
     app.ring=Gauge(s)
     Label(s,789,229,track('QUICK POSITION'),18,DIM)
     app.position_buttons={}

@@ -1,3 +1,5 @@
+**v1.3.0 telemetry test build** — [Setup, voice packs and testing](TELEMETRY.md)
+
 ## v1.2.4 — Window dragging improvements
 
 - Moves the Windows window directly using signed desktop coordinates, avoiding repeated Tk geometry changes and malformed negative offsets.

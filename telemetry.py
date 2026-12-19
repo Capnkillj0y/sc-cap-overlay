@@ -1,0 +1,116 @@
+"""Read-only SC 5.0.4 telemetry. Only decode the fields used by this overlay."""
+
+import threading
+import time
+from queue import SimpleQueue
+import grpc
+from google.protobuf import descriptor_pb2, descriptor_pool, message_factory
+
+RPC = "/sc.game.telemetry.v1.GameTelemetryService/TelemetryStream"
+STATES = (
+    "unspecified",
+    "nominal",
+    "off",
+    "minor_flashing",
+    "minor_on",
+    "major_flashing",
+    "major_on",
+)
+
+
+def frame_type():
+    # Local projection of api.proto and types.proto. Unknown fields are skipped.
+    file = descriptor_pb2.FileDescriptorProto(name="rwr.proto", syntax="proto3")
+    for name, fields in (
+        ("Panel", [("misl", 10, "int")]),
+        (
+            "State",
+            [
+                ("class_name", 2, "str"),
+                ("manufacturer", 3, "str"),
+                ("annunciators", 7, "Panel"),
+            ],
+        ),
+        ("Vehicle", [("state", 2, "State")]),
+        ("Frame", [("vehicle", 3, "Vehicle")]),
+    ):
+        msg = file.message_type.add(name=name)
+        for key, tag, kind in fields:
+            field = msg.field.add(name=key, number=tag, label=1)
+            field.type = {"str": 9, "int": 5}.get(kind, 11)
+            if field.type == 11:
+                field.type_name = "." + kind
+    desc = descriptor_pool.DescriptorPool().Add(file)
+    return message_factory.GetMessageClass(desc.message_types_by_name["Frame"])
+
+
+Frame = frame_type()
+
+
+def decode(raw):
+    state = Frame.FromString(raw).vehicle.state
+    code = state.annunciators.misl
+    return (
+        state.class_name,
+        state.manufacturer,
+        STATES[code] if 0 <= code < len(STATES) else "unknown",
+    )
+
+
+def action(frame, minor, major):
+    ship, _, state = frame
+    if not ship or state not in STATES[3:]:
+        return "Silent"
+    return minor if state.startswith("minor") else major
+
+
+class Stream:
+    def __init__(self, key, address="127.0.0.1:2942"):
+        self.events = SimpleQueue()
+        self.last = 0
+        self.call = None
+        self.stop = threading.Event()
+        self.channel = grpc.insecure_channel(
+            address, options=[("grpc.enable_http_proxy", 0)]
+        )
+        threading.Thread(target=self.run, args=(key,), daemon=True).start()
+
+    def check_stall(self, now):
+        call = self.call
+        if call and now - max(self.last, getattr(self, "started", now)) > 5:
+            call.cancel()
+
+    def close(self):
+        self.stop.set()
+        self.channel.close()
+
+    def run(self, key):
+        subscribe = self.channel.unary_stream(RPC, response_deserializer=decode)
+        previous = None
+        while not self.stop.is_set():
+            status = "Disconnected"
+            try:
+                self.call = subscribe(
+                    b"", metadata=(("authorization", "Bearer " + key),)
+                )
+                self.started = time.monotonic()
+                for frame in self.call:
+                    if self.stop.is_set():
+                        return
+                    now = time.monotonic()
+                    if now - self.last > 1 or frame != previous:
+                        self.events.put((now, time.time(), frame))
+                    self.last = now
+                    previous = frame
+            except grpc.RpcError as exc:
+                status = exc.code().name
+            except (ValueError, RuntimeError):
+                status = "Connection closed"
+            if self.stop.is_set():
+                return
+            self.call = None
+            previous = None
+            self.events.put((time.monotonic(), time.time(), ("", "", status)))
+            if status in ("UNAUTHENTICATED", "PERMISSION_DENIED"):
+                return
+            self.stop.wait(2)
