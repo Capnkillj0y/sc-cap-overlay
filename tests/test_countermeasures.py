@@ -6,10 +6,10 @@ from telemetry import decode, Frame
 class Counts(unittest.TestCase):
     def test_pods(self):
         f = Frame()
-        self.assertEqual(decode(b"")[3:], (None, None))
+        self.assertEqual(decode(b"")[3:5], (None, None))
         for k, n in [(1, 2), (1, 3), (2, 0), (0, 10)]:
             f.weapons.countermeasures.add(type=k, amount=n)
-        self.assertEqual(decode(f.SerializeToString())[3:], (5, 0))
+        self.assertEqual(decode(f.SerializeToString())[3:5], (5, 0))
 
     def test_restock(self):
         inventory = Inventory()

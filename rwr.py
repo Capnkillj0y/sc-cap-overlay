@@ -22,7 +22,6 @@ class RWR:
         self.until = 0
         self.inventory = Inventory()
         self.alerts = {}
-        self.speaker = None
         self.pending = None
         self.paused = False
         self.needs_key = False
@@ -172,10 +171,6 @@ class RWR:
         ttk.Button(f, text="Open data folder", command=self.folder_open).grid(
             row=13, column=0, pady=6
         )
-        self.spoken = tk.BooleanVar(w, value=prefs.get("Spoken", True))
-        ttk.Checkbutton(
-            f, text="Speak NOISE alerts", variable=self.spoken, command=self.save
-        ).grid(row=13, column=1)
         self.counts = {}
         for row, key in enumerate(("FLARE", "NOISE"), 6):
             self.counts[key] = ttk.Label(f, text=key + "  —")
@@ -248,7 +243,6 @@ class RWR:
 
     def save(self, event=None):
         data = {k: v.get() for k, v in self.values.items()}
-        data["Spoken"] = self.spoken.get()
         data["Volume"] = self.vol.get()
         try:
             self.settings.write_text(json.dumps(data))
@@ -304,11 +298,6 @@ class RWR:
             self.root.after_cancel(job)
             overlay.destroy()
         self.alerts.clear()
-        if self.speaker is not None:
-            try:
-                self.speaker.Speak("", 3)
-            except Exception:
-                self.speaker = None
 
     def notify(self, calls):
         for label in calls:
@@ -325,21 +314,6 @@ class RWR:
                 overlay.destroy()
 
             self.alerts[key] = (hud, self.root.after(2200, hide))
-        spoken_calls = [c for c in calls if c in ("NOISE LOW", "NOISE OUT")]
-        if spoken_calls and self.spoken.get() and self.vol.get():
-            try:
-                if self.speaker is None:
-                    from win32com.client import dynamic
-
-                    self.speaker = dynamic.Dispatch("SAPI.SpVoice")
-                    self.speaker.Rate = 2
-                self.speaker.Volume = self.vol.get()
-                for call in spoken_calls:
-                    self.speaker.Speak(call.lower() + ".", 1)
-            except Exception:
-                self.source.config(
-                    text="Windows speech unavailable • HUD alerts active"
-                )
 
     def test(self, state):
         if state == "Silent":
@@ -378,15 +352,17 @@ class RWR:
                 )
             finally:
                 self.pending = None
-        counts = self.current[3:] if len(self.current) == 5 and ship else (None, None)
+        counts = self.current[3:5] if len(self.current) >= 5 and ship else (None, None)
         limits = [int(self.values[k].get()) for k in ("Flare low", "Noise low")]
-        if self.inventory.ship and self.inventory.ship != ship:
+        powered = len(self.current) >= 6 and self.current[5]
+        active_ship = ship if powered else ""
+        if self.inventory.ship and self.inventory.ship != active_ship:
             self.clear_calls()
-        calls = self.inventory.update(ship, counts, limits)
+        calls = self.inventory.update(active_ship, counts, limits)
         if calls:
             self.notify(calls)
         for key, num, limit in zip(("FLARE", "NOISE"), counts, limits):
-            band = level(num, limit)
+            band = level(num, limit) if powered else None
             text = f"{key}  {num if num is not None else '—'}  {band or ''}"
             if self.counts[key].cget("text") != text:
                 self.counts[key].config(text=text)

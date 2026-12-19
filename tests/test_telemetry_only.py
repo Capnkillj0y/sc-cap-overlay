@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 from queue import SimpleQueue
 import time
 from rwr import RWR
-from telemetry import action
+from telemetry import action, Frame, decode
 
 
 class TelemetryOnly(unittest.TestCase):
@@ -113,21 +113,40 @@ class TelemetryOnly(unittest.TestCase):
             self.assertTrue(r.needs_key)
             save.assert_not_called()
 
-    def test_flare_hud_only(self):
+    def test_power_cycle(self):
         r = self.ui
-        r.spoken = Mock()
-        r.spoken.get.return_value = True
-        r.speaker = Mock()
-        for name in ("FLARE LOW", "FLARE OUT"):
-            r.notify([name])
-            self.assertIn("FLARE", r.alerts)
-            r.alerts["FLARE"][0].set_visible.assert_called_with(True)
-        r.speaker.Speak.assert_not_called()
-        r.notify(["NOISE LOW", "FLARE OUT"])
-        r.speaker.Speak.assert_called_once_with("noise low.", 1)
-        r.notify(["FLARE LOW", "NOISE OUT"])
-        r.speaker.Speak.assert_called_with("noise out.", 1)
-        self.assertEqual(r.speaker.Speak.call_count, 2)
+        frame = Frame()
+        state = frame.vehicle.state
+        state.class_name = "Gladius"
+        state.annunciators.misl = 1
+        flare = frame.weapons.countermeasures.add(type=1, amount=5)
+        noise = frame.weapons.countermeasures.add(type=2, amount=1)
+
+        def tick():
+            r.current = decode(frame.SerializeToString())
+            r.update()
+
+        tick()
+        self.assertFalse(r.alerts)
+        state.annunciators.pwr = 1
+        tick()
+        self.assertEqual(set(r.alerts), {"FLARE", "NOISE"})
+        state.power.powerplants = False
+        tick()
+        self.assertFalse(r.alerts)
+        flare.amount = noise.amount = 0
+        tick()
+        self.assertFalse(r.alerts)
+        r.app.cm_readout.config.assert_called_with(text="FLARE   0       NOISE   0")
+        state.power.powerplants = True
+        tick()
+        self.assertEqual(set(r.alerts), {"FLARE", "NOISE"})
+        self.assertEqual(r.inventory.previous, {"FLARE": "OUT", "NOISE": "OUT"})
+        r.audio.play.assert_not_called()
+        state.ClearField("power")
+        state.annunciators.pwr = 2
+        tick()
+        self.assertFalse(r.alerts)
 
     def test_defaults(self):
         self.assertEqual(action(("X", "", "major_flashing")), "Inbound")

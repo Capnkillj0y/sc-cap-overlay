@@ -22,13 +22,15 @@ def frame_type():
     # Local projection of api.proto and types.proto. Unknown fields are skipped.
     file = descriptor_pb2.FileDescriptorProto(name="rwr.proto", syntax="proto3")
     for name, fields in (
-        ("Panel", [("misl", 10, "int")]),
+        ("Power", [("powerplants", 1, "bool")]),
+        ("Panel", [("pwr", 1, "int"), ("misl", 10, "int")]),
         (
             "State",
             [
                 ("class_name", 2, "str"),
                 ("manufacturer", 3, "str"),
                 ("annunciators", 7, "Panel"),
+                ("power", 9, "Power"),
             ],
         ),
         ("Vehicle", [("state", 2, "State")]),
@@ -39,7 +41,7 @@ def frame_type():
         msg = file.message_type.add(name=name)
         for key, tag, kind in fields:
             field = msg.field.add(name=key, number=tag, label=3 if kind == "Pod" else 1)
-            field.type = {"str": 9, "int": 5, "uint": 13}.get(kind, 11)
+            field.type = {"str": 9, "int": 5, "uint": 13, "bool": 8}.get(kind, 11)
             if field.type == 11:
                 field.type_name = "." + kind
     desc = descriptor_pool.DescriptorPool().Add(file)
@@ -63,6 +65,8 @@ def decode(raw):
         STATES[code] if 0 <= code < len(STATES) else "unknown",
         counts.get(1),
         counts.get(2),
+        (state.power.powerplants if state.HasField("power")
+         else state.annunciators.pwr in (1, 3, 4, 5, 6)),
     )
 
 
