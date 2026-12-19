@@ -113,6 +113,22 @@ class TelemetryOnly(unittest.TestCase):
             self.assertTrue(r.needs_key)
             save.assert_not_called()
 
+    def test_flare_hud_only(self):
+        r = self.ui
+        r.spoken = Mock()
+        r.spoken.get.return_value = True
+        r.speaker = Mock()
+        for name in ("FLARE LOW", "FLARE OUT"):
+            r.notify([name])
+            self.assertIn("FLARE", r.alerts)
+            r.alerts["FLARE"][0].set_visible.assert_called_with(True)
+        r.speaker.Speak.assert_not_called()
+        r.notify(["NOISE LOW", "FLARE OUT"])
+        r.speaker.Speak.assert_called_once_with("noise low.", 1)
+        r.notify(["FLARE LOW", "NOISE OUT"])
+        r.speaker.Speak.assert_called_with("noise out.", 1)
+        self.assertEqual(r.speaker.Speak.call_count, 2)
+
     def test_defaults(self):
         self.assertEqual(action(("X", "", "major_flashing")), "Inbound")
         self.assertEqual(action(("X", "", "major_on")), "Lock")

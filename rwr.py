@@ -174,7 +174,7 @@ class RWR:
         )
         self.spoken = tk.BooleanVar(w, value=prefs.get("Spoken", True))
         ttk.Checkbutton(
-            f, text="Speak LOW / OUT", variable=self.spoken, command=self.save
+            f, text="Speak NOISE alerts", variable=self.spoken, command=self.save
         ).grid(row=13, column=1)
         self.counts = {}
         for row, key in enumerate(("FLARE", "NOISE"), 6):
@@ -325,7 +325,8 @@ class RWR:
                 overlay.destroy()
 
             self.alerts[key] = (hud, self.root.after(2200, hide))
-        if calls and self.spoken.get() and self.vol.get():
+        spoken_calls = [c for c in calls if c in ("NOISE LOW", "NOISE OUT")]
+        if spoken_calls and self.spoken.get() and self.vol.get():
             try:
                 if self.speaker is None:
                     from win32com.client import dynamic
@@ -333,7 +334,7 @@ class RWR:
                     self.speaker = dynamic.Dispatch("SAPI.SpVoice")
                     self.speaker.Rate = 2
                 self.speaker.Volume = self.vol.get()
-                for call in calls:
+                for call in spoken_calls:
                     self.speaker.Speak(call.lower() + ".", 1)
             except Exception:
                 self.source.config(

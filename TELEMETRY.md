@@ -1,4 +1,4 @@
-# RWR setup • 1.3.4
+# RWR setup • 1.3.5
 
 Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open RWR Setup and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Closing the panel leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
@@ -19,4 +19,4 @@ Imported RWR-Tones.zip packs take priority and remain in the local data folder. 
 
 ## Countermeasures
 
-Remaining charges are summed across each pod type. A missing type displays a dash. Defaults are FLARE LOW at 5 and NOISE LOW at 1. Set either threshold to zero for OUT only. A reported zero triggers OUT. The HUD flashes for 2.2 seconds on entering a warning band, including initial readings. Replenishing above a limit resets LOW. Speak LOW / OUT uses Windows speech. Alerts run independently of capacitor OCR.
+Remaining charges are summed across each pod type. A missing type displays a dash. Defaults are FLARE LOW at 5 and NOISE LOW at 1. Set either threshold to zero for OUT only. A reported zero triggers OUT. The HUD flashes for 2.2 seconds on entering a warning band, including initial readings. Replenishing above a limit resets LOW. FLARE LOW and FLARE OUT are visual only. Speak NOISE alerts controls Windows speech for NOISE LOW and NOISE OUT. Alerts run independently of capacitor OCR.

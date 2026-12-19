@@ -19,7 +19,7 @@ RUN
   python sc_capacitor_ocr.py
 """
 
-__version__ = "1.3.4"  # bump this before publishing each GitHub release
+__version__ = "1.3.5"  # bump this before publishing each GitHub release
 
 import sys
 if __name__ == "__main__" and sys.argv[1:] == ["--test-key-storage"]:
