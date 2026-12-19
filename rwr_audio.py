@@ -7,13 +7,6 @@ from pathlib import Path
 import numpy as np
 
 
-def brand(ship, manufacturer):
-    for code, name in [("ANVL", "Anvil"), ("AEGS", "Aegis")]:
-        if ship.upper().startswith(code + "_") or name.lower() in manufacturer.lower():
-            return name
-    return "Default"
-
-
 def tone(fast):
     # Whole cycles with a short envelope to avoid clicks at frequency changes.
     length = 4000 if fast else 12000
@@ -76,7 +69,7 @@ class Audio:
         from pygame import mixer
 
         mixer.init(48000, -16, 2, 512, allowedchanges=0)
-        self.beep, self.speech = mixer.Channel(0), mixer.Channel(1)
+        self.beep = mixer.Channel(0)
         try:
             _, clips = load_pack(Path(folder, "RWR-Tones.zip"))
             self.source = "Recorded"
@@ -84,30 +77,12 @@ class Audio:
             clips = {k: tone(k == "Inbound") for k in ("Lock", "Inbound")}
             self.source = "Synth"
         self.tones = {key: mixer.Sound(buffer=pcm) for key, pcm in clips.items()}
-        self.voices = {}
-        for key in ("Anvil", "Aegis", "Default"):
-            path = Path(folder, "voices", key + ".wav")
-            if path.is_file():
-                try:
-                    self.voices[key] = mixer.Sound(str(path))
-                except Exception:
-                    pass
 
     def stop(self):
         self.beep.fadeout(8)
-        self.speech.stop()
 
-    def play(self, alert, voice, mode, volume):
+    def play(self, alert, volume):
         self.stop()
-        if alert == "Silent":
-            return ""
-        clip = self.voices.get(voice) or self.voices.get("Default")
-        self.beep.set_volume(volume)
-        self.speech.set_volume(volume)
-        if mode != "Voice" or alert == "Lock" or clip is None:
+        if alert != "Silent":
+            self.beep.set_volume(volume)
             self.beep.play(self.tones[alert], loops=-1, fade_ms=5)
-        if alert == "Inbound" and mode != "Tones":
-            if clip is None:
-                return "No matching WAV • using tone"
-            self.speech.play(clip)
-        return ""

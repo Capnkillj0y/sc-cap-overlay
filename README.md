@@ -1,4 +1,4 @@
-**v1.3.1 telemetry test build** — [Setup, voice packs and testing](TELEMETRY.md)
+**v1.3.2 telemetry test build** — [Setup, countermeasures and testing](TELEMETRY.md)
 
 ## v1.2.4 — Window dragging improvements
 

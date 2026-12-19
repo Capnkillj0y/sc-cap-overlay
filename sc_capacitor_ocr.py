@@ -19,7 +19,7 @@ RUN
   python sc_capacitor_ocr.py
 """
 
-__version__ = "1.3.1"  # bump this before publishing each GitHub release
+__version__ = "1.3.2"  # bump this before publishing each GitHub release
 
 import sys
 # Run the separate replacement helper before loading OCR/Tk or the application.
@@ -2257,7 +2257,7 @@ class Overlay:
 class FlareOverlay:
     """Large click-through countermeasure prompt controlled by missile OCR."""
 
-    def __init__(self, parent):
+    def __init__(self, parent, text="FLARE", offset=0):
         self.win = tk.Toplevel(parent)
         self.win.overrideredirect(True)
         self.win.attributes("-topmost", True)
@@ -2270,11 +2270,11 @@ class FlareOverlay:
         screen_w = self.win.winfo_screenwidth()
         screen_h = self.win.winfo_screenheight()
         x = (screen_w - self.w) // 2
-        y = max(20, int(screen_h * 0.34) - self.h // 2)
+        y = max(20, int(screen_h * 0.34 + offset) - self.h // 2)
         self.win.geometry(f"{self.w}x{self.h}+{x}+{y}")
         canvas = tk.Canvas(self.win, width=self.w, height=self.h, bg="black", highlightthickness=0)
         canvas.pack(fill="both", expand=True)
-        self._alert_image = ImageTk.PhotoImage(render_alert("FLARE", FLARE_COLOR, 72), master=canvas)
+        self._alert_image = ImageTk.PhotoImage(render_alert(text, "#ffb238" if text.endswith("LOW") else FLARE_COLOR, 42 if offset else 72), master=canvas)
         canvas.create_image(self.w // 2, self.h // 2, image=self._alert_image)
         self.win.withdraw()
         self.visible = False

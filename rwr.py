@@ -5,7 +5,8 @@ import time
 import tkinter as tk
 from tkinter import ttk
 from telemetry import Stream, STATES, action
-from rwr_audio import Audio, brand, install_pack
+from rwr_audio import Audio, install_pack
+from countermeasures import Inventory, level
 
 
 class RWR:
@@ -18,6 +19,9 @@ class RWR:
         self.current = ("", "", "Offline")
         self.playing = None
         self.until = 0
+        self.inventory = Inventory()
+        self.alerts = {}
+        self.speaker = None
         self.settings = self.folder / "rwr.json"
 
     def open(self):
@@ -56,8 +60,8 @@ class RWR:
             [
                 ("Minor", ["Advisory", "Silent", "Lock", "Inbound"]),
                 ("Major", ["Advisory", "Silent", "Lock", "Inbound"]),
-                ("Audio", ["Tones", "Both", "Voice"]),
-                ("Voice", ["Auto", "Anvil", "Aegis", "Default"]),
+                ("Flare low", ["5"] + [str(i) for i in range(101) if i != 5]),
+                ("Noise low", ["1", "0"] + [str(i) for i in range(2, 101)]),
             ],
             3,
         ):
@@ -93,7 +97,21 @@ class RWR:
         ttk.Button(f, text="Open data folder", command=self.folder_open).grid(
             row=12, column=0, pady=6
         )
-        ttk.Button(f, text="Reload voices", command=self.reload).grid(row=12, column=1)
+        self.spoken = tk.BooleanVar(w, value=prefs.get("Spoken", True))
+        ttk.Checkbutton(
+            f, text="Speak LOW / OUT", variable=self.spoken, command=self.save
+        ).grid(row=12, column=1)
+        self.counts = {}
+        for row, key in enumerate(("FLARE", "NOISE"), 5):
+            self.counts[key] = ttk.Label(f, text=key + "  —")
+            self.counts[key].grid(row=row, column=2)
+        tests = ttk.Frame(f)
+        tests.grid(row=14, columnspan=3, pady=6)
+        for name in ("FLARE LOW", "FLARE OUT", "NOISE LOW", "NOISE OUT"):
+            ttk.Button(tests, text=name, command=lambda n=name: self.notify([n])).pack(
+                side="left"
+            )
+
         ttk.Button(f, text="Import tones", command=self.import_tones).grid(
             row=12, column=2
         )
@@ -133,7 +151,7 @@ class RWR:
     def folder_open(self):
         import os
 
-        (self.folder / "voices").mkdir(exist_ok=True, parents=True)
+        self.folder.mkdir(exist_ok=True, parents=True)
         os.startfile(str(self.folder))
 
     def reload(self):
@@ -144,24 +162,13 @@ class RWR:
         try:
             self.audio = Audio(self.folder)
             self.source.config(text="Tone source: " + self.audio.source)
-            self.note.config(
-                text="Loaded: " + (", ".join(self.audio.voices) or "tones only")
-            )
-            self.playing = (
-                "Silent",
-                (
-                    brand(*self.current[:2])
-                    if self.values["Voice"].get() == "Auto"
-                    else self.values["Voice"].get()
-                ),
-                self.values["Audio"].get(),
-                self.current[0],
-            )
+            self.note.config(text="Tone pack loaded")
         except Exception:
             self.note.config(text="Audio device unavailable")
 
     def save(self, event=None):
         data = {k: v.get() for k, v in self.values.items()}
+        data["Spoken"] = self.spoken.get()
         data["Volume"] = self.vol.get()
         try:
             self.settings.write_text(json.dumps(data))
@@ -172,7 +179,7 @@ class RWR:
         line = (
             datetime.datetime.fromtimestamp(stamp).isoformat(timespec="milliseconds")
             + "  "
-            + " ".join(frame)
+            + " ".join(map(str, frame))
         )
         self.log.insert(0, line)
         self.log.delete(150, "end")
@@ -210,7 +217,51 @@ class RWR:
         self.app.refresh_status()
         self.note.config(text="Telemetry active independently of capacitor monitoring.")
 
+    def clear_calls(self):
+        for overlay, job in self.alerts.values():
+            self.root.after_cancel(job)
+            overlay.destroy()
+        self.alerts.clear()
+        if self.speaker is not None:
+            try:
+                self.speaker.Speak("", 3)
+            except Exception:
+                self.speaker = None
+
+    def notify(self, calls):
+        for label in calls:
+            key = label.split()[0]
+            if key in self.alerts:
+                old, job = self.alerts.pop(key)
+                self.root.after_cancel(job)
+                old.destroy()
+            hud = self.overlay_type(self.root, label, 100 if key == "FLARE" else 170)
+            hud.set_visible(True)
+
+            def hide(k=key):
+                overlay, _ = self.alerts.pop(k)
+                overlay.destroy()
+
+            self.alerts[key] = (hud, self.root.after(2200, hide))
+        if calls and self.spoken.get() and self.vol.get():
+            try:
+                if self.speaker is None:
+                    from win32com.client import dynamic
+
+                    self.speaker = dynamic.Dispatch("SAPI.SpVoice")
+                    self.speaker.Rate = 2
+                self.speaker.Volume = self.vol.get()
+                for call in calls:
+                    self.speaker.Speak(call.lower() + ".", 1)
+            except Exception:
+                self.source.config(
+                    text="Windows speech unavailable • HUD alerts active"
+                )
+
     def test(self, state):
+        if state == "Silent":
+            self.clear_calls()
+
         self.preview = state
         self.until = 0 if state == "Silent" else time.monotonic() + 4.1
 
@@ -231,15 +282,25 @@ class RWR:
             if last and now - last > 1 and self.current[2] in STATES + ("unknown",):
                 self.current = ("", "", "Stale feed")
                 self.record(time.time(), self.current)
-        ship, maker, state = self.current
-        selected = self.values["Voice"].get()
-        voice = brand(ship, maker) if selected == "Auto" else selected
+        ship, maker, state = self.current[:3]
+        counts = self.current[3:] if len(self.current) == 5 and ship else (None, None)
+        limits = [int(self.values[k].get()) for k in ("Flare low", "Noise low")]
+        if self.inventory.ship and self.inventory.ship != ship:
+            self.clear_calls()
+        calls = self.inventory.update(ship, counts, limits)
+        if calls:
+            self.notify(calls)
+        for key, num, limit in zip(("FLARE", "NOISE"), counts, limits):
+            band = level(num, limit)
+            text = f"{key}  {num if num is not None else '—'}  {band or ''}"
+            if self.counts[key].cget("text") != text:
+                self.counts[key].config(text=text)
         label = (
             "RWR LIVE"
             if state in STATES
             else "RWR WAIT" if self.stream else "TELEMETRY"
         )
-        status = f'{ship or "No ship"}   {maker}   /   {state}   /   {voice}'
+        status = f'{ship or "No ship"}   {maker}   /   {state}'
         if status != getattr(self, "shown", None):
             self.status.config(text=status)
             self.app.rwr_btn.set_text(label)
@@ -253,10 +314,9 @@ class RWR:
             self.until = 0
         elif now < self.until:
             alert = self.preview
-        mode = self.values["Audio"].get()
         if alert == "Advisory":
-            alert, mode = "Inbound", "Tones"
-        signature = (alert, voice, mode, ship)
+            alert = "Inbound"
+        signature = (alert, ship)
         if signature != self.playing:
             self.playing = signature
             if self.audio:
@@ -266,8 +326,8 @@ class RWR:
                     if not self.audio:
                         self.audio = Audio(self.folder)
                     self.source.config(text="Tone source: " + self.audio.source)
-                    msg = self.audio.play(alert, voice, mode, self.vol.get() / 100)
-                    self.note.config(text=msg or "Playing " + alert + " • " + mode)
+                    self.audio.play(alert, self.vol.get() / 100)
+                    self.note.config(text="Playing " + alert)
                 except Exception:
                     self.note.config(
                         text="Audio unavailable. Check Windows playback device."
@@ -281,10 +341,11 @@ class RWR:
                     )
                 )
         if self.audio:
-            for ch in (self.audio.beep, self.audio.speech):
-                ch.set_volume(self.vol.get() / 100)
+            self.audio.beep.set_volume(self.vol.get() / 100)
 
     def close(self):
+        self.clear_calls()
+        self.inventory = Inventory()
         self.until = 0
         self.playing = None
         if self.audio:

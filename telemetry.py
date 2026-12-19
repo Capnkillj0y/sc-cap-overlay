@@ -32,12 +32,14 @@ def frame_type():
             ],
         ),
         ("Vehicle", [("state", 2, "State")]),
-        ("Frame", [("vehicle", 3, "Vehicle")]),
+        ("Pod", [("type", 1, "int"), ("amount", 2, "uint")]),
+        ("Weapons", [("countermeasures", 5, "Pod")]),
+        ("Frame", [("vehicle", 3, "Vehicle"), ("weapons", 4, "Weapons")]),
     ):
         msg = file.message_type.add(name=name)
         for key, tag, kind in fields:
-            field = msg.field.add(name=key, number=tag, label=1)
-            field.type = {"str": 9, "int": 5}.get(kind, 11)
+            field = msg.field.add(name=key, number=tag, label=3 if kind == "Pod" else 1)
+            field.type = {"str": 9, "int": 5, "uint": 13}.get(kind, 11)
             if field.type == 11:
                 field.type_name = "." + kind
     desc = descriptor_pool.DescriptorPool().Add(file)
@@ -48,17 +50,24 @@ Frame = frame_type()
 
 
 def decode(raw):
-    state = Frame.FromString(raw).vehicle.state
+    frame = Frame.FromString(raw)
+    state = frame.vehicle.state
+    counts = {}
+    for pod in frame.weapons.countermeasures:
+        if pod.type in (1, 2):
+            counts[pod.type] = counts.get(pod.type, 0) + pod.amount
     code = state.annunciators.misl
     return (
         state.class_name,
         state.manufacturer,
         STATES[code] if 0 <= code < len(STATES) else "unknown",
+        counts.get(1),
+        counts.get(2),
     )
 
 
 def action(frame, minor, major):
-    ship, _, state = frame
+    ship, _, state = frame[:3]
     if not ship or state not in STATES[3:]:
         return "Silent"
     return minor if state.startswith("minor") else major

@@ -2,7 +2,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 import grpc
 from telemetry import Stream, Frame, STATES, action, decode
-from rwr_audio import tone, brand
+from rwr_audio import tone
 
 
 class TestRWR(unittest.TestCase):
@@ -18,10 +18,7 @@ class TestRWR(unittest.TestCase):
         self.assertEqual(action(decode(b""), "Lock", "Inbound"), "Silent")
         self.assertEqual(action(("x", "", "unknown"), "Lock", "Inbound"), "Silent")
 
-    def test_voices_and_loops(self):
-        self.assertEqual(brand("ANVL_Lightning_F8C", ""), "Anvil")
-        self.assertEqual(brand("", "Aegis Dynamics"), "Aegis")
-        self.assertEqual(brand("DRAK_Cutlass", ""), "Default")
+    def test_loops(self):
         self.assertEqual(len(tone(False)), 96000)
         self.assertEqual(len(tone(True)), 32000)
 
