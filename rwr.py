@@ -277,7 +277,6 @@ class RWR:
             self.paused = True
             self.close()
             self.connect.config(text="Connect")
-            self.app.rwr_btn.set_text("TELEMETRY")
             self.app.refresh_status()
             return
         key = self.key.get().strip()
@@ -393,13 +392,12 @@ class RWR:
         label = (
             "RWR LIVE"
             if state in STATES
-            else "RWR WAIT" if self.stream else "TELEMETRY"
+            else "RWR WAIT" if self.stream else "OPEN RWR SETUP TO CONNECT"
         )
         status = f'{ship or "No ship"}   {maker}   /   {state}'
         if status != getattr(self, "shown", None):
             self.shown = status
             self.status.config(text=status)
-            self.app.rwr_btn.set_text(label)
             self.app.misl_readout.config(
                 text="MISL    " + state.upper().replace("_", " "),
                 fg="#ff5858" if state == "major_flashing" else "#39ddeb",

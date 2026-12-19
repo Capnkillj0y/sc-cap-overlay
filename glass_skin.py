@@ -400,7 +400,6 @@ def build(app,module):
     for x,text in ((1318,'—'),(1374,'□'),(1429,'×')):
         command=s.minimize if x==1318 else s.maximize if x==1374 else app.on_close
         Button(s,(x-23,83,x+23,119),'',command)
-    app.rwr_btn=Button(s,(843,138,1126,188),'TELEMETRY',app.rwr.open,19,style='glass')
     app.ring=Gauge(s)
     Label(s,789,229,track('QUICK POSITION'),18,DIM)
     app.position_buttons={}
@@ -412,7 +411,7 @@ def build(app,module):
     Label(s,789,474,track('MISSILE WARNING'),18,DIM)
     app.misl_readout=Label(s,743,539,'MISL     OFFLINE',19,CYAN,bold=True)
     app.cm_readout=Label(s,743,589,'FLARE   —      NOISE   —',18,WHITE,bold=True)
-    app.feed_readout=Label(s,743,640,'OPEN TELEMETRY TO CONNECT',15,DIM)
+    app.feed_readout=Label(s,743,640,'OPEN RWR SETUP TO CONNECT',15,DIM)
     Button(s,(1184,614,1434,662),track('RWR SETUP'),app.rwr.open,16,style='glass')
     app.test_flare_btn=Button(s,(1184,517,1434,564),track('TEST FLARE'),app.test_flare,17,text_x=1322)
     Label(s,187,758,track('ALERT BELOW'),17,DIM)
