@@ -1,4 +1,4 @@
-# Publish SC Capacitor Overlay v1.3.5
+# Publish SC Capacitor Overlay v1.3.6
 
 This version separates missile telemetry from capacitor OCR and retains the installer and central settings storage. The Flight
 icon, rounded window, keyboard fix and automatic updates are included.
@@ -14,7 +14,7 @@ icon, rounded window, keyboard fix and automatic updates are included.
 6. On the GitHub website, open **Actions → Build Windows release → Run workflow**.
 7. Wait for a green check. The Windows runner tests the EXE, installer, shortcuts,
    settings migration, reinstall, and data preservation after uninstall.
-8. Open **Code → Releases → v1.3.5 draft**.
+8. Open **Code → Releases → v1.3.6 draft**.
 
 Do not rerun a successful build for the same version while its release exists.
 Use a new version for another release, or delete an unpublished failed draft
@@ -28,7 +28,7 @@ before retrying that version.
 4. If your settings still live beside your old EXE, choose that old folder on
    **Keep your existing settings**. Otherwise leave this optional field blank.
 5. Keep **Create a desktop shortcut** checked if you want one, then install.
-6. Launch from the new shortcut. Confirm the Flight icon and version 1.3.5.
+6. Launch from the new shortcut. Confirm the Flight icon and version 1.3.6.
 7. Confirm calibration, hotkeys and preferences survived the import. Test monitoring.
 8. Check minimize/restore, the rounded corners and the UPDATES button.
 9. Open **SC Capacitor Settings Folder** from Start to inspect the data location.
@@ -85,7 +85,7 @@ repository name in the app; users do not enter a GitHub link.
 ## Future releases
 
 Change `__version__` near the top of `sc_capacitor_ocr.py` to a new three-part
-version, for example `1.3.5`. Commit, push, run the workflow, test the draft, and
+version, for example `1.3.6`. Commit, push, run the workflow, test the draft, and
 publish. Do not reuse a published version tag.
 
 ## Local builds and troubleshooting

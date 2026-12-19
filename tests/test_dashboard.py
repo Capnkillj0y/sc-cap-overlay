@@ -1,0 +1,46 @@
+import tkinter as tk
+import tempfile
+import unittest
+from unittest.mock import Mock
+
+from glass_skin import Dashboard
+from rwr import RWR
+
+
+class DashboardTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        app = Mock()
+        app.root = tk.Tcl()
+        self.r = RWR(app, Mock(), tmp.name)
+        self.view = Dashboard.__new__(Dashboard)
+        self.view.r = self.r
+
+    def test_saved_preferences_and_limits(self):
+        r = self.r
+        r.settings.write_text('{"Major":"Silent","Volume":20,"Spoken":true}')
+        r.load_controls()
+        self.assertEqual(r.values["Major steady"].get(), "Silent")
+        self.assertEqual(r.values["Major flashing"].get(), "Silent")
+        self.assertEqual(r.vol.get(), 20)
+        self.view.step(r.values["Flare low"], -6)
+        self.view.step(r.values["Noise low"], 101)
+        r.toggle_hud()
+        r.load_controls()
+        self.assertFalse(r.hud_enabled)
+        self.assertEqual(r.values["Flare low"].get(), "0")
+        self.assertEqual(r.values["Noise low"].get(), "100")
+
+    def test_navigation_preserves_stream(self):
+        view = self.view
+        view.pages = {name: Mock() for name in ("RWR setup", "Telemetry")}
+        view.links = {name: Mock() for name in view.pages}
+        view.nav = {"bg": "black"}
+        self.r.stream = stream = Mock()
+        for name in view.pages:
+            view.show(name)
+            self.assertEqual(view.active, name)
+            view.pages[name].pack.assert_called_once()
+        stream.close.assert_not_called()
+        self.assertIs(self.r.stream, stream)

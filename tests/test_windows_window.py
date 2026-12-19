@@ -19,7 +19,11 @@ class WindowsWindowLifecycleTests(unittest.TestCase):
             app.root.update()
             self.assertEqual(app.rwr.values['Major flashing'].get(),'Inbound')
             self.assertEqual(app.rwr.values['Major steady'].get(),'Lock')
-            app.rwr.win.withdraw()
+            self.assertEqual(app.glass_surface.active,"Telemetry")
+            app.glass_surface.show("RWR setup")
+            app.glass_surface.cycle()
+            app.root.update()
+            self.assertEqual(app.glass_surface.screen.itemcget("warning","text"),"FLARE OUT")
             def pump():
                 end=time.monotonic()+0.25
                 while time.monotonic()<end:

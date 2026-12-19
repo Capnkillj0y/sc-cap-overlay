@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 import time
 import tkinter as tk
-from tkinter import ttk
 from telemetry import Stream, STATES, action
 from rwr_audio import Audio, install_pack
 from countermeasures import Inventory, level
@@ -27,6 +26,7 @@ class RWR:
         self.needs_key = False
         self.game_open = False
         self.last_ok = 0
+        self.hud_enabled = True
         self.settings = self.folder / "rwr.json"
 
     def watch_game(self):
@@ -46,17 +46,14 @@ class RWR:
                         key = game_link.read(self.folder)
                     except Exception:
                         self.app.feed_readout.config(
-                            text="KEY UNAVAILABLE • OPEN SETUP"
+                            text="KEY UNAVAILABLE • OPEN TELEMETRY"
                         )
                         return
                     if key:
-                        if not self.win:
-                            self.open()
-                            self.win.withdraw()
                         self.start(key, True)
                     else:
                         self.app.feed_readout.config(
-                            text="GAME OPEN • ENTER KEY IN SETUP"
+                            text="GAME OPEN • ENTER KEY IN TELEMETRY"
                         )
             if self.stream and not self.paused:
                 state = self.current[2]
@@ -66,16 +63,12 @@ class RWR:
                     self.close()
                     self.open()
                     self.connect.config(text="Connect")
-                    self.note.config(
-                        text="Passphrase rejected. Enter a new game passphrase."
-                    )
-                    self.app.feed_readout.config(text="KEY REJECTED • OPEN SETUP")
+                    self.note.set("Passphrase rejected. Enter a new game passphrase.")
+                    self.app.feed_readout.config(text="KEY REJECTED • OPEN TELEMETRY")
                     self.key.focus_set()
                 elif time.monotonic() - max(self.last_ok, self.stream.last) > 30:
                     self.app.feed_readout.config(text="CHECK GAME TELEMETRY • RETRYING")
-                    self.note.config(
-                        text="Game open, no feed. Check Game Telemetry. Retrying…"
-                    )
+                    self.note.set("Game open, no feed. Check Game Telemetry. Retrying…")
         except Exception:
             self.app.feed_readout.config(text="AUTO CONNECT UNAVAILABLE")
         finally:
@@ -85,7 +78,7 @@ class RWR:
         try:
             game_link.forget(self.folder)
         except Exception:
-            self.note.config(text="Windows could not remove the saved passphrase.")
+            self.note.set("Windows could not remove the saved passphrase.")
             return
         self.paused = True
         self.needs_key = False
@@ -95,30 +88,13 @@ class RWR:
         self.key_status.config(text="Saved key removed")
 
     def open(self):
-        if self.win:
-            self.win.deiconify()
-            self.win.lift()
-            return
-        w = self.win = tk.Toplevel(self.root)
-        w.title("SC  /  Missile telemetry")
-        w.protocol("WM_DELETE_WINDOW", w.withdraw)
-        f = ttk.Frame(w, padding=16)
-        f.pack(fill="both", expand=True)
-        f.columnconfigure(1, weight=1)
-        ttk.Label(
-            f,
-            text="RWR    /    LOCAL TELEMETRY     127.0.0.1:2942",
-            font=("Segoe UI", 12, "bold"),
-        ).grid(row=0, columnspan=3, sticky="w", pady=6)
-        ttk.Label(f, text="Passphrase").grid(row=1, column=0, sticky="w")
-        self.key = ttk.Entry(f, show="*", width=27)
-        self.key.grid(row=1, column=1, sticky="ew")
-        self.connect = ttk.Button(f, text="Connect", command=self.toggle)
-        self.connect.grid(row=1, column=2, padx=5)
-        self.status = ttk.Label(
-            f, text="Offline", font=("Consolas", 10), wraplength=480
-        )
-        self.status.grid(row=2, columnspan=3, pady=10, sticky="w")
+        self.app.glass_surface.show("Telemetry")
+        self.root.deiconify()
+        self.root.lift()
+        self.key.focus_set()
+
+    def load_controls(self):
+        w = self.win = self.root
         try:
             prefs = json.loads(self.settings.read_text())
             if not isinstance(prefs, dict):
@@ -128,79 +104,27 @@ class RWR:
         if prefs.get("Major") == "Silent":
             prefs.setdefault("Major steady", "Silent")
             prefs.setdefault("Major flashing", "Silent")
+        self.hud_enabled = prefs.get("HUD") is not False
         self.values = {}
-        for row, (label, choices) in enumerate(
-            [
-                ("Minor", ["Advisory", "Silent", "Lock", "Inbound"]),
-                ("Major flashing", ["Inbound", "Lock", "Advisory", "Silent"]),
-                ("Major steady", ["Lock", "Inbound", "Advisory", "Silent"]),
-                ("Flare low", ["5"] + [str(i) for i in range(101) if i != 5]),
-                ("Noise low", ["1", "0"] + [str(i) for i in range(2, 101)]),
-            ],
-            3,
-        ):
-            ttk.Label(f, text=label).grid(row=row, column=0, sticky="w")
-            var = self.values[label] = tk.StringVar(
+        for label, choices in [
+            ("Minor", ["Advisory", "Silent", "Lock", "Inbound"]),
+            ("Major flashing", ["Inbound", "Lock", "Advisory", "Silent"]),
+            ("Major steady", ["Lock", "Inbound", "Advisory", "Silent"]),
+            ("Flare low", ["5"] + [str(i) for i in range(101) if i != 5]),
+            ("Noise low", ["1", "0"] + [str(i) for i in range(2, 101)]),
+        ]:
+            self.values[label] = tk.StringVar(
                 w, value=prefs.get(label) if prefs.get(label) in choices else choices[0]
             )
-            box = ttk.Combobox(f, state="readonly", values=choices, textvariable=var)
-            box.grid(row=row, column=1, sticky="ew", pady=2)
-            box.bind("<<ComboboxSelected>>", self.save)
-        ttk.Label(f, text="Volume").grid(row=8, column=0, sticky="w")
         self.vol = tk.IntVar(
             w, value=prefs.get("Volume") if prefs.get("Volume") in range(101) else 35
         )
-        scale = tk.Scale(f, from_=0, to=100, variable=self.vol, orient="horizontal")
-        scale.grid(row=8, column=1, sticky="ew")
-        scale.bind("<ButtonRelease-1>", self.save)
-        ttk.Label(
-            f, text="Steady = slow tone by default. Lock status is unconfirmed."
-        ).grid(row=9, columnspan=3, pady=6)
-        for i, k in enumerate(("Lock", "Inbound", "Silent")):
-            ttk.Button(
-                f,
-                text="Stop test" if i == 2 else "Test " + k,
-                command=lambda v=k: self.test(v),
-            ).grid(row=10, column=i)
-        self.note = ttk.Label(
-            f, text="Connect for live alerts. Close this panel to keep monitoring."
-        )
-        self.note.grid(row=11, columnspan=3, pady=6)
-        self.log = tk.Listbox(f, height=5, width=65, font=("Consolas", 10))
-        self.log.grid(row=12, columnspan=3, sticky="ew")
-        ttk.Button(f, text="Open data folder", command=self.folder_open).grid(
-            row=13, column=0, pady=6
-        )
-        self.counts = {}
-        for row, key in enumerate(("FLARE", "NOISE"), 6):
-            self.counts[key] = ttk.Label(f, text=key + "  —")
-            self.counts[key].grid(row=row, column=2)
-        tests = ttk.Frame(f)
-        tests.grid(row=15, columnspan=3, pady=6)
-        for name in ("FLARE LOW", "FLARE OUT", "NOISE LOW", "NOISE OUT"):
-            ttk.Button(tests, text=name, command=lambda n=name: self.notify([n])).pack(
-                side="left"
-            )
 
-        ttk.Button(f, text="Import tones", command=self.import_tones).grid(
-            row=13, column=2
-        )
-        self.source = ttk.Label(
-            f,
-            text="Tone source: "
-            + (
-                "Pack installed"
-                if (self.folder / "RWR-Tones.zip").exists()
-                else "Built-in RWR"
-            ),
-        )
-        self.source.grid(row=14, columnspan=3)
-        self.key_status = ttk.Label(
-            f, text="Valid keys are saved for this Windows user"
-        )
-        self.key_status.grid(row=16, columnspan=2, sticky="w")
-        ttk.Button(f, text="Forget key", command=self.forget).grid(row=16, column=2)
-        self.root.after(30, self.tick)
+    def toggle_hud(self):
+        self.hud_enabled = not self.hud_enabled
+        self.clear_calls()
+        self.inventory = Inventory()
+        self.save()
 
     def import_tones(self):
         from tkinter import filedialog, messagebox
@@ -237,17 +161,18 @@ class RWR:
         try:
             self.audio = Audio(self.folder)
             self.source.config(text="Tone source: " + self.audio.source)
-            self.note.config(text="Tone pack loaded")
+            self.note.set("Tone pack loaded")
         except Exception:
-            self.note.config(text="Audio device unavailable")
+            self.note.set("Audio device unavailable")
 
     def save(self, event=None):
         data = {k: v.get() for k, v in self.values.items()}
+        data["HUD"] = self.hud_enabled
         data["Volume"] = self.vol.get()
         try:
             self.settings.write_text(json.dumps(data))
         except OSError:
-            self.note.config(text="Unable to save preferences")
+            self.note.set("Unable to save preferences")
 
     def record(self, stamp, frame):
         line = (
@@ -264,7 +189,7 @@ class RWR:
             with path.open("a", encoding="utf-8") as out:
                 print(line, file=out)
         except OSError:
-            self.note.config(text="Log unavailable")
+            self.note.set("Log unavailable")
 
     def toggle(self):
         if self.stream:
@@ -275,7 +200,7 @@ class RWR:
             return
         key = self.key.get().strip()
         if not key or not key.isascii() or not key.isprintable():
-            self.note.config(text="Enter your local telemetry passphrase.")
+            self.note.set("Enter your local telemetry passphrase.")
             return
         self.start(key, False)
 
@@ -291,7 +216,7 @@ class RWR:
         self.current = ("", "", "Connecting")
         self.connect.config(text="Disconnect")
         self.app.refresh_status()
-        self.note.config(text="Telemetry active independently of capacitor monitoring.")
+        self.note.set("Telemetry active independently of capacitor monitoring.")
 
     def clear_calls(self):
         for overlay, job in self.alerts.values():
@@ -355,7 +280,7 @@ class RWR:
         counts = self.current[3:5] if len(self.current) >= 5 and ship else (None, None)
         limits = [int(self.values[k].get()) for k in ("Flare low", "Noise low")]
         powered = len(self.current) >= 6 and self.current[5]
-        active_ship = ship if powered else ""
+        active_ship = ship if powered and self.hud_enabled else ""
         if self.inventory.ship and self.inventory.ship != active_ship:
             self.clear_calls()
         calls = self.inventory.update(active_ship, counts, limits)
@@ -367,9 +292,9 @@ class RWR:
             if self.counts[key].cget("text") != text:
                 self.counts[key].config(text=text)
         label = (
-            "RWR LIVE"
+            "CONNECTED"
             if state in STATES
-            else "RWR WAIT" if self.stream else "OPEN RWR SETUP TO CONNECT"
+            else "RWR WAIT" if self.stream else "OPEN TELEMETRY TO CONNECT"
         )
         status = f'{ship or "No ship"}   {maker}   /   {state}'
         if status != getattr(self, "shown", None):
@@ -381,9 +306,13 @@ class RWR:
             )
             self.app.feed_readout.config(
                 text=(
-                    "KEY REJECTED • OPEN SETUP"
+                    "KEY REJECTED • OPEN TELEMETRY"
                     if self.needs_key
-                    else ship[:30] if ship else label
+                    else (
+                        f"{ship[:28]}   /   {maker[:21]}    •    CONNECTED"
+                        if ship and state in STATES
+                        else label
+                    )
                 )
             )
         if counts != getattr(self, "previous_counts", None):
@@ -415,15 +344,13 @@ class RWR:
                         self.audio = Audio(self.folder)
                     self.source.config(text="Tone source: " + self.audio.source)
                     self.audio.play(alert, self.vol.get() / 100)
-                    self.note.config(text="Playing " + alert)
+                    self.note.set("Playing " + alert)
                 except Exception:
-                    self.note.config(
-                        text="Audio unavailable. Check Windows playback device."
-                    )
+                    self.note.set("Audio unavailable. Check Windows playback device.")
             else:
-                self.note.config(
-                    text=(
-                        "Close panel to keep running. Disconnect stops RWR."
+                self.note.set(
+                    (
+                        "Monitoring active across all pages."
                         if self.stream
                         else "Enter passphrase to connect, or test audio offline."
                     )

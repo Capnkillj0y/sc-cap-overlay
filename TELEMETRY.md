@@ -1,6 +1,6 @@
-# RWR setup • 1.3.5
+# RWR setup • 1.3.6
 
-Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open RWR Setup and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Closing the panel leaves alerts running. Disconnect pauses until the next game launch or manual connection.
+Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open **Telemetry** and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Changing pages leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
 After the first successful stream, the key is saved in Windows Credential Manager for this Windows user. If that fails, the app saves a user-scoped Windows DPAPI encrypted file in the local data folder. Both methods verify the saved key before reporting success. Disconnect and connect with a new passphrase to replace it. Forget key disconnects and removes the stored credential. Forget it before uninstalling if you want it removed. The overlay checks for StarCitizen.exe every three seconds. A rejected key opens setup for correction. Transport failures retry with a warning after 30 seconds. If the feed stalls, live alerts stop after one second.
 
@@ -13,7 +13,7 @@ After the first successful stream, the key is saved in Windows Credential Manage
 | minor_on and minor_flashing | Advisory | Fast tone only, or the previous Minor preference |
 | nominal, off, unknown or absent | Silent | Stop |
 
-Lock is the name of the slow sound. The SDK does not confirm acquisition. No radar or proximity state triggers a missile alert. A previously muted Major remains muted for both new settings. Test Lock and Test Inbound preview audio offline. Test Flare checks the visual. The dashboard and rwr.log show raw changes. Compare them with lock, launch and clearance in Arena Commander.
+Lock is the name of the slow sound. The SDK does not confirm acquisition. No radar or proximity state triggers a missile alert. A previously muted Major remains muted for both new settings. Use the play button beside a mapping in **RWR setup** to preview its assigned sound offline. Cycle warnings previews the visuals inside the app. **HUD layout** tests them on screen. The HUD warnings switch only affects automatic countermeasure warnings. The dashboard and rwr.log show raw changes. Compare them with lock, launch and clearance in Arena Commander.
 
 Imported RWR-Tones.zip packs take priority and remain in the local data folder. With no pack, the built-in sound approximates the two measured pitches, harmonic balance and pacing. Import tones accepts a ZIP containing tones/Lock.wav and tones/Inbound.wav in 48 kHz mono 16-bit PCM.
 

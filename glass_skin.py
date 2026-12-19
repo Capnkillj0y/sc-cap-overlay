@@ -1,435 +1,503 @@
-"""Textured Glass Cockpit controller. Artwork is static; every value/control is live."""
-import json
-import math
+"""Flight systems dashboard. All pages share one telemetry client."""
+
 import os
 import tkinter as tk
-from PIL import Image, ImageDraw, ImageFilter, ImageTk
 
-WHITE = '#e8f6ff'
-CYAN = '#29e8f8'
-DIM = '#9dd8f5'
-FONT = 'Bahnschrift' if os.name == 'nt' else 'DejaVu Sans'
+BG, BAR, CARD, EDGE = "#080f17", "#101a25", "#121f2d", "#263b4c"
+INK, DIM, CYAN, SELECT = "#edf5ff", "#a2b8cb", "#63f5ec", "#14373f"
 
 
-def rgb(value):
-    return tuple(int(value[i:i+2], 16) for i in (1,3,5))
+def panel(parent, color=None, side="top", fill="x", expand=False, pad=0, gap=0):
+    f = tk.Frame(parent, bg=color or parent["bg"], padx=pad, pady=pad)
+    f.pack(side=side, fill=fill, expand=expand, pady=gap)
+    return f
 
 
-def glass_button(width, height, color, subtle=False):
-    """Independent live-state glass artwork with a frosted bevel and soft glow."""
-    scale = 2
-    w, h = max(2,int(width*scale)), max(2,int(height*scale))
-    image = Image.new('RGBA', (w,h))
-    draw = ImageDraw.Draw(image)
-    base = rgb(color)
-    for y in range(h):
-        t=y/max(1,h-1)
-        # Lit top bevel, translucent center, reflected light at the lower edge.
-        factor=(.87 if base[1]>base[0] else .57)+.16*(1-t)+.23*math.exp(-((t-.04)/.08)**2)+.16*math.exp(-((t-.94)/.07)**2)
-        row=tuple(min(255,int(c*factor)) for c in base)
-        draw.line((0,y,w,y),fill=row+(245,))
-    mask=Image.new('L',(w,h))
-    ImageDraw.Draw(mask).rounded_rectangle((2,2,w-3,h-3),radius=9*scale,fill=255)
-    image.putalpha(mask)
-    draw.rounded_rectangle((2,2,w-3,h-3),radius=9*scale,
-                           outline=(36,153,202,255) if subtle else tuple(min(255,int(c*.6+100)) for c in base)+(255,),width=scale if subtle else 2*scale)
-    draw.rounded_rectangle((5,5,w-6,h-6),radius=7*scale,
-                           outline=(75,176,222,65) if subtle else tuple(min(255,int(c*.5+100)) for c in base)+(100,),width=scale)
-    # Blur the padded layer so the light fades out, without a rectangular cutoff.
-    result=Image.new('RGBA',(w+32*scale,h+32*scale))
-    result.alpha_composite(image,(16*scale,16*scale))
-    glow=result.filter(ImageFilter.GaussianBlur(6*scale))
-    glow.putalpha(glow.getchannel('A').point(lambda a: int(a*.6)))
-    result=Image.alpha_composite(glow,result)
-    return result.resize((int(width+32),int(height+32)),Image.Resampling.LANCZOS)
+def label(parent, text, size=14, color=INK, side="top", bold=False, mono=False, **kw):
+    l = tk.Label(
+        parent,
+        text=text,
+        bg=parent["bg"],
+        fg=color,
+        anchor="w",
+        font=("Consolas" if mono else "Segoe UI", -size, "bold" if bold else "normal"),
+        **kw,
+    )
+    l.pack(side=side, fill="x" if side == "top" else "none")
+    return l
 
 
-class Label:
-    def __init__(self, surface, x, y, text='', size=20, color=DIM, anchor='w', bold=False, width=None):
-        self.surface, self.x, self.y = surface, x, y
-        self.text, self.color, self.size = text, color, size
-        self.anchor,self.bold,self.width=anchor,bold,width
-        self.tag='item'+str(len(surface.items))
-        surface.items.append(self)
-    def config(self, **kw):
-        self.text=kw.get('text',self.text)
-        self.color=kw.get('fg',self.color)
-        self.surface.redraw_item(self)
-    configure=config
-    def cget(self,key):
-        return self.text if key=='text' else self.color
-    def draw(self):
-        s=self.surface
-        s.canvas.create_text(*s.xy(self.x,self.y),text=self.text,fill=self.color,
-            font=(FONT,-max(8,round(self.size*s.scale)), 'bold' if self.bold else 'normal'),
-            anchor=self.anchor,tags=self.tag,width=round(self.width*s.scale) if self.width else 0)
+class Button(tk.Button):
+    def set_disabled(self, disabled):
+        self.config(state="disabled" if disabled else "normal")
 
-
-class Button(Label):
-    def __init__(self, surface, box, text, command, size=19, text_x=None, style=None):
-        x1,y1,x2,y2=box
-        super().__init__(surface,text_x or (x1+x2)/2,(y1+y2)/2,text,size,WHITE,'center',True)
-        self.box,self.command=box,command
-        self.disabled=False
-        self.style=style
-        self._hovering=False
-        self._image=None
-        self._image_key=None
-        surface.buttons.append(self)
-    def set_text(self,text):
+    def set_text(self, text):
         self.config(text=text)
-    def set_colors(self,bg=None,fg=None):
-        if bg:
-            self.style='red' if bg.lower() in ('#ff6868','#ff676e') else 'cyan' if bg.lower() in ('#32e4f4','#31e5df') else None
-        self.color=WHITE if self.style=='red' else '#032837' if self.style=='cyan' else DIM
-        self.surface.redraw_item(self)
-    def set_disabled(self,disabled):
-        self.disabled=bool(disabled)
-        self.surface.redraw_item(self)
-    def contains(self,x,y):
-        a,b,c,d=self.box
-        return a<=x<=c and b<=y<=d
-    def draw(self):
-        s=self.surface
-        x1,y1,x2,y2=self.box
-        style=self.style if not self.disabled else None
-        if style:
-            color={'red':'#fa5264','glass':'#153f5c'}.get(style,'#03def4')
-            key=(round((x2-x1)*s.scale),round((y2-y1)*s.scale),color)
-            if self._image_key!=key:
-                self._image=ImageTk.PhotoImage(glass_button(key[0],key[1],color,subtle=style=='glass'))
-                self._image_key=key
-            x,y=s.xy(x1,y1)
-            s.canvas.create_image(x-16,y-16,image=self._image,anchor='nw',tags=self.tag)
-        color='#627d90' if self.disabled else self.color
-        if self._hovering and not self.disabled:
-            # Highlight only the rim, allowing the frosted artwork to remain visible.
-            s.canvas.create_rectangle(*s.xy(x1+3,y1+3),*s.xy(x2-3,y2-3),outline='#8aeaff',width=1,tags=self.tag)
-        s.canvas.create_text(*s.xy(self.x,self.y),text=self.text,fill=color,
-            font=(FONT,-max(8,round(self.size*s.scale)),'bold'),anchor=self.anchor,tags=self.tag)
+
+    def set_colors(self, bg=None, fg=None):
+        self.config(bg=bg, fg=fg)
 
 
-class Gauge:
-    def __init__(self,surface):
-        self.surface=surface
-        self.tag='gauge'
-        self.text='--'
-        self.fraction=0
-        self.color=CYAN
-        self._key=None
-        self._image=None
-        surface.items.append(self)
-    def set(self,text,fraction,color):
-        new=(str(text),round(max(0,min(1,fraction)),3),color)
-        if new==(self.text,self.fraction,self.color): return
-        self.text,self.fraction,self.color=new
-        self.surface.redraw_item(self)
-    def draw(self):
-        s=self.surface
-        key=(round(self.fraction,3),self.color,round(s.scale,3))
-        if key!=self._key:
-            size=440
-            q=2
-            im=Image.new('RGBA',(size*q,size*q))
-            d=ImageDraw.Draw(im)
-            color=rgb(self.color)
-            # Progress sits exactly on the illuminated track in the supplied artwork.
-            for i in range(4):
-                start=-90+i*90+.35
-                end=min(-90+(i+1)*90-.35,-90+360*self.fraction)
-                if end<=start: continue
-                for r in range(26):
-                    outer=190-r
-                    light=.78+.22*math.sin(r/26*math.pi)
-                    c=tuple(min(255,int(v*light)) for v in color)
-                    d.arc(((220-outer)*q,(220-outer)*q,(220+outer)*q,(220+outer)*q),start,end,fill=c+(255,),width=2*q)
-                d.arc((30*q,30*q,410*q,410*q),start,end,fill=(138,249,255,210),width=q)
-            if self.fraction>0:
-                d.ellipse((213*q,12*q,227*q,26*q),fill=color+(255,))
-                d.line((220*q,4*q,220*q,12*q),fill=color+(255,),width=2*q)
-            glow=im.filter(ImageFilter.GaussianBlur(5*q))
-            glow.putalpha(glow.getchannel('A').point(lambda a: int(a*.48)))
-            im=Image.alpha_composite(glow,im)
-            self._image=ImageTk.PhotoImage(im.resize((max(1,round(size*s.scale)),max(1,round(size*s.scale))),Image.Resampling.LANCZOS))
-            self._key=key
-        existing=s.canvas.find_withtag(self.tag)
-        if len(existing)==3:
-            image_id,number_id,caption_id=existing
-            s.canvas.itemconfigure(image_id,image=self._image)
-            s.canvas.itemconfigure(number_id,text=self.text,fill=self.color)
-        else:
-            s.canvas.create_image(*s.xy(383-220,469-220),image=self._image,anchor='nw',tags=self.tag)
-            s.canvas.create_text(*s.xy(383,464),text=self.text,fill=self.color,
-                                font=(FONT,-max(8,round(110*s.scale)),'bold'),tags=self.tag)
-            s.canvas.create_text(*s.xy(383,535),text='R E A D I N G',fill=CYAN,
-                                font=(FONT,-max(8,round(20*s.scale)),'bold'),tags=self.tag)
+def button(parent, text, cmd, side="left", color=INK, **kw):
+    b = Button(
+        parent,
+        text=text,
+        command=cmd,
+        bg=EDGE,
+        fg=color,
+        activebackground=SELECT,
+        activeforeground=CYAN,
+        disabledforeground="#728598",
+        font=("Segoe UI", -14, "bold"),
+        relief="flat",
+        bd=0,
+        padx=12,
+        pady=8,
+        cursor="hand2",
+        highlightthickness=0,
+        **kw,
+    )
+    b.pack(side=side, fill="x" if side == "top" else "none", padx=3, pady=3)
+    return b
 
 
-
-class Hotkeys:
-    """Adapter for the app's existing registration/status label."""
-    def __init__(self,surface,app,module):
-        self.surface,self.app,self.module=surface,app,module
-        self.tag='hotkeys'
-        self.text=''
-        self.values=[]
-        surface.items.append(self)
-    def config(self,**kw):
-        self.text=kw.get('text',self.text)
-        try:
-            with open(self.module.CONFIG_PATH) as f: cfg=json.load(f)
-        except (OSError,ValueError): cfg={}
-        self.values=[self.app._hotkey_spec(key,cfg) or 'Unset' for key in (
-            'hotkey_toggle_monitoring','hotkey_test_flare')]
-        self.surface.redraw_item(self)
-    configure=config
-    def draw(self):
-        s=self.surface
-        for i,(key,label) in enumerate(zip(self.values,('Start / Stop','Test Flare'))):
-            x=804 if i%2==0 else 1187
-            y=784 if i<2 else 831
-            size=min(16, max(10, int(176/max(1,len(key)))))
-            s.canvas.create_text(*s.xy(x,y),text=key.title(),fill=CYAN,
-                font=(FONT,-max(8,round(size*s.scale)),'bold'),tags=self.tag)
-            s.canvas.create_text(*s.xy(x+87,y),text=label,fill=DIM,anchor='w',
-                font=(FONT,-max(8,round(17*s.scale))),tags=self.tag)
-        # Registration problems are visible without replacing the shortcut tiles.
-        warning=''
-        if 'inactive' in self.text: warning='Global hotkeys require Windows'
-        elif 'disabled' in self.text: warning='Hotkeys disabled'
-        elif 'invalid' in self.text or 'in use' in self.text or 'No valid' in self.text: warning='Hotkey conflict or invalid binding · EDIT to review'
-        if warning:
-            s.canvas.create_text(*s.xy(794,746),text=warning,anchor='w',fill='#e9bc75',
-                                font=(FONT,-max(8,round(11*s.scale))),tags=self.tag)
+def card(parent, title):
+    box = panel(parent, CARD, pad=16, gap=6)
+    box.config(highlightbackground=EDGE, highlightthickness=1)
+    label(box, title, 18, bold=True)
+    return box
 
 
-class Surface:
-    def __init__(self,app,module):
-        self.app,self.module=app,module
-        self.root=app.root
-        self.items,self.buttons=[],[]
-        self.scale=1
-        self.offset=(0,0)
-        self.ready=False
-        self.hover=None
-        self.pressed=None
-        self.drag=None
-        self.resize=None
-        self.maximized=False
-        self.normal_geometry=None
-        self._layout_job=None
-        self._paint_job=None
-        self._region_key=None
-        self._layout_size=None
-        self.source=Image.open(module.bundled_resource('glass_cockpit_skin.png')).convert('RGB').crop((50,82,1486,972))
-        self.canvas=tk.Canvas(self.root,bg='#05111c',highlightthickness=0,bd=0)
-        self.canvas.pack(fill='both',expand=True)
-        self.canvas.bind('<Configure>',self.schedule_layout)
-        self.canvas.bind('<Motion>',self.motion)
-        self.canvas.bind('<Leave>',self.leave)
-        self.canvas.bind('<ButtonPress-1>',self.press)
-        self.canvas.bind('<B1-Motion>',self.drag_motion)
-        self.canvas.bind('<ButtonRelease-1>',self.release)
-        self.canvas.bind('<Double-Button-1>',self.double_click)
-        self.root.bind('<Alt-F4>',lambda e:app.on_close())
-        self.native_frame=None
-        if os.name=='nt':
+class Dashboard:
+    def __init__(self, app, module):
+        self.app, self.root, self.r = app, app.root, app.rwr
+        root = self.root
+        self.drag = self.resize = self.native_frame = None
+        self.maximized = False
+        root.configure(bg=BG)
+        root.minsize(990, 650)
+        root.geometry(
+            f"{min(1220,root.winfo_screenwidth()-30)}x{min(790,root.winfo_screenheight()-72)}+12+12"
+        )
+        if os.name == "nt":
             from desktop_window import ManagedWindowFrame
-            self.native_frame=ManagedWindowFrame(self.root)
-        else:
-            self.root.overrideredirect(True)
-        self.root.minsize(860,534)
-        width=min(1280,self.root.winfo_screenwidth()-60)
-        height=round(width*890/1436)
-        if height>self.root.winfo_screenheight()-90:
-            height=self.root.winfo_screenheight()-90
-            width=round(height*1436/890)
-        self.root.geometry(f'{width}x{height}+40+40')
-        self.root.bind('<Map>',self.mapped,add='+')
-    def mapped(self,event):
-        if event.widget!=self.root: return
-        if self.native_frame is not None:
+
+            self.native_frame = ManagedWindowFrame(root)
+            root.bind("<Map>", self.mapped, add="+")
+        self.background = bar = panel(root, BAR, pad=8)
+        brand = label(
+            bar, "  ◬   SC OVERLAY    /    FLIGHT SYSTEMS", 15, CYAN, "left", True, True
+        )
+        if self.native_frame:
+            for title, command in (
+                ("×", app.on_close),
+                ("□", self.maximize),
+                ("—", self.minimize),
+            ):
+                button(bar, title, command, "right").config(bg=BAR)
+        app.feed_readout = label(
+            bar, "OPEN TELEMETRY TO CONNECT", 13, CYAN, "right", mono=True
+        )
+        for widget in (bar, brand, app.feed_readout):
+            widget.bind("<ButtonPress-1>", self.press)
+            widget.bind("<B1-Motion>", self.drag_motion)
+            widget.bind("<ButtonRelease-1>", self.release)
+            widget.bind("<Double-Button-1>", lambda e: self.maximize())
+        foot = panel(root, BAR, side="bottom", pad=5)
+        label(
+            foot,
+            "  SC OVERLAY    /    v" + module.__version__,
+            12,
+            DIM,
+            "left",
+            mono=True,
+        )
+        grip = label(foot, " ◢ ", 15, DIM, "right", cursor="sizing")
+        grip.bind("<ButtonPress-1>", self.begin_resize)
+        grip.bind("<B1-Motion>", self.drag_motion)
+        grip.bind("<ButtonRelease-1>", self.release)
+        app.update_status_label = label(foot, "", 12, CYAN, "right")
+        self.nav = panel(root, "#0c151f", "left", "y", pad=12)
+        self.body = panel(root, BG, fill="both", expand=True, pad=18)
+        self.pages = {}
+        self.links = {}
+        self.r.load_controls()
+        for group, items in (
+            ("FLIGHT", ("Overview", "RWR setup", "Capacitor", "HUD layout")),
+            ("APP", ("Hotkeys", "Telemetry", "Settings")),
+        ):
+            label(self.nav, group, 12, DIM, mono=True, pady=14)
+            for name in items:
+                self.links[name] = button(
+                    self.nav,
+                    name,
+                    lambda n=name: self.show(n),
+                    "top",
+                    width=15,
+                    anchor="w",
+                )
+                page = self.pages[name] = tk.Frame(self.body, bg=BG)
+                label(
+                    page,
+                    "Radar warning receiver" if name == "RWR setup" else name,
+                    27,
+                    bold=True,
+                )
+        self.receiver()
+        self.telemetry()
+        self.flight(module)
+        self.show("RWR setup")
+        root.after(30, self.r.tick)
+        root.update_idletasks()
+        if self.native_frame:
             self.native_frame.attach()
-        else:
-            self.root.overrideredirect(True)
-        self._region_key=None
-        self._layout_size=None
-        self.schedule_layout()
-    def xy(self,x,y):
-        return ((x-50)*self.scale+self.offset[0],(y-82)*self.scale+self.offset[1])
-    def original(self,event):
-        return ((event.x-self.offset[0])/self.scale+50,(event.y-self.offset[1])/self.scale+82)
-    def schedule_layout(self,event=None):
-        # Moving a window can produce Configure events without a size change.
-        # Keep the existing canvas images and native region during those moves.
-        if event is not None and (event.width,event.height)==self._layout_size:
-            return
-        if self._layout_job: self.root.after_cancel(self._layout_job)
-        self._layout_job=self.root.after(25,self.layout)
-    def layout(self):
-        if self._layout_job is not None:
-            self.root.after_cancel(self._layout_job)
-            self._layout_job=None
-        if not self.ready: return
-        w,h=self.canvas.winfo_width(),self.canvas.winfo_height()
-        # Windows may report Tk's initial 1x1 placeholder before the native
-        # window is mapped. Keep the last valid scale and wait for Configure
-        # or Map; never render a whole dashboard at this placeholder size.
-        if w <= 1 or h <= 1:
-            return
-        if (w,h)==self._layout_size:
-            return
-        self._layout_size=(w,h)
-        self.scale=min(w/1436,h/890)
-        size=(max(1,round(1436*self.scale)),max(1,round(890*self.scale)))
-        self.offset=((w-size[0])/2,(h-size[1])/2)
-        self.background=ImageTk.PhotoImage(self.source.resize(size,Image.Resampling.LANCZOS))
-        # A live rounded rim matches the native window region; the source art
-        # remains intact. Region bounds follow the artwork when letterboxed.
-        radius=max(12,round(32*self.scale))
-        rim=Image.new('RGBA',size)
-        d=ImageDraw.Draw(rim)
-        d.rounded_rectangle((1,1,size[0]-2,size[1]-2),radius=radius,
-                            outline='#12364c',width=max(3,round(5*self.scale)))
-        d.rounded_rectangle((1,1,size[0]-2,size[1]-2),radius=radius,
-                            outline='#368cad',width=1)
-        self.frame_rim=ImageTk.PhotoImage(rim)
-        if os.name=='nt':
-            from desktop_window import window_handle, set_rounded_region
-            try:
-                hwnd=window_handle(self.root)
-                left,top=map(round,self.offset)
-                bounds=(left,top,left+size[0],top+size[1])
-                key=(hwnd,bounds,radius)
-                if key!=self._region_key and set_rounded_region(hwnd,bounds,radius):
-                    self._region_key=key
-            except (OSError,AttributeError) as exc:
-                print('Rounded window unavailable:',exc)
-        self.repaint()
-    def repaint(self):
-        # Repaint the cached skin and live items together. Tk's incremental
-        # damage handling can erase overlapping translucent images on updates.
-        if self._paint_job is not None:
-            self.root.after_cancel(self._paint_job)
-            self._paint_job=None
-        if not self.ready or not hasattr(self,'background'): return
-        self.canvas.delete('all')
-        self.canvas.create_image(*self.offset,image=self.background,anchor='nw',tags='background')
-        self.canvas.create_image(*self.offset,image=self.frame_rim,anchor='nw',tags='frame')
-        for item in self.items: item.draw()
-    def redraw_item(self,item):
-        if not self.ready or not hasattr(self,'background'): return
-        # Coalesce status, buttons and gauge changes in the same UI tick.
-        if self._paint_job is None:
-            self._paint_job=self.root.after_idle(self.repaint)
-    def button_at(self,x,y):
-        return next((b for b in self.buttons if b.contains(x,y)),None)
-    def motion(self,event):
-        x,y=self.original(event)
-        new=self.button_at(x,y)
-        if new is not self.hover:
-            if self.hover:
-                self.hover._hovering=False
-                self.redraw_item(self.hover)
-            self.hover=new
-            if new:
-                new._hovering=True
-                self.redraw_item(new)
-        self.canvas.configure(cursor='hand2' if new and not new.disabled else 'sizing' if x>1450 and y>936 else '')
-    def leave(self,event):
-        if self.hover:
-            self.hover._hovering=False
-            self.redraw_item(self.hover)
-            self.hover=None
-    def press(self,event):
-        x,y=self.original(event)
-        self.pressed=self.button_at(x,y)
-        if self.pressed: return
-        if x>1450 and y>936:
-            self.resize=(event.x_root,event.y_root,self.root.winfo_width(),self.root.winfo_height())
-        elif y<125:
-            left,top=(self.native_frame.position() if self.native_frame is not None
-                      else (self.root.winfo_x(),self.root.winfo_y()))
-            self.drag=(event.x_root-left,event.y_root-top)
-    def drag_motion(self,event):
+            root.deiconify()
+
+    def show(self, name):
+        for key, page in self.pages.items():
+            page.pack_forget()
+            self.links[key].set_colors(
+                SELECT if key == name else self.nav["bg"], CYAN if key == name else DIM
+            )
+        self.pages[name].pack(fill="both", expand=True)
+        self.active = name
+
+    def mapping(self, parent, key):
+        r = self.r
+        names = {
+            "Lock": "Slow tone",
+            "Inbound": "Fast + FLARE",
+            "Advisory": "Fast tone",
+            "Silent": "Silent",
+        }
+        var = r.values[key]
+
+        def select(value):
+            var.set(value)
+            control.config(text=names[value] + "   ▾")
+            r.save()
+
+        control = tk.Menubutton(
+            parent,
+            text=names[var.get()] + "   ▾",
+            width=14,
+            bg=EDGE,
+            fg=INK,
+            activebackground=SELECT,
+            activeforeground=CYAN,
+            font=("Segoe UI", -14),
+            pady=7,
+            cursor="hand2",
+        )
+        menu = tk.Menu(
+            control,
+            tearoff=False,
+            bg=BAR,
+            fg=INK,
+            activebackground=SELECT,
+            activeforeground=CYAN,
+        )
+        for value, title in names.items():
+            menu.add_command(label=title, command=lambda v=value: select(v))
+        control.config(menu=menu)
+        control.pack(side="right")
+
+    def receiver(self):
+        r = self.r
+        page = self.pages["RWR setup"]
+        line = panel(page, gap=4)
+        self.app.misl_readout = label(
+            line, "MISL    OFFLINE", 14, CYAN, "right", True, True
+        )
+        label(
+            line,
+            "Choose how each missile warning sounds and what appears on your HUD.",
+            14,
+            DIM,
+            "left",
+        )
+        row = panel(page, gap=5)
+        row.columnconfigure(0, weight=3, uniform="pair")
+        row.columnconfigure(1, weight=2, uniform="pair")
+        boxes = []
+        for i in range(2):
+            box = tk.Frame(
+                row,
+                bg=CARD,
+                padx=16,
+                pady=12,
+                highlightbackground=EDGE,
+                highlightthickness=1,
+            )
+            box.grid(row=0, column=i, sticky="nsew", padx=(0, 12) if not i else 0)
+            boxes.append(box)
+        tones, hud = boxes
+        line = panel(tones)
+        label(line, "Warning tones", 18, INK, "left", True)
+        button(line, "Stop test", lambda: r.test("Silent"), "right", CYAN)
+        for key in ("Major steady", "Major flashing", "Minor"):
+            line = panel(tones, gap=3)
+            button(line, "▶", lambda k=key: r.test(r.values[k].get()), color=CYAN)
+            label(line, "  " + key, 15, INK, "left", True)
+            self.mapping(line, key)
+        line = panel(tones, gap=5)
+        label(line, "VOLUME  ", 12, DIM, "left", mono=True)
+        percent = label(
+            line, str(r.vol.get()) + "%", 14, CYAN, "right", mono=True, width=5
+        )
+        scale = tk.Scale(
+            line,
+            from_=0,
+            to=100,
+            orient="horizontal",
+            variable=r.vol,
+            showvalue=False,
+            bg=CYAN,
+            activebackground=INK,
+            troughcolor=EDGE,
+            bd=0,
+            highlightthickness=0,
+            width=10,
+            sliderlength=14,
+            command=lambda n: percent.config(text=n + "%"),
+        )
+        scale.pack(side="left", fill="x", expand=True)
+        for event in ("<ButtonRelease-1>", "<KeyRelease>"):
+            scale.bind(event, r.save)
+        label(hud, "HUD preview", 18, bold=True)
+        screen = tk.Canvas(
+            hud,
+            bg=BG,
+            width=100,
+            height=105,
+            highlightthickness=1,
+            highlightbackground=EDGE,
+        )
+        screen.pack(fill="x", pady=9)
+
+        def draw(event):
+            screen.delete("all")
+            for x in range(0, event.width, 24):
+                screen.create_line(x, 0, x, event.height, fill="#112233")
+            for y in range(0, event.height, 24):
+                screen.create_line(0, y, event.width, y, fill="#112233")
+            screen.create_text(
+                event.width / 2,
+                event.height / 2,
+                tags="warning",
+                font=("Segoe UI", -23, "bold"),
+            )
+            self.paint_preview()
+
+        self.screen = screen
+        self.preview_index = 0
+        screen.bind("<Configure>", draw)
+        button(hud, "Cycle warnings   →", self.cycle, "top")
+        label(hud, "Preview only   /   No audio", 13, DIM)
+        cm = card(page, "Countermeasures")
+        line = panel(cm)
+        self.switch = button(line, "", self.toggle, "right", CYAN)
+        self.refresh_switch()
+        label(
+            line, "LOW / OUT     •     HUD only when ship power is on", 13, DIM, "left"
+        )
+        r.counts = {}
+        columns = panel(cm)
+        for key in ("FLARE", "NOISE"):
+            col = panel(columns, side="left", fill="both", expand=True)
+            r.counts[key] = label(
+                col, key + "  —", 16, INK, "left", True, True, width=15
+            )
+            var = r.values[key.title() + " low"]
+            button(col, "+", lambda v=var: self.step(v, 1), "right", CYAN)
+            label(col, "", 15, INK, "right", mono=True, textvariable=var, width=3)
+            button(col, "−", lambda v=var: self.step(v, -1), "right", CYAN)
+            label(col, "Low at", 13, DIM, "right")
+        line = panel(page)
+        button(line, "Telemetry   →", r.open, "right", CYAN)
+        button(line, "Import tones", r.import_tones, "right")
+        r.source = label(
+            line,
+            "Tone source: "
+            + (
+                "Pack installed"
+                if (r.folder / "RWR-Tones.zip").exists()
+                else "Built-in RWR"
+            ),
+            13,
+            DIM,
+            "left",
+        )
+        self.feedback = tk.StringVar(
+            self.root, value="Open Telemetry to connect or preview tones offline."
+        )
+        label(page, "", 13, CYAN, textvariable=self.feedback)
+
+    def paint_preview(self):
+        name = ("FLARE LOW", "FLARE OUT", "NOISE LOW", "NOISE OUT", "FLARE")[
+            self.preview_index
+        ]
+        self.screen.itemconfigure(
+            "warning", text=name, fill="#ffb238" if name.endswith("LOW") else "#ff5858"
+        )
+
+    def cycle(self):
+        self.preview_index = (self.preview_index + 1) % 5
+        self.paint_preview()
+
+    def step(self, var, amount):
+        var.set(str(max(0, min(100, int(var.get()) + amount))))
+        self.r.save()
+
+    def toggle(self):
+        self.r.toggle_hud()
+        self.refresh_switch()
+
+    def refresh_switch(self):
+        self.switch.config(
+            text="HUD warnings   " + ("ON" if self.r.hud_enabled else "OFF"),
+            fg=CYAN if self.r.hud_enabled else DIM,
+        )
+
+    def telemetry(self):
+        page = self.pages["Telemetry"]
+        r = self.r
+        box = card(page, "Local connection    /    127.0.0.1:2942")
+        line = panel(box, gap=8)
+        label(line, "Passphrase    ", 14, DIM, "left")
+        r.key = tk.Entry(
+            line,
+            show="*",
+            bg=BG,
+            fg=INK,
+            insertbackground=CYAN,
+            relief="flat",
+            font=("Consolas", -16),
+        )
+        r.key.pack(side="left", fill="x", expand=True, ipady=8)
+        r.key.bind("<Return>", lambda e: r.toggle() if not r.stream else None)
+        r.connect = button(line, "Connect", r.toggle, color=CYAN)
+        button(line, "Forget key", r.forget)
+        r.key_status = label(
+            box, "Valid keys are saved for this Windows user.", 14, DIM
+        )
+        r.status = label(box, "Offline", 15, CYAN, mono=True, pady=6)
+        r.note = self.feedback
+        label(box, "", 14, INK, textvariable=self.feedback)
+        box = card(page, "Stream history")
+        r.log = tk.Listbox(
+            box,
+            height=9,
+            width=40,
+            font=("Consolas", -13),
+            bg=BG,
+            fg=DIM,
+            bd=0,
+            highlightthickness=0,
+        )
+        r.log.pack(fill="x", pady=10)
+        button(box, "Open data folder", r.folder_open)
+        button(box, "RWR setup", lambda: self.show("RWR setup"), "right", CYAN)
+
+    def flight(self, module):
+        a = self.app
+        box = card(self.pages["Overview"], "Countermeasure inventory")
+        a.cm_readout = label(
+            box, "FLARE   —       NOISE   —", 24, CYAN, mono=True, pady=16
+        )
+        button(box, "RWR setup", lambda: self.show("RWR setup"), color=CYAN)
+        button(box, "Telemetry", self.r.open)
+        box = card(self.pages["Overview"], "Capacitor monitoring")
+        line = panel(box, gap=12)
+        a.status_dot = label(line, "●  ", 17, CYAN, "left")
+        a.status_label = label(line, "Ready", 17, CYAN, "left", True)
+        button(box, "Capacitor", lambda: self.show("Capacitor"))
+        box = card(self.pages["Capacitor"], "Weapon capacitor")
+        a.ring = module.RingGauge(box)
+        a.ring.pack(pady=10)
+        line = panel(box)
+        label(line, "Warning threshold   ", 15, DIM, "left")
+        a.threshold_label = label(line, "--", 18, CYAN, "left", True)
+        a.toggle_btn = button(line, "Start CAP OCR", a.toggle_monitoring, "right", CYAN)
+        a.calibrate_btn = button(line, "Calibrate", a.do_calibrate, "right")
+        box = card(self.pages["HUD layout"], "Capacitor position")
+        a.position_label = label(box, "Center Low", 17, CYAN, pady=8)
+        a.position_buttons = {}
+        for pos in ("high", "left", "center", "right", "low"):
+            key = "center" if pos == "center" else "center-" + pos
+            a.position_buttons[key] = button(
+                box, pos.title(), lambda k=key: a.set_overlay_position(k)
+            )
+        box = card(self.pages["HUD layout"], "Test on screen")
+        label(box, "Manual tests work offline and ignore ship power.", 14, DIM, pady=8)
+        a.test_flare_btn = button(box, "FLARE", a.test_flare)
+        for name in ("FLARE LOW", "FLARE OUT", "NOISE LOW", "NOISE OUT"):
+            button(box, name, lambda n=name: self.r.notify([n]))
+        box = card(self.pages["Hotkeys"], "Global shortcuts")
+        a.hotkey_label = label(
+            box, "", 15, DIM, wraplength=680, justify="left", pady=14
+        )
+        a.hotkey_edit_btn = button(
+            box, "Edit hotkeys", a.open_hotkey_settings, color=CYAN
+        )
+        box = card(self.pages["Settings"], "Application")
+        button(box, "Updates", lambda: a.updater.open_settings())
+        button(box, "Open data folder", self.r.folder_open)
+        button(box, "Reset to defaults", a.reset_to_defaults, "right", "#ff8787")
+
+    def mapped(self, event):
+        if event.widget == self.root:
+            self.native_frame.attach()
+
+    def begin_resize(self, e):
+        self.resize = (
+            e.x_root,
+            e.y_root,
+            self.root.winfo_width(),
+            self.root.winfo_height(),
+        )
+
+    def press(self, e):
+        left, top = (
+            self.native_frame.position()
+            if self.native_frame
+            else (self.root.winfo_x(), self.root.winfo_y())
+        )
+        self.drag = (e.x_root - left, e.y_root - top)
+
+    def release(self, e):
+        self.drag = self.resize = None
+
+    def drag_motion(self, event):
         if self.resize:
-            x,y,w,h=self.resize
-            width=max(860,w+event.x_root-x)
-            height=max(534,h+event.y_root-y)
-            self.root.geometry(f'{width}x{height}')
+            x, y, w, h = self.resize
+            width = max(990, w + event.x_root - x)
+            height = max(650, h + event.y_root - y)
+            self.root.geometry(f"{width}x{height}")
         elif self.drag and not self.maximized:
-            x,y=event.x_root-self.drag[0],event.y_root-self.drag[1]
+            x, y = event.x_root - self.drag[0], event.y_root - self.drag[1]
             if self.native_frame is not None:
-                self.native_frame.move(x,y)
+                self.native_frame.move(x, y)
             else:
-                self.root.geometry(f'{x:+d}{y:+d}')
-    def release(self,event):
-        x,y=self.original(event)
-        button=self.pressed
-        self.pressed=None
-        self.drag=self.resize=None
-        if button and not button.disabled and button.contains(x,y):
-            button.command()
-    def double_click(self,event):
-        x,y=self.original(event)
-        if y<125 and x<1250: self.maximize()
+                self.root.geometry(f"{x:+d}{y:+d}")
+
     def minimize(self):
         # Windows keeps the same managed HWND and taskbar entry while iconic.
         if self.native_frame is None:
             self.root.overrideredirect(False)
         self.root.iconify()
+
     def maximize(self):
         if self.maximized:
             self.root.geometry(self.normal_geometry)
-            self.maximized=False
+            self.maximized = False
         else:
-            self.normal_geometry=self.root.geometry()
-            self.root.geometry(f'{self.root.winfo_screenwidth()}x{self.root.winfo_screenheight()-48}+0+0')
-            self.maximized=True
+            self.normal_geometry = self.root.geometry()
+            self.root.geometry(
+                f"{self.root.winfo_screenwidth()}x{self.root.winfo_screenheight()-48}+0+0"
+            )
+            self.maximized = True
 
 
-def build(app,module):
-    s=Surface(app,module)
-    app.glass_surface=s
-    track=module._tracked
-    Label(s,123,160,'SC //',40,CYAN,bold=True)
-    Label(s,270,160,track('CAPACITOR'),40,WHITE,bold=True)
-    Label(s,124,195,track('TACTICAL OVERLAY CONTROL'),17,DIM)
-    app.status_dot=Label(s,1194,165,'●',34,CYAN,'center')
-    app.status_label=Label(s,1224,165,track('READY'),18,CYAN,bold=True)
-    for x,text in ((1318,'—'),(1374,'□'),(1429,'×')):
-        command=s.minimize if x==1318 else s.maximize if x==1374 else app.on_close
-        Button(s,(x-23,83,x+23,119),'',command)
-    app.ring=Gauge(s)
-    Label(s,789,229,track('QUICK POSITION'),18,DIM)
-    app.position_buttons={}
-    for i,(key,text) in enumerate((('center-high','HIGH'),('center-low','LOW'),('center-left','LEFT'),('center','CENTER'),('center-right','RIGHT'))):
-        x=(728,873,1016,1158,1301)[i]
-        app.position_buttons[key]=Button(s,(x,268,x+134,319),track(text),lambda k=key:app.set_overlay_position(k),17)
-    app.calibrate_btn=Button(s,(705,355,1047,438),track('CALIBRATE'),app.do_calibrate,23,text_x=913)
-    app.toggle_btn=Button(s,(1064,355,1453,438),track('START CAP OCR'),app.toggle_monitoring,21,style='cyan')
-    Label(s,789,474,track('MISSILE WARNING'),18,DIM)
-    app.misl_readout=Label(s,743,539,'MISL     OFFLINE',19,CYAN,bold=True)
-    app.cm_readout=Label(s,743,589,'FLARE   —      NOISE   —',18,WHITE,bold=True)
-    app.feed_readout=Label(s,743,640,'OPEN RWR SETUP TO CONNECT',15,DIM)
-    Button(s,(1184,614,1434,662),track('RWR SETUP'),app.rwr.open,16,style='glass')
-    app.test_flare_btn=Button(s,(1184,517,1434,564),track('TEST FLARE'),app.test_flare,17,text_x=1322)
-    Label(s,187,758,track('ALERT BELOW'),17,DIM)
-    app.threshold_label=Label(s,142,813,'--',49,WHITE,bold=True)
-    Label(s,481,758,track('OVERLAY'),17,DIM)
-    app.position_label=Label(s,467,813,'Center Low',29,WHITE,bold=True)
-    Label(s,789,716,track('HOTKEYS'),18,DIM)
-    app.hotkey_edit_btn=Button(s,(1301,702,1434,750),track('EDIT'),app.open_hotkey_settings,17,text_x=1390)
-    app.hotkey_label=Hotkeys(s,app,module)
-    Button(s,(705,889,1023,942),track('RESET TO DEFAULTS'),app.reset_to_defaults,17,text_x=896)
-    Button(s,(1280,889,1453,942),track('EXIT'),app.on_close,17,text_x=1398)
-    Button(s,(1041,889,1261,942),track('UPDATES'),lambda: app.updater.open_settings(),17,style='glass')
-    Label(s,1122,105,track('V'+module.__version__),19,DIM,anchor='e',bold=True)
-    app.update_status_label=Label(s,1000,105,'',12,DIM,anchor='e')
-    s.ready=True
-    app.root.update_idletasks()
-    if s.native_frame is not None:
-        # Configure taskbar styles while hidden, before the first shell map.
-        s.native_frame.attach()
-        app.root.deiconify()
-    s.layout()
+def build(app, module):
+    app.glass_surface = Dashboard(app, module)

@@ -148,6 +148,21 @@ class TelemetryOnly(unittest.TestCase):
         tick()
         self.assertFalse(r.alerts)
 
+    def test_hud_switch_keeps_missile_alerts(self):
+        r = self.ui
+        r.current = ("Gladius", "Aegis", "major_flashing", 0, 0, True)
+        r.update()
+        self.assertEqual(set(r.alerts), {"FLARE", "NOISE"})
+        with patch.object(r, "save"):
+            r.toggle_hud()
+            r.update()
+            self.assertFalse(r.alerts)
+            r.overlay.set_visible.assert_called_with(True)
+            r.audio.play.assert_called_once_with("Inbound", 0.35)
+            r.toggle_hud()
+            r.update()
+            self.assertEqual(set(r.alerts), {"FLARE", "NOISE"})
+
     def test_defaults(self):
         self.assertEqual(action(("X", "", "major_flashing")), "Inbound")
         self.assertEqual(action(("X", "", "major_on")), "Lock")
