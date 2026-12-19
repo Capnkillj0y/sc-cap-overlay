@@ -1,4 +1,4 @@
-# RWR setup • 1.4.0
+# RWR setup • 1.3.3
 
 Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open RWR Setup and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Closing the panel leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
