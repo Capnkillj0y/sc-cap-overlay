@@ -1,27 +1,22 @@
-# SC Capacitor Overlay 1.3.2 • Telemetry test build
+# RWR setup • 1.4.0
 
-Based on the October v1.2.4 source snapshot. Compare with your current branch first. If v1.3.2 is already used, change __version__ before building.
+Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open RWR Setup and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Closing the panel leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
-## GitHub build
+After the first successful stream, the key is saved in Windows Credential Manager for this Windows user. Disconnect and connect with a new passphrase to replace it. Forget key disconnects and removes the stored credential. Forget it before uninstalling if you want it removed. The overlay checks for StarCitizen.exe every three seconds. A rejected key opens setup for correction. Transport failures retry with a warning after 30 seconds. If the feed stalls, live alerts stop after one second.
 
-Use a feature branch. Apply the patch from the repository root with git apply --check followed by git apply using the same patch path. Alternatively, if your branch matches v1.2.4, copy the contents of the GitHub update ZIP into the repository root. Review the diff, commit and push.
+## Missile settings
 
-Select Actions → Build Windows release → Run workflow and choose the feature branch. This existing workflow builds the EXE and installer and creates a **draft** release. Test the EXE before publishing. For a source run on Windows with Python 3.12, install requirements.txt using python -m pip install -r requirements.txt, then run run.bat.
+| MISL | Default | Behavior |
+| --- | --- | --- |
+| major_flashing | Inbound | Fast tone and red FLARE |
+| major_on | Lock | Slow tone only, provisional |
+| minor_on and minor_flashing | Advisory | Fast tone only, or the previous Minor preference |
+| nominal, off, unknown or absent | Silent | Stop |
 
-## Recorded audio
+Lock is the name of the slow sound. The SDK does not confirm acquisition. No radar or proximity state triggers a missile alert. A previously muted Major remains muted for both new settings. Test Lock and Test Inbound preview audio offline. Test Flare checks the visual. The dashboard and rwr.log show raw changes. Compare them with lock, launch and clearance in Arena Commander.
 
-Open TELEMETRY → Import tones and select the private RWR-Tones.zip directly. Confirm Recorded, then use Test Lock and Test Inbound. This copies the verified pack to local app data. Without a valid pack, Synth remains available. To revert, remove RWR-Tones.zip from the data folder and restart.
+Imported RWR-Tones.zip packs take priority and remain in the local data folder. With no pack, the built-in sound approximates the two measured pitches, harmonic balance and pacing. Import tones accepts a ZIP containing tones/Lock.wav and tones/Inbound.wav in 48 kHz mono 16-bit PCM.
 
-## Use
+## Countermeasures
 
-1. Enable Game Telemetry in Star Citizen. Use Local Only and leave Game Telemetry Actions off. The viewer can be closed. No separate SDK installation is needed.
-2. Open TELEMETRY in the overlay before starting capacitor monitoring. Enter the game's current passphrase and connect. It is sent only to the local gRPC stream on 127.0.0.1 port 2942. The app does not save the passphrase. Reconnect manually after authentication failure.
-3. The RWR runs independently. Closing its panel keeps it running. RWR LIVE indicates frames, even on foot. Check the ship and state in the panel. RWR WAIT indicates no current stream. Disconnect or exit to stop. Reconnect on each app launch.
-4. Countermeasure totals appear beside the adjustable limits. FLARE LOW defaults to 5, NOISE LOW to 1. Set a limit to 0 for OUT only. A reported zero triggers OUT. Missing data shows a dash. Each warning appears for 2.2 seconds on entering a band, including initial readings. Restocking above the limit resets LOW. The four test buttons work offline. Speak LOW / OUT uses the Windows default speech voice. Existing manufacturer files are ignored. RWR tones remain independent.
-5. Start Monitoring is optional and retains the old capacitor OCR requirements. While connected, starting capacitor monitoring suppresses the old missile scan for that session. To return to screen detection stop monitoring, disconnect RWR and restart monitoring.
-
-## Verify before relying on alerts
-
-The SDK specifies warning severity only. Both Minor and Major default to Advisory (rapid tone only). For a controlled test, compare normal targeting, sustained lock without firing, launch, and clearance with the timestamped rwr.log in the data folder. Both steady and flashing variants of a severity use the same mapping. Assign Lock (slow tone) or Inbound (rapid tone plus FLARE) only after verifying those states. If only one warning exists, use Inbound only for a verified launch and leave other levels Silent or Advisory. No missile type or torpedo inference. No automated game input.
-
-Absent vehicle, nominal, off, unknown, disconnect, or one second without telemetry stops live alerts. The stream retries transport failures and cancels stalled calls after five seconds. Settings save separately in rwr.json. Logs rotate at 1 MB. No telemetry is uploaded.
+Remaining charges are summed across each pod type. A missing type displays a dash. Defaults are FLARE LOW at 5 and NOISE LOW at 1. Set either threshold to zero for OUT only. A reported zero triggers OUT. The HUD flashes for 2.2 seconds on entering a warning band, including initial readings. Replenishing above a limit resets LOW. Speak LOW / OUT uses Windows speech. Alerts run independently of capacitor OCR.

@@ -26,7 +26,7 @@ def user_data_dir():
 
 
 def migrate_from(source, destination):
-    """Copy missing data only; never move originals or merge two AI datasets."""
+    """Copy missing data only; never move originals."""
     source, destination = Path(source).resolve(), Path(destination).resolve()
     if source == destination:
         return []
@@ -34,20 +34,17 @@ def migrate_from(source, destination):
         raise FileNotFoundError(f'Previous app folder is not available: {source}')
     destination.mkdir(parents=True, exist_ok=True)
     copied = []
-    for name in DATA_FILES + ('missile_ai',):
+    for name in DATA_FILES:
         old, new = source/name, destination/name
         if new.exists() or not old.exists():
             continue
-        if old.is_symlink():
+        if old.is_symlink() or not old.is_file():
             continue
         # Stage on the destination volume. Failed copies never leave partial
-        # settings or a partial training directory under their final names.
+        # settings under their final names.
         with tempfile.TemporaryDirectory(prefix='.migration-', dir=destination) as temp:
             staged = Path(temp)/name
-            if old.is_dir():
-                shutil.copytree(old, staged, ignore=lambda folder, names: [n for n in names if (Path(folder)/n).is_symlink()])
-            else:
-                shutil.copy2(old, staged)
+            shutil.copy2(old, staged)
             if not new.exists():
                 os.rename(staged, new)
                 copied.append(name)

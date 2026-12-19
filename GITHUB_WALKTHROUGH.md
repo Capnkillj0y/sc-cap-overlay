@@ -1,6 +1,6 @@
-# Publish SC Capacitor Overlay v1.2.4
+# Publish SC Capacitor Overlay v1.4.0
 
-This version fixes taskbar window handling and retains the installer and central settings storage. The Flight
+This version separates missile telemetry from capacitor OCR and retains the installer and central settings storage. The Flight
 icon, rounded window, keyboard fix and automatic updates are included.
 
 ## Update your existing GitHub repository
@@ -9,12 +9,12 @@ icon, rounded window, keyboard fix and automatic updates are included.
 2. In GitHub Desktop, choose **Repository → Show in Explorer**.
 3. Copy the extracted inner app folder's contents into that repository folder.
    Replace existing files. Include `.github`, `installer`, `assets`, and `tests`.
-4. In Desktop, enter **Improve window dragging and prevent unnecessary redraws** in Summary.
+4. In Desktop, enter **Use live telemetry for missile warnings** in Summary.
 5. Click **Commit to main** (or your branch name), then **Push origin**.
 6. On the GitHub website, open **Actions → Build Windows release → Run workflow**.
 7. Wait for a green check. The Windows runner tests the EXE, installer, shortcuts,
    settings migration, reinstall, and data preservation after uninstall.
-8. Open **Code → Releases → v1.2.4 draft**.
+8. Open **Code → Releases → v1.4.0 draft**.
 
 Do not rerun a successful build for the same version while its release exists.
 Use a new version for another release, or delete an unpublished failed draft
@@ -28,8 +28,8 @@ before retrying that version.
 4. If your settings still live beside your old EXE, choose that old folder on
    **Keep your existing settings**. Otherwise leave this optional field blank.
 5. Keep **Create a desktop shortcut** checked if you want one, then install.
-6. Launch from the new shortcut. Confirm the Flight icon and version 1.2.4.
-7. Confirm calibration, hotkeys and AI data survived the import. Test monitoring.
+6. Launch from the new shortcut. Confirm the Flight icon and version 1.4.0.
+7. Confirm calibration, hotkeys and preferences survived the import. Test monitoring.
 8. Check minimize/restore, the rounded corners and the UPDATES button.
 9. Open **SC Capacitor Settings Folder** from Start to inspect the data location.
 10. Publish the draft as a normal latest release after testing.
@@ -52,7 +52,6 @@ installed copies; publishing the release makes it available to the updater.
 - All user data lives in `%LOCALAPPDATA%\SC Capacitor Overlay`.
 - `config.json`: calibration, hotkeys and overlay preferences.
 - `update_settings.json`: saved updater preferences, if customized previously.
-- `missile_ai`: training samples and model files.
 - Logs, calibration debug image and migration state live in the same data folder.
 
 Program location is selectable. The per-user settings location stays stable so
@@ -67,8 +66,7 @@ Updating an old EXE to 1.2.0 automatically imports missing settings from beside
 that EXE into the central data folder. Original files are left intact. Migration
 is recorded so resetting your settings does not import old calibration again.
 When installing into a different folder, Setup's optional import page lets you
-point to the old folder. Existing central settings are never overwritten and
-separate AI datasets are not mixed.
+point to the old folder. Existing central settings are never overwritten.
 
 Run Setup once for desktop/Start shortcuts and an Installed apps entry. Future
 in-app updates replace only the EXE in the installation folder, retain settings,
@@ -87,7 +85,7 @@ repository name in the app; users do not enter a GitHub link.
 ## Future releases
 
 Change `__version__` near the top of `sc_capacitor_ocr.py` to a new three-part
-version, for example `1.2.4`. Commit, push, run the workflow, test the draft, and
+version, for example `1.4.0`. Commit, push, run the workflow, test the draft, and
 publish. Do not reuse a published version tag.
 
 ## Local builds and troubleshooting

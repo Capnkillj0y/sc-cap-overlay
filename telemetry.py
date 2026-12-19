@@ -66,11 +66,15 @@ def decode(raw):
     )
 
 
-def action(frame, minor, major):
+def action(frame, minor="Advisory", flashing="Inbound", steady="Lock"):
     ship, _, state = frame[:3]
     if not ship or state not in STATES[3:]:
         return "Silent"
-    return minor if state.startswith("minor") else major
+    return (
+        minor
+        if state.startswith("minor")
+        else (flashing if state == "major_flashing" else steady)
+    )
 
 
 class Stream:

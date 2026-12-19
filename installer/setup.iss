@@ -70,7 +70,7 @@ begin
   // type provides -- this field now needs the path typed or pasted in.
   ImportPage := CreateInputQueryPage(wpSelectDir,
     'Keep your existing settings', 'Optional: import from an older portable copy.',
-    'Already used the app? Close the old copy, then enter the folder containing its config.json and missile_ai folder. Leave blank for a new installation. Existing saved settings will not be overwritten.');
+    'Already used the app? Close the old copy, then enter the folder containing its config.json. Leave blank for a new installation. Existing saved settings will not be overwritten.');
   ImportPage.Add('Previous app folder (optional):', False);
   ImportPage.Values[0] := ExpandConstant('{param:LEGACYDIR|}');
 end;

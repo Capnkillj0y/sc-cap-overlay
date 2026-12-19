@@ -13,14 +13,14 @@ class TestRWR(unittest.TestCase):
             frame.vehicle.state.annunciators.misl = i
             reading = decode(frame.SerializeToString())
             self.assertEqual(reading[2], name)
-            expected = "Silent" if i < 3 else "Lock" if i < 5 else "Inbound"
+            expected = "Silent" if i < 3 else "Lock" if i != 5 else "Inbound"
             self.assertEqual(action(reading, "Lock", "Inbound"), expected)
         self.assertEqual(action(decode(b""), "Lock", "Inbound"), "Silent")
         self.assertEqual(action(("x", "", "unknown"), "Lock", "Inbound"), "Silent")
 
     def test_loops(self):
-        self.assertEqual(len(tone(False)), 96000)
-        self.assertEqual(len(tone(True)), 32000)
+        self.assertEqual(len(tone(False)), 102400)
+        self.assertEqual(len(tone(True)), 31600)
 
     def test_loopback(self):
         def send(req, ctx):

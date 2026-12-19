@@ -8,17 +8,19 @@ import numpy as np
 
 
 def tone(fast):
-    # Whole cycles with a short envelope to avoid clicks at frequency changes.
-    length = 4000 if fast else 12000
+    # Approximate the measured alternating timbre, with independent harmonic weights.
+    length = 3950 if fast else 12800
     t = np.arange(length) / 48000
     envelope = np.clip(np.minimum(t, t[-1] - t) / 0.003, 0, 1)
 
     def note(freq):
         p = 2 * np.pi * freq * t
-        return envelope * (np.sin(p) + 0.18 * np.sin(3 * p))
+        weights = (1, 0.45, 0.32, 0.62) if freq == 561 else (1, 0.45, 0.12, 0.34)
+        signal = sum(w * np.sin(n * p) for n, w in zip((1, 3, 5, 7), weights))
+        return envelope * signal * 0.129 / np.std(signal)
 
     samples = np.concatenate([note(561), note(425)])
-    return np.repeat((samples * 10500).astype("<i2"), 2).tobytes()
+    return np.repeat((samples * 32767).astype("<i2"), 2).tobytes()
 
 
 def read_pack(data):
@@ -75,7 +77,7 @@ class Audio:
             self.source = "Recorded"
         except Exception:
             clips = {k: tone(k == "Inbound") for k in ("Lock", "Inbound")}
-            self.source = "Synth"
+            self.source = "Built-in RWR"
         self.tones = {key: mixer.Sound(buffer=pcm) for key, pcm in clips.items()}
 
     def stop(self):

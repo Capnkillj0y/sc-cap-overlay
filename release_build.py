@@ -45,8 +45,8 @@ def main():
     if not args.metadata_only:
         if os.name!='nt': raise RuntimeError('Build this Windows release on Windows or use the included GitHub workflow.')
         cmd=[sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onefile','--windowed',
-             '--name','SC_Capacitor_Overlay','--icon','sc_capacitor.ico','--hidden-import','missile_ai','--hidden-import','glass_skin','--hidden-import','updater','--collect-submodules','grpc','--hidden-import','google.protobuf.internal.api_implementation','--hidden-import','google._upb._message','--collect-all','pygame']
-        for name in ('sc_capacitor.ico','sc_capacitor_icon.png','glass_cockpit_skin.png','update_config.json','missile_template.png','inbound_template.png','missile_word_template.png'):
+             '--name','SC_Capacitor_Overlay','--icon','sc_capacitor.ico','--hidden-import','glass_skin','--hidden-import','updater','--collect-submodules','grpc','--hidden-import','google.protobuf.internal.api_implementation','--hidden-import','google._upb._message','--collect-all','pygame']
+        for name in ('sc_capacitor.ico','sc_capacitor_icon.png','glass_cockpit_skin.png','update_config.json'):
             cmd+=['--add-data',name+';.']
         cmd += ['--add-data', 'assets/Orbitron.ttf;assets', '--add-data', 'assets/Orbitron-OFL.txt;assets']
         subprocess.run(cmd+['sc_capacitor_ocr.py'],check=True)

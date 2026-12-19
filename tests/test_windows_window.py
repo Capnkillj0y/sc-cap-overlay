@@ -14,8 +14,12 @@ class WindowsWindowLifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'SC_CAPACITOR_DATA_DIR':data}):
             import sc_capacitor_ocr as module
             from desktop_window import window_handle
-            with patch.object(module,'missile_ai',None):
-                app=module.App()
+            app=module.App()
+            app.rwr.open()
+            app.root.update()
+            self.assertEqual(app.rwr.values['Major flashing'].get(),'Inbound')
+            self.assertEqual(app.rwr.values['Major steady'].get(),'Lock')
+            app.rwr.win.withdraw()
             def pump():
                 end=time.monotonic()+0.25
                 while time.monotonic()<end:

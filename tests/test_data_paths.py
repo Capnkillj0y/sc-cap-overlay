@@ -17,11 +17,10 @@ class DataMigrationTests(unittest.TestCase):
         (self.old/'update_settings.json').write_text('{"repository":"owner/repo"}')
         (self.old/'missile_ai').mkdir()
         (self.old/'missile_ai'/'model.npz').write_bytes(b'training model')
-    def test_migration_keeps_originals_and_copies_training(self):
+    def test_migration_keeps_originals_and_skips_legacy_directories(self):
         copied=d.migrate_from(self.old,self.new)
         self.assertIn('config.json',copied)
-        self.assertIn('missile_ai',copied)
-        self.assertEqual((self.new/'missile_ai'/'model.npz').read_bytes(),b'training model')
+        self.assertNotIn('missile_ai',copied)
         self.assertEqual((self.old/'config.json').read_bytes(),(self.new/'config.json').read_bytes())
     def test_existing_settings_and_ai_are_never_overwritten_or_merged(self):
         (self.new/'config.json').write_text('existing')
@@ -30,16 +29,16 @@ class DataMigrationTests(unittest.TestCase):
         d.migrate_from(self.old,self.new)
         self.assertEqual((self.new/'config.json').read_text(),'existing')
         self.assertFalse((self.new/'missile_ai'/'model.npz').exists())
-    def test_failed_training_copy_is_not_exposed_and_can_retry(self):
+    def test_failed_config_copy_is_not_exposed_and_can_retry(self):
         def fail(source,target,**kw):
-            Path(target).mkdir();(Path(target)/'partial').write_text('partial')
+            Path(target).write_text('partial')
             raise OSError('simulated disk failure')
-        with patch.object(d.shutil,'copytree',side_effect=fail):
+        with patch.object(d.shutil,'copy2',side_effect=fail):
             with self.assertRaises(OSError):d.migrate_from(self.old,self.new)
         self.assertFalse((self.new/'missile_ai').exists())
         self.assertFalse(list(self.new.glob('.migration-*')))
         d.migrate_from(self.old,self.new)
-        self.assertTrue((self.new/'missile_ai'/'model.npz').exists())
+        self.assertTrue((self.new/'config.json').exists())
     def initialize(self):
         with patch.object(d,'user_data_dir',return_value=self.new),patch.object(d,'program_dir',return_value=self.old),patch.dict(d.os.environ,{},clear=True):
             return d.initialize_data_dir()

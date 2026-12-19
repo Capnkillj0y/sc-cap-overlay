@@ -109,70 +109,6 @@ class Button(Label):
             font=(FONT,-max(8,round(self.size*s.scale)),'bold'),anchor=self.anchor,tags=self.tag)
 
 
-class Toggle(Button):
-    def __init__(self,surface,x,y,text,command):
-        super().__init__(surface,(x,y-19,x+295,y+20),text,command,size=19,text_x=x+98)
-        self.anchor='w'
-        self.value=False
-        self.x=x+98
-        self.y=y
-    def get(self): return self.value
-    def set(self,value):
-        self.value=bool(value)
-        self.surface.redraw_item(self)
-    def activate(self):
-        self.value=not self.value
-        self.command()
-        self.surface.redraw_item(self)
-    def draw(self):
-        s=self.surface
-        x,y=self.box[0],self.y
-        # Render a beveled glass track and an illuminated spherical knob.
-        w,h=76,40
-        key=(max(1,round(w*s.scale)),max(1,round(h*s.scale)),self.value,self.disabled)
-        if self._image_key!=key:
-            q=3
-            im=Image.new('RGBA',(w*q,h*q))
-            d=ImageDraw.Draw(im)
-            active=self.value
-            # The entire selected track lights blue, not just the moving knob.
-            fill=(13,112,185,255) if active else (8,35,53,240)
-            rim=(64,211,255,255) if active else (62,142,185,255)
-            if active and self.disabled:
-                fill=(16,78,127,255)
-                rim=(58,151,203,255)
-            d.rounded_rectangle((1*q,3*q,70*q,37*q),radius=18*q,fill=fill,outline=rim,width=1*q)
-            d.rounded_rectangle((2*q,4*q,69*q,36*q),radius=16*q,outline=(116,220,255,180) if active else (83,162,203,130),width=q)
-            if active:
-                d.line((17*q,7*q,53*q,7*q),fill=(111,207,255,145),width=q)
-            cx=52 if self.value else 24
-            for r in range(13,0,-1):
-                t=1-r/13
-                base=(40,219,244) if self.value else (78,143,185)
-                if self.disabled: base=(57,92,118)
-                col=tuple(min(255,int(v+35*t)) for v in base)
-                d.ellipse(((cx-r)*q,(20-r)*q,(cx+r)*q,(20+r)*q),fill=col+(255,))
-            d.arc(((cx-13)*q,7*q,(cx+13)*q,33*q),185,340,fill=(178,230,250,190),width=q)
-            self._image=ImageTk.PhotoImage(im.resize((key[0],key[1]),Image.Resampling.LANCZOS))
-            self._image_key=key
-        s.canvas.create_image(*s.xy(x,y-20),image=self._image,anchor='nw',tags=self.tag)
-        color='#83afc8' if self.disabled else CYAN if self.value else DIM
-        s.canvas.create_text(*s.xy(self.x,self.y),text=self.text,anchor='w',fill=color,
-                            font=(FONT,-max(8,round(19*s.scale))),tags=self.tag)
-
-
-class StatusLabel(Label):
-    """Keep changing learner messages in the dashboard's uppercase typography."""
-    def draw(self):
-        original=self.text
-        message=str(original).upper().replace(' - ','\n').replace(' · ','\n')
-        self.text='\n'.join('\u2009'.join(line) for line in message.split('\n'))
-        try:
-            super().draw()
-        finally:
-            self.text=original
-
-
 class Gauge:
     def __init__(self,surface):
         self.surface=surface
@@ -244,12 +180,12 @@ class Hotkeys:
             with open(self.module.CONFIG_PATH) as f: cfg=json.load(f)
         except (OSError,ValueError): cfg={}
         self.values=[self.app._hotkey_spec(key,cfg) or 'Unset' for key in (
-            'hotkey_toggle_monitoring','hotkey_test_flare','hotkey_false_alarm','hotkey_ai_assist')]
+            'hotkey_toggle_monitoring','hotkey_test_flare')]
         self.surface.redraw_item(self)
     configure=config
     def draw(self):
         s=self.surface
-        for i,(key,label) in enumerate(zip(self.values,('Start / Stop','Test Flare','False Alarm','AI Assist'))):
+        for i,(key,label) in enumerate(zip(self.values,('Start / Stop','Test Flare'))):
             x=804 if i%2==0 else 1187
             y=784 if i<2 else 831
             size=min(16, max(10, int(176/max(1,len(key)))))
@@ -433,8 +369,7 @@ class Surface:
         self.pressed=None
         self.drag=self.resize=None
         if button and not button.disabled and button.contains(x,y):
-            if isinstance(button,Toggle): button.activate()
-            else: button.command()
+            button.command()
     def double_click(self,event):
         x,y=self.original(event)
         if y<125 and x<1250: self.maximize()
@@ -473,14 +408,13 @@ def build(app,module):
         x=(728,873,1016,1158,1301)[i]
         app.position_buttons[key]=Button(s,(x,268,x+134,319),track(text),lambda k=key:app.set_overlay_position(k),17)
     app.calibrate_btn=Button(s,(705,355,1047,438),track('CALIBRATE'),app.do_calibrate,23,text_x=913)
-    app.toggle_btn=Button(s,(1064,355,1453,438),track('START MONITORING'),app.toggle_monitoring,21,style='cyan')
+    app.toggle_btn=Button(s,(1064,355,1453,438),track('START CAP OCR'),app.toggle_monitoring,21,style='cyan')
     Label(s,789,474,track('MISSILE WARNING'),18,DIM)
-    app.missile_toggle=Toggle(s,736,539,track('MISSILE OCR'),app.toggle_missile_enabled)
-    app.ai_toggle=Toggle(s,736,589,track('MISSILE AI'),app.toggle_ai_enabled)
-    app.ai_assist_toggle=Toggle(s,736,640,track('AI ASSIST'),app.toggle_ai_assist)
+    app.misl_readout=Label(s,743,539,'MISL     OFFLINE',19,CYAN,bold=True)
+    app.cm_readout=Label(s,743,589,'FLARE   —      NOISE   —',18,WHITE,bold=True)
+    app.feed_readout=Label(s,743,640,'OPEN TELEMETRY TO CONNECT',15,DIM)
+    Button(s,(1184,614,1434,662),track('RWR SETUP'),app.rwr.open,16,style='glass')
     app.test_flare_btn=Button(s,(1184,517,1434,564),track('TEST FLARE'),app.test_flare,17,text_x=1322)
-    app.false_alarm_btn=Button(s,(1184,614,1434,662),track('FALSE ALARM'),app.ai_false_alarm,15,text_x=1337)
-    app.ai_status_label=StatusLabel(s,1309,589,'AI unavailable' if app.learner is None else 'collecting · 0 samples',17,DIM,'center',bold=True,width=250)
     Label(s,187,758,track('ALERT BELOW'),17,DIM)
     app.threshold_label=Label(s,142,813,'--',49,WHITE,bold=True)
     Label(s,481,758,track('OVERLAY'),17,DIM)

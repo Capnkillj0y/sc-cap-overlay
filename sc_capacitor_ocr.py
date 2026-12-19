@@ -19,7 +19,7 @@ RUN
   python sc_capacitor_ocr.py
 """
 
-__version__ = "1.3.2"  # bump this before publishing each GitHub release
+__version__ = "1.4.0"  # bump this before publishing each GitHub release
 
 import sys
 # Run the separate replacement helper before loading OCR/Tk or the application.
@@ -56,7 +56,6 @@ if os.name == "nt":
             ctypes.windll.user32.SetProcessDPIAware()  # older fallback (Vista+)
         except Exception:
             pass
-from difflib import SequenceMatcher
 from collections import deque
 
 import numpy as np
@@ -66,17 +65,12 @@ import pytesseract
 import tkinter as tk
 from tkinter import messagebox, colorchooser
 
-try:
-    import missile_ai          # optional on-device learner; app runs fine without it
-except Exception:
-    missile_ai = None
-
 from data_paths import initialize_data_dir, refresh_installed_version
 _DATA_DIR, _DATA_WARNINGS = initialize_data_dir()
 
 
 def app_dir():
-    """Writable user settings, logs, and AI data; separate from program files."""
+    """Writable user settings, and logs; separate from program files."""
     return _DATA_DIR
 
 
@@ -174,18 +168,11 @@ DEFAULT_CONFIG = {
     "overlay_pos": None,            # {"x":.., "y":..} absolute screen position, set by the wizard
     "overlay_opacity": 100,         # 10-100 (%)
     "overlay_text_size": "medium",  # small, medium, large
-    "missile_enabled": False,
-    "missile_region": None,
-    "missile_poll_hz": 16,
-    "missile_ai_enabled": True,      # collect data + self-train (only while missile OCR is on)
-    "missile_ai_assist": False,      # let a proven model ADD detections; off until you opt in
     "capacitor_autoscale": True,     # scale the alert to each ship's own full capacitor
     "reference_full": None,          # full capacitor on the ship the threshold was set on (learned/recorded)
     "hotkeys_enabled": True,
     "hotkey_toggle_monitoring": "ctrl+alt+m",
-    "hotkey_false_alarm": "ctrl+alt+f",
     "hotkey_test_flare": "ctrl+alt+t",
-    "hotkey_ai_assist": "ctrl+alt+g",
     "alert_duration": 0,            # 0 = stays visible the whole time it's low; >0 = seconds then auto-hides
     "alert_color_low": LOW_COLOR,    # yellow -- shown when the reading is below threshold but not empty
     "alert_color_empty": EMPTY_COLOR,  # orange -- shown when the reading hits 0
@@ -275,6 +262,9 @@ def load_config():
 
 
 def save_config(cfg):
+    # Retire only obsolete keys on a normal save. Keep unrelated settings.
+    cfg = {k:v for k,v in cfg.items() if not k.startswith("missile_")
+           and k not in ("hotkey_false_alarm", "hotkey_ai_assist")}
     # Write to a temp file and rename over the real one -- os.replace is
     # atomic on both Windows and POSIX, so a crash or power loss mid-save
     # can never leave a half-written, corrupted config.json behind.
@@ -804,8 +794,7 @@ def calibrate(parent=None):
     messagebox.showinfo(
         "Calibrate",
         "Get Star Citizen showing your capacitor number(s) on screen "
-        "(borderless/windowed mode). If possible, also have INBOUND MISSILE "
-        "visible for the missile-warning step. Click OK when ready -- a "
+        "(borderless/windowed mode). Click OK when ready -- a "
         "screenshot will be taken immediately.",
     )
 
@@ -996,131 +985,12 @@ def _calibrate_show_results(root, img, region):
         return _calibrate_pick_region(root, img)
 
     if outcome["next"]:
-        return _calibrate_pick_missile_region(root, img, region, outcome["threshold"])
+        return _calibrate_customize_overlay(root, img, region, outcome["threshold"])
 
     return False
 
 
-def _auto_missile_region(screen_w, screen_h):
-    """Resolution-relative upper-center HUD area used when no warning is
-    available during calibration."""
-    left = int(screen_w * 0.43)
-    top = int(screen_h * 0.20)
-    right = int(screen_w * 0.58)
-    bottom = int(screen_h * 0.34)
-    return {"left": left, "top": top, "width": right - left, "height": bottom - top}
-
-
-def _calibrate_pick_missile_region(root, img, capacitor_region, threshold):
-    """Optional second calibration box for the upper-center inbound warning."""
-    screen_w, screen_h = img.size
-    max_w, max_h = 1600, 900
-    scale = min(max_w / screen_w, max_h / screen_h, 1.0)
-    disp_w, disp_h = int(screen_w * scale), int(screen_h * scale)
-    disp_img = img.resize((disp_w, disp_h))
-
-    win = tk.Toplevel(root)
-    win.title("Missile warning calibration")
-    win.configure(bg=COLORS["bg"])
-    win.grab_set()
-
-    tk.Label(win, text="MISSILE WARNING REGION", bg=COLORS["bg"], fg=COLORS["red"],
-             font=("Segoe UI", 11, "bold")).pack(pady=(10, 3))
-    tk.Label(win, text="Use FULL SCREEN so the detector follows the cockpit warning as you look around.\n"
-                       "A manual box remains available only for fixed-view setups.",
-             bg=COLORS["bg"], fg=COLORS["text_dim"], font=("Segoe UI", 9),
-             justify="center").pack(pady=(0, 7))
-
-    canvas = tk.Canvas(win, width=disp_w, height=disp_h, cursor="cross", highlightthickness=0)
-    canvas.pack(padx=10)
-    tk_img = ImageTk.PhotoImage(disp_img)
-    canvas.image = tk_img
-    canvas.create_image(0, 0, anchor="nw", image=tk_img)
-
-    box = {}
-    rect_id = [None]
-    outcome = {"continue": False, "auto": False, "skip": False, "back": False}
-
-    def on_press(e):
-        box["x1"], box["y1"] = e.x, e.y
-        if rect_id[0]:
-            canvas.delete(rect_id[0])
-
-    def on_drag(e):
-        box["x2"], box["y2"] = e.x, e.y
-        if rect_id[0]:
-            canvas.delete(rect_id[0])
-        rect_id[0] = canvas.create_rectangle(box["x1"], box["y1"], box["x2"], box["y2"],
-                                              outline=COLORS["red"], width=2)
-
-    def on_release(e):
-        box["x2"], box["y2"] = e.x, e.y
-
-    canvas.bind("<ButtonPress-1>", on_press)
-    canvas.bind("<B1-Motion>", on_drag)
-    canvas.bind("<ButtonRelease-1>", on_release)
-
-    def use_region():
-        if "x1" not in box or "x2" not in box:
-            messagebox.showwarning("No box drawn", "Draw a box around INBOUND MISSILE first.", parent=win)
-            return
-        outcome["continue"] = True
-        win.destroy()
-
-    def skip_region():
-        outcome["skip"] = True
-        win.destroy()
-
-    def auto_region():
-        outcome["auto"] = True
-        win.destroy()
-
-    def go_back():
-        outcome["back"] = True
-        win.destroy()
-
-    buttons = tk.Frame(win, bg=COLORS["bg"])
-    buttons.pack(pady=10)
-    RoundedButton(buttons, text="BACK", command=go_back, bg=COLORS["bg2"], fg=COLORS["text_dim"],
-                  width=75, height=38, radius=8, font=("Segoe UI", 8, "bold"),
-                  parent_bg=COLORS["bg"]).pack(side="left", padx=5)
-    RoundedButton(buttons, text="SKIP / DISABLE", command=skip_region, bg=COLORS["panel"], fg=COLORS["text"],
-                  width=115, height=38, radius=8, font=("Segoe UI", 7, "bold"),
-                  parent_bg=COLORS["bg"]).pack(side="left", padx=5)
-    RoundedButton(buttons, text="FULL SCREEN", command=auto_region, bg=COLORS["cyan"], fg="#04211f",
-                  width=115, height=38, radius=8, font=("Segoe UI", 8, "bold"),
-                  parent_bg=COLORS["bg"]).pack(side="left", padx=5)
-    RoundedButton(buttons, text="USE REGION", command=use_region, bg=COLORS["red"], fg="#260403",
-                  width=105, height=38, radius=8, font=("Segoe UI", 8, "bold"),
-                  parent_bg=COLORS["bg"]).pack(side="left", padx=5)
-
-    win.wait_window()
-    if outcome["back"]:
-        return _calibrate_show_results(root, img, capacitor_region)
-    if outcome["skip"]:
-        return _calibrate_customize_overlay(root, img, capacitor_region, threshold, None)
-    if outcome["auto"]:
-        return _calibrate_customize_overlay(
-            root, img, capacitor_region, threshold, _auto_missile_region(screen_w, screen_h)
-        )
-    if not outcome["continue"]:
-        return False
-
-    x1, x2 = sorted([box["x1"], box["x2"]])
-    y1, y2 = sorted([box["y1"], box["y2"]])
-    real_x1, real_y1 = int(x1 / scale), int(y1 / scale)
-    real_x2, real_y2 = int(x2 / scale), int(y2 / scale)
-    pad = 8
-    missile_region = {
-        "left": max(0, real_x1 - pad),
-        "top": max(0, real_y1 - pad),
-        "width": max(40, (real_x2 - real_x1) + pad * 2),
-        "height": max(20, (real_y2 - real_y1) + pad * 2),
-    }
-    return _calibrate_customize_overlay(root, img, capacitor_region, threshold, missile_region)
-
-
-def _calibrate_customize_overlay(root, img, region, threshold, missile_region=None):
+def _calibrate_customize_overlay(root, img, region, threshold):
     """Live, drag-to-place customization step -- position, opacity, text
     size, colors, and alert duration, all previewed in real time before
     saving."""
@@ -1146,8 +1016,6 @@ def _calibrate_customize_overlay(root, img, region, threshold, missile_region=No
         "alert_duration": existing.get("alert_duration", 0),
         "alert_color_low": existing.get("alert_color_low", DEFAULT_CONFIG["alert_color_low"]),
         "alert_color_empty": existing.get("alert_color_empty", DEFAULT_CONFIG["alert_color_empty"]),
-        "missile_enabled": missile_region is not None,
-        "missile_region": missile_region,
         "capacitor_autoscale": existing.get("capacitor_autoscale", DEFAULT_CONFIG["capacitor_autoscale"]),
     })
     # Remember how big "full" was on THIS ship, so the alert can scale when you
@@ -1442,7 +1310,7 @@ def check_tesseract_or_die(parent=None):
 
     want_install = messagebox.askyesno(
         "Tesseract OCR not found",
-        "This app needs Tesseract OCR (the engine that reads the numbers off "
+        "Capacitor monitoring needs Tesseract OCR (the engine that reads the numbers off "
         "your screen) and it isn't installed yet.\n\n"
         "Install it automatically now? Takes about a minute, needs an "
         "internet connection, and Windows may show a one-time permission "
@@ -1724,212 +1592,6 @@ def read_values(sct, cfg):
     return read_numbers_from_crop(img, None)
 
 
-def _missile_text_score(text):
-    """Return whether OCR text is close enough to the inbound-missile phrase.
-    Explicitly rejects the collision warning that shares the same HUD slot."""
-    normalized = re.sub(r"[^A-Z]", "", (text or "").upper())
-    if "COLLISION" in normalized or "PROXIMITY" in normalized:
-        return False
-    targets = ("INBOUNDMISSILE", "INBOUNDMISSLE")
-    if "INBOUND" in normalized and ("MISSILE" in normalized or "MISSLE" in normalized):
-        return True
-    # Whole-phrase fuzzy matching tolerates dropped/incorrect glyphs while a
-    # stricter threshold prevents any generic "INBOUND ..." message from
-    # being mistaken for a missile warning.
-    return max((SequenceMatcher(None, normalized, target).ratio() for target in targets), default=0.0) >= 0.82
-
-
-_MISSILE_TEMPLATES = {}
-
-
-def _missile_shape_feature(binary_img):
-    """Normalize the red-letter silhouette so it is comparable across HUD
-    resolutions."""
-    bbox = binary_img.getbbox()
-    if not bbox:
-        return None
-    glyphs = binary_img.crop(bbox)
-    glyphs = glyphs.resize((256, 40), Image.BILINEAR).filter(ImageFilter.GaussianBlur(1.0))
-    return np.asarray(glyphs, dtype=np.float32) / 255.0
-
-
-def _shape_score(binary_img, template_name="missile_template.png"):
-    if template_name not in _MISSILE_TEMPLATES:
-        template_path = bundled_resource(template_name)
-        try:
-            _MISSILE_TEMPLATES[template_name] = np.asarray(
-                Image.open(template_path).convert("L"), dtype=np.float32
-            ) / 255.0
-        except Exception:
-            _MISSILE_TEMPLATES[template_name] = False
-    template = _MISSILE_TEMPLATES[template_name]
-    if template is False:
-        return 0.0
-    feature = _missile_shape_feature(binary_img)
-    if feature is None or feature.shape != template.shape:
-        return 0.0
-    a = feature.ravel()
-    b = template.ravel()
-    if float(a.std()) < 1e-6 or float(b.std()) < 1e-6:
-        return 0.0
-    return float(np.corrcoef(a, b)[0, 1])
-
-
-def _missile_shape_score(binary_img):
-    return _shape_score(binary_img, "missile_template.png")
-
-
-def _analyze_missile_crop(img):
-    """Analyze one candidate crop. Shape matching handles the tiny stylized
-    HUD font; text OCR remains a fallback and collision-word guard."""
-    arr = np.asarray(img).astype(np.int16)
-    red = arr[:, :, 0]
-    green = arr[:, :, 1]
-    blue = arr[:, :, 2]
-    mask = (red >= 85) & ((red - green) >= 20) & ((red - blue) >= 18) & (red >= green * 1.10)
-
-    # No meaningful red lettering: avoid an expensive Tesseract call.
-    if int(mask.sum()) < max(14, int(mask.size * 0.0015)):
-        return False, ""
-
-    bw_arr = np.where(mask, 255, 0).astype(np.uint8)
-    bw = Image.fromarray(bw_arr, mode="L")
-    shape_score = _missile_shape_score(bw)
-    if shape_score >= 0.70:
-        return True, f"INBOUND MISSILE [shape {shape_score:.2f}]"
-
-    bbox = bw.getbbox()
-    if not bbox:
-        return False, ""
-    bw = bw.crop(bbox)
-    w, h = bw.size
-    # Black text on white is more reliable for Tesseract at this tiny HUD size.
-    bw = ImageOps.invert(bw.resize((max(1, w * 8), max(1, h * 8)), Image.NEAREST))
-    text = pytesseract.image_to_string(
-        bw, config="--psm 7 -c tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-    ).strip()
-    return _missile_text_score(text), text
-
-
-def _runs_with_gap(bits, allowed_gap=0):
-    indexes = np.flatnonzero(bits)
-    if not len(indexes):
-        return []
-    runs = []
-    start = previous = int(indexes[0])
-    for value in indexes[1:]:
-        value = int(value)
-        if value - previous > allowed_gap + 1:
-            runs.append((start, previous + 1))
-            start = value
-        previous = value
-    runs.append((start, previous + 1))
-    return runs
-
-
-def _scan_screen_for_missile(img):
-    """Find red text bands anywhere on screen, then compare each phrase-sized
-    candidate to the inbound-missile silhouette. This follows cockpit-fixed
-    HUD text as head movement changes its screen coordinates."""
-    arr = np.asarray(img).astype(np.int16)
-    red, green, blue = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
-    mask = (red >= 85) & ((red - green) >= 20) & ((red - blue) >= 18) & (red >= green * 1.10)
-    height, width = mask.shape
-    scale = max(0.75, width / 2048.0)
-    row_runs = _runs_with_gap(mask.sum(axis=1) >= max(3, int(3 * scale)), allowed_gap=max(1, int(2 * scale)))
-    best_score = 0.0
-    best_inbound = 0.0
-    best_missile = 0.0
-    best_box = None
-
-    def word_scores(glyphs):
-        inbound_variants = [
-            glyphs.crop((0, 0, max(1, int(glyphs.width * fraction)), glyphs.height))
-            for fraction in (0.35, 0.40, 0.45, 0.50, 0.55)
-        ]
-        missile_variants = [
-            glyphs.crop((int(glyphs.width * start), 0, max(int(glyphs.width * start) + 1,
-                        int(glyphs.width * end)), glyphs.height))
-            for start in (0.32, 0.38, 0.44)
-            for end in (0.74, 0.80, 0.86, 0.92)
-        ]
-        inbound_score = max((_shape_score(v, "inbound_template.png") for v in inbound_variants), default=0.0)
-        missile_score = max((_shape_score(v, "missile_word_template.png") for v in missile_variants), default=0.0)
-        return inbound_score, missile_score
-
-    for y1, y2 in row_runs:
-        band_h = y2 - y1
-        # A row projection can be made artificially tall when unrelated red
-        # HUD markers occupy the same vertical range elsewhere on screen.
-        # Keep that wider band, split it horizontally, then judge the actual
-        # glyph box below instead of discarding the real warning early.
-        if band_h < max(3, int(5 * scale)) or band_h > int(90 * scale):
-            continue
-        py1, py2 = max(0, y1 - 2), min(height, y2 + 2)
-        stripe = mask[py1:py2]
-        column_runs = _runs_with_gap(stripe.any(axis=0), allowed_gap=max(5, int(10 * scale)))
-        for x1, x2 in column_runs:
-            candidate_w = x2 - x1
-            if candidate_w < int(55 * scale) or candidate_w > int(420 * scale):
-                continue
-            px1, px2 = max(0, x1 - 3), min(width, x2 + 3)
-            candidate = Image.fromarray(
-                np.where(mask[py1:py2, px1:px2], 255, 0).astype(np.uint8), mode="L"
-            )
-            # Icons and missile counts sit immediately to the right of the
-            # words and change by missile type. Compare the full candidate and
-            # several left-side text prefixes, keeping only the best wording
-            # match so those variable symbols never become requirements.
-            candidate_box = candidate.getbbox()
-            glyphs = candidate.crop(candidate_box) if candidate_box else candidate
-            if glyphs.width / max(1, glyphs.height) < 3.5:
-                continue
-            variants = [glyphs]
-            for fraction in (0.70, 0.75, 0.80, 0.85, 0.90):
-                variants.append(glyphs.crop((0, 0, max(1, int(glyphs.width * fraction)), glyphs.height)))
-            score = max((_missile_shape_score(variant) for variant in variants), default=0.0)
-            inbound_score, missile_score = word_scores(glyphs)
-            best_inbound = max(best_inbound, inbound_score)
-            best_missile = max(best_missile, missile_score)
-            if score > best_score:
-                best_score, best_box = score, (px1, py1, px2, py2)
-
-    # When COLLISION ALERT is directly below the missile line, projection can
-    # select the lower, wider line. Check narrow bands immediately above it
-    # for the independent INBOUND and MISSILE word templates.
-    if best_box:
-        bx1, by1, bx2, _by2 = best_box
-        for band_h in range(max(10, int(12 * scale)), max(16, int(24 * scale)), max(2, int(3 * scale))):
-            sy1, sy2 = max(0, by1 - band_h - 2), max(1, by1 - 2)
-            above = Image.fromarray(np.where(mask[sy1:sy2, bx1:bx2], 255, 0).astype(np.uint8), mode="L")
-            above_box = above.getbbox()
-            if above_box:
-                inbound_score, missile_score = word_scores(above.crop(above_box))
-                best_inbound = max(best_inbound, inbound_score)
-                best_missile = max(best_missile, missile_score)
-
-    combined_words = min(best_inbound, best_missile)
-    decision_score = max(best_score, combined_words)
-    if best_score >= 0.48 or (best_inbound >= 0.50 and best_missile >= 0.38):
-        return True, (f"INBOUND MISSILE [screen {decision_score:.2f} phrase={best_score:.2f} "
-                      f"inbound={best_inbound:.2f} missile={best_missile:.2f} at {best_box}]")
-    return False, (f"best checks phrase={best_score:.2f} inbound={best_inbound:.2f} "
-                   f"missile={best_missile:.2f}" if best_box else "no red phrase candidate")
-
-
-def read_missile_warning(sct, cfg):
-    """Scan the entire game monitor so cockpit-fixed text can move on screen."""
-    if not cfg.get("missile_enabled"):
-        return False, ""
-    try:
-        monitor = sct.monitors[1]
-    except Exception:
-        return False, "monitor unavailable"
-    raw = sct.grab(monitor)
-    img = Image.frombytes("RGB", raw.size, raw.rgb)
-    return _scan_screen_for_missile(img)
-
-
 # ---------------------------------------------------------------------------
 # Ship-aware capacitor threshold
 # ---------------------------------------------------------------------------
@@ -2008,34 +1670,6 @@ class ShipScaler:
             return self.threshold
         full = self.full_for(i)
         return self.threshold * full / self.reference_full if full else self.threshold
-
-
-# ---------------------------------------------------------------------------
-# Helpers for the optional on-device missile learner (missile_ai.py)
-# ---------------------------------------------------------------------------
-def _load_template_array(name):
-    """Bundled template as a float array (0..1), for the learner's bootstrap."""
-    return np.asarray(Image.open(bundled_resource(name)).convert("L"), dtype=np.float32) / 255.0
-
-
-class ScreenGrabber:
-    """Context manager the learner's own thread uses to grab the game monitor
-    (mss handles are per-thread, so it can't share the other loops' handle)."""
-
-    def __enter__(self):
-        self.sct = mss.MSS()
-        return self
-
-    def grab(self):
-        raw = self.sct.grab(self.sct.monitors[1])
-        return Image.frombytes("RGB", raw.size, raw.rgb)
-
-    def __exit__(self, *exc):
-        try:
-            self.sct.close()
-        except Exception:
-            pass
-        return False
 
 
 # ---------------------------------------------------------------------------
@@ -2255,7 +1889,7 @@ class Overlay:
 
 
 class FlareOverlay:
-    """Large click-through countermeasure prompt controlled by missile OCR."""
+    """Large click-through countermeasure prompt controlled by telemetry."""
 
     def __init__(self, parent, text="FLARE", offset=0):
         self.win = tk.Toplevel(parent)
@@ -2315,12 +1949,10 @@ class App:
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
 
         self.overlay = None
-        self.flare_overlay = None
         self.flare_test_overlay = None
         self.stop_event = None
         self.monitor_thread = None
-        self.missile_thread = None
-        self.state = {"val": None, "confirmed": False, "missile": False, "missile_text": ""}
+        self.state = {"val": None, "confirmed": False}
         self.group_state = []
         self.last_good_time = time.time()
         self._ui_job = None
@@ -2328,21 +1960,12 @@ class App:
         self.max_observed_value = None
         self.scaler = None
         self._shown_limit = None
-        self.ai_assist_flag = False      # read by the learner's thread; mirrors the AI ASSIST switch
         self._modal_open = False         # hotkeys ignore key presses while a dialog has focus/grab
         self.hotkeys = None
-        self.learner = None
-        if missile_ai is not None:
-            try:
-                self.learner = missile_ai.MissileLearner(
-                    os.path.join(app_dir(), "missile_ai"), _runs_with_gap, _missile_shape_score,
-                    _load_template_array, on_ai_hit=self._on_ai_hit, log=print)
-            except Exception as e:
-                print("Missile AI unavailable:", e)
-
         from rwr import RWR
         self.rwr = RWR(self, FlareOverlay, app_dir())
         self._build_glass_cockpit()
+        self.root.after(1500, self.rwr.watch_game)
 
         self.refresh_status()
         self._setup_hotkeys()
@@ -2350,9 +1973,6 @@ class App:
         self.updater = Updater(self, sys.modules[__name__])
         if _DATA_WARNINGS:
             self.root.after(800, lambda: messagebox.showwarning("Settings import", "\n\n".join(_DATA_WARNINGS), parent=self.root))
-        if self.learner is not None:
-            self.root.after(3000, self._kick_idle_training)
-            self._ai_status_tick()
 
     def _build_glass_cockpit(self):
         from glass_skin import build
@@ -2377,9 +1997,7 @@ class App:
 
         specs = [
             ("hotkey_toggle_monitoring", "start/stop", lambda: self.root.after(0, self._hk_toggle_monitoring)),
-            ("hotkey_false_alarm", "false alarm", lambda: self.root.after(0, self._hk_false_alarm)),
             ("hotkey_test_flare", "test flare", lambda: self.root.after(0, self._hk_test_flare)),
-            ("hotkey_ai_assist", "ai assist", lambda: self.root.after(0, self._hk_toggle_ai_assist)),
         ]
         bindings, shown = {}, []
         for i, (key, label, cb) in enumerate(specs, start=1):
@@ -2418,21 +2036,10 @@ class App:
             return
         self.toggle_monitoring()
 
-    def _hk_false_alarm(self):
+    def _hk_test_flare(self):
         if self._modal_open:
             return
-        self.ai_false_alarm()
-
-    def _hk_test_flare(self):
-        if self._modal_open or not os.path.exists(CONFIG_PATH):
-            return
         self.test_flare()
-
-    def _hk_toggle_ai_assist(self):
-        if self._modal_open or not (self.learner and self.learner.is_ready()):
-            return
-        self.ai_assist_toggle.set(not self.ai_assist_toggle.get())
-        self.toggle_ai_assist()
 
     def open_hotkey_settings(self):
         """A small settings dialog: click-to-record a binding for each
@@ -2473,9 +2080,7 @@ class App:
         rows_frame.pack(padx=28, pady=(0, 6))
         actions = [
             ("hotkey_toggle_monitoring", "Start / stop"),
-            ("hotkey_false_alarm", "False alarm"),
             ("hotkey_test_flare", "Test flare"),
-            ("hotkey_ai_assist", "AI assist"),
         ]
         rows = {}
         for key, label in actions:
@@ -2546,8 +2151,6 @@ class App:
 
         threshold = None
         anchor = "center-low"
-        missile_enabled = False
-        missile_region = None
         current_cfg = {}
         if calibrated:
             try:
@@ -2555,8 +2158,6 @@ class App:
                     current_cfg = json.load(f)
                     threshold = current_cfg.get("low_threshold_value")
                     anchor = current_cfg.get("overlay_anchor", "custom" if current_cfg.get("overlay_pos") else "center-low")
-                    missile_enabled = bool(current_cfg.get("missile_enabled"))
-                    missile_region = current_cfg.get("missile_region")
             except Exception:
                 threshold = None
         self.threshold_label.config(text=str(threshold) if threshold is not None else "--")
@@ -2568,18 +2169,6 @@ class App:
             "center-right": "Center Right", "custom": "Custom",
         }
         self.position_label.config(text=position_names.get(anchor, "Center Low"))
-        self.missile_toggle.set(missile_enabled and not self.rwr.stream)
-        self.missile_toggle.set_disabled(self.rwr.stream is not None or self.monitor_thread is not None or not calibrated)
-        ai_on = bool(current_cfg.get("missile_ai_enabled", True)) if calibrated else False
-        assist_on = bool(current_cfg.get("missile_ai_assist", False)) if calibrated else False
-        self.ai_assist_flag = assist_on
-        has_ai = self.learner is not None and calibrated
-        self.ai_toggle.set(ai_on)
-        self.ai_toggle.set_disabled(not has_ai or self.monitor_thread is not None)
-        ready = bool(has_ai and self.learner.is_ready())
-        self.ai_assist_toggle.set(assist_on and ready)
-        self.ai_assist_toggle.set_disabled(not ready)
-        self.false_alarm_btn.set_disabled(not has_ai)
         for key, button in self.position_buttons.items():
             selected = calibrated and key == anchor
             button.set_colors(bg=COLORS["cyan"] if selected else COLORS["panel"],
@@ -2590,19 +2179,6 @@ class App:
             self.ring.set("--", 0.0, COLORS["text_dim"])
         self.toggle_btn.set_disabled(not calibrated)
 
-    def toggle_missile_enabled(self):
-        if not os.path.exists(CONFIG_PATH):
-            return
-        try:
-            with open(CONFIG_PATH, "r") as f:
-                cfg = json.load(f)
-            requested = bool(self.missile_toggle.get())
-            cfg["missile_enabled"] = requested
-            save_config(cfg)
-        except Exception as e:
-            print("Missile setting error:", e)
-
-    # -- missile AI (optional) ---------------------------------------------
     def _update_cfg_key(self, key, value):
         try:
             with open(CONFIG_PATH, "r") as f:
@@ -2610,65 +2186,11 @@ class App:
             cfg[key] = value
             save_config(cfg)
         except Exception as e:
-            print("AI setting error:", e)
-
-    def toggle_ai_enabled(self):
-        if os.path.exists(CONFIG_PATH):
-            self._update_cfg_key("missile_ai_enabled", bool(self.ai_toggle.get()))
-
-    def toggle_ai_assist(self):
-        if not os.path.exists(CONFIG_PATH):
-            return
-        want = bool(self.ai_assist_toggle.get())
-        if want and not (self.learner and self.learner.is_ready()):
-            self.ai_assist_toggle.set(False)   # can't be enabled before it has proven itself
-            return
-        self.ai_assist_flag = want
-        self._update_cfg_key("missile_ai_assist", want)
-
-    def ai_false_alarm(self):
-        """'That FLARE popup wasn't a missile' -- the one real ground-truth
-        signal the learner gets."""
-        if self.learner is None:
-            return
-        n = self.learner.false_alarm()
-        self.ai_status_label.config(
-            text=f"noted - {n} marked NOT a warning" if n else "nothing recent to correct")
-        self.root.after(4000, self._ai_status_tick_once)
-
-    def _on_ai_hit(self, value):
-        """Called from the learner's thread when an ASSIST detection starts/stops."""
-        self.state["missile_ai"] = bool(value)
-
-    def _ai_enabled_in_cfg(self):
-        try:
-            with open(CONFIG_PATH, "r") as f:
-                return bool(json.load(f).get("missile_ai_enabled", True))
-        except Exception:
-            return False
-
-    def _kick_idle_training(self):
-        if self.learner is not None and self.monitor_thread is None and self._ai_enabled_in_cfg():
-            self.learner.request_training()
-
-    def _ai_status_tick_once(self):
-        if self.learner is None:
-            return
-        try:
-            st = self.learner.status()
-            self.ai_status_label.config(text=st["text"])
-            if st["ready"] != (not self.ai_assist_toggle.disabled):
-                self.refresh_status()
-        except Exception:
-            pass
-
-    def _ai_status_tick(self):
-        self._ai_status_tick_once()
-        self._ai_job = self.root.after(1500, self._ai_status_tick)
+            print("Setting error:", e)
 
     def test_flare(self):
         """Show the popup independently so display problems can be separated
-        from OCR/calibration problems."""
+        from telemetry problems."""
         if self.flare_test_overlay is None:
             self.flare_test_overlay = FlareOverlay(self.root)
         self.flare_test_overlay.set_visible(True)
@@ -2719,16 +2241,14 @@ class App:
     def reset_to_defaults(self):
         """For when settings get into a weird state -- clears the saved
         region, threshold, position, colors, hotkeys, and everything else in
-        config.json, so the next CALIBRATE starts completely clean. Does NOT
-        touch the missile-AI training data, which is a separate, valuable
-        thing to lose by accident."""
+        config.json, so the next CALIBRATE starts completely clean."""
         if not os.path.exists(CONFIG_PATH):
             return
         if not messagebox.askyesno(
             "Reset to defaults?",
             "This clears your saved region, threshold, overlay position, colors, "
             "duration, and hotkeys. You'll need to run CALIBRATE again.\n\n"
-            "This does NOT delete your missile-AI training data.\n\nAre you sure?",
+            "Are you sure?",
             parent=self.root,
         ):
             return
@@ -2755,8 +2275,6 @@ class App:
             cfg = load_config()
         except SystemExit:
             return
-        if self.rwr.stream:
-            cfg = dict(cfg, missile_enabled=False)
         self.cfg = cfg
         self.threshold_for_display = cfg["low_threshold_value"]
         # The first/highest valid OCR value establishes the full-scale ring
@@ -2765,35 +2283,16 @@ class App:
         self.max_observed_value = None
         self._shown_limit = None
         self.overlay = Overlay(self.root, cfg)
-        self.flare_overlay = FlareOverlay(self.root) if cfg.get("missile_enabled") else None
         self.stop_event = threading.Event()
-        self.state = {"val": None, "confirmed": False, "missile": False, "missile_text": ""}
+        self.state = {"val": None, "confirmed": False}
         self.group_state = []  # per-weapon-group tracking: [{'recent':deque,'streak':int,'val':int,'confirmed':bool}, ...]
         self.last_good_time = time.time()
 
-        if self.learner is not None:
-            self.learner.set_busy(True)          # no background training while the game is monitored
         self.monitor_thread = threading.Thread(
             target=self._capture_loop, args=(cfg, self.stop_event), daemon=True
         )
         self.monitor_thread.start()
-        if cfg.get("missile_enabled"):
-            self.missile_thread = threading.Thread(
-                target=self._missile_loop, args=(cfg, self.stop_event), daemon=True
-            )
-            self.missile_thread.start()
-            if self.learner is not None and cfg.get("missile_ai_enabled", True):
-                self.ai_assist_flag = bool(cfg.get("missile_ai_assist", False))
-                # This does its OWN independent full-screen grab, separate from
-                # the detector's above -- it's collecting training samples in
-                # the background, not doing live detection, so it doesn't need
-                # to run anywhere near as often. Lowered from 3Hz to reduce
-                # its share of screen-capture + CPU load while a game is
-                # running; 1/sec is still plenty of samples over a session.
-                self.learner.start(ScreenGrabber, hz=1.0, assist_getter=lambda: self.ai_assist_flag,
-                                   teacher_getter=lambda: bool(self.state.get("missile", False)))
-
-        self.toggle_btn.set_text(_tracked("STOP MONITORING"))
+        self.toggle_btn.set_text(_tracked("STOP CAP OCR"))
         self.toggle_btn.set_colors(bg=COLORS["red"], fg="#240708")
         self.refresh_status()
         print(f"\nMonitoring started. Alert threshold: below {cfg['low_threshold_value']}.")
@@ -2866,55 +2365,14 @@ class App:
                 if n % heartbeat_every == 0:
                     status = "no reading" if self.state["val"] is None else f"reading={self.state['val']:.0f}"
                     flag = " *** LOW/EMPTY ***" if self.state["confirmed"] else ""
-                    missile_status = ""
-                    if cfg.get("missile_enabled"):
-                        seen = self.state.get("missile_text") or "no missile phrase"
-                        missile_status = f" | missile_ocr={seen!r} active={self.state.get('missile', False)}"
-                    print(f"[running] {status}{flag}{missile_status}")
+                    print(f"[running] {status}{flag}")
 
                 stop_event.wait(interval)
-
-    def _missile_loop(self, cfg, stop_event):
-        """High-speed whole-screen warning scan, deliberately independent of
-        slower Tesseract capacitor reads."""
-        scan_hz = max(12, int(cfg.get("missile_poll_hz", 16)))
-        interval = 1.0 / scan_hz
-        hits = 0
-        misses = 0
-        with mss.MSS() as sct:
-            while not stop_event.is_set():
-                started = time.perf_counter()
-                try:
-                    missile_hit, missile_text = read_missile_warning(sct, cfg)
-                except Exception as e:
-                    print("Missile scan error:", e)
-                    missile_hit, missile_text = False, ""
-
-                self.state["missile_text"] = missile_text
-                if missile_hit:
-                    hits += 1
-                    misses = 0
-                    score_match = re.search(r"\[screen ([0-9.]+)", missile_text or "")
-                    confidence = float(score_match.group(1)) if score_match else 0.0
-                    required_hits = 1 if confidence >= 0.82 else 2
-                    if hits >= required_hits:
-                        self.state["missile"] = True
-                else:
-                    hits = 0
-                    misses += 1
-                    if misses >= 3:
-                        self.state["missile"] = False
-
-                remaining = interval - (time.perf_counter() - started)
-                if remaining > 0:
-                    stop_event.wait(remaining)
 
     def _ui_tick(self):
         if self.overlay is None:
             return
         self.overlay.set_value(self.state["val"], self.state["confirmed"])
-        if self.flare_overlay is not None:
-            self.flare_overlay.set_visible(bool(self.state.get("missile")) or bool(self.state.get("missile_ai")))
         val = self.state["val"]
         confirmed = self.state["confirmed"]
 
@@ -2952,11 +2410,6 @@ class App:
         self.stop_event.set()
         self.monitor_thread.join(timeout=2)
         self.monitor_thread = None
-        if self.missile_thread is not None:
-            self.missile_thread.join(timeout=2)
-            self.missile_thread = None
-        if self.learner is not None:
-            self.learner.stop()
 
         if self._ui_job is not None:
             try:
@@ -2968,20 +2421,13 @@ class App:
         if self.overlay is not None:
             self.overlay.destroy()
             self.overlay = None
-        if self.flare_overlay is not None:
-            self.flare_overlay.destroy()
-            self.flare_overlay = None
 
         self.ring.set("--", 0.0, COLORS["text_dim"])
         self.max_observed_value = None
         self._shown_limit = None
-        self.toggle_btn.set_text(_tracked("START MONITORING"))
+        self.toggle_btn.set_text(_tracked("START CAP OCR"))
         self.toggle_btn.set_colors(bg=COLORS["cyan"], fg="#04211f")
         self.refresh_status()
-        if self.learner is not None:
-            self.learner.set_busy(False)
-            if self._ai_enabled_in_cfg():
-                self.learner.request_training()  # learn from the session, now that the game is idle
         print("Monitoring stopped.")
 
     # -- lifecycle --------------------------------------------------------
@@ -2992,13 +2438,6 @@ class App:
         self.stop_monitoring()
         if self.hotkeys is not None:
             self.hotkeys.stop()
-        if getattr(self, "_ai_job", None) is not None:
-            try:
-                self.root.after_cancel(self._ai_job)
-            except Exception:
-                pass
-        if self.learner is not None:
-            self.learner.shutdown()
         if self.flare_test_overlay is not None:
             self.flare_test_overlay.destroy()
             self.flare_test_overlay = None
