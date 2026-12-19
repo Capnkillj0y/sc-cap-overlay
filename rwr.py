@@ -5,7 +5,7 @@ import time
 import tkinter as tk
 from tkinter import ttk
 from telemetry import Stream, STATES, action
-from rwr_audio import Audio, brand
+from rwr_audio import Audio, brand, install_pack
 
 
 class RWR:
@@ -94,7 +94,41 @@ class RWR:
             row=12, column=0, pady=6
         )
         ttk.Button(f, text="Reload voices", command=self.reload).grid(row=12, column=1)
+        ttk.Button(f, text="Import tones", command=self.import_tones).grid(
+            row=12, column=2
+        )
+        self.source = ttk.Label(
+            f,
+            text="Tone source: "
+            + (
+                "Pack installed"
+                if (self.folder / "RWR-Tones.zip").exists()
+                else "Synth"
+            ),
+        )
+        self.source.grid(row=13, columnspan=3)
         self.root.after(30, self.tick)
+
+    def import_tones(self):
+        from tkinter import filedialog, messagebox
+
+        path = filedialog.askopenfilename(
+            parent=self.win,
+            title="Select RWR-Tones.zip",
+            filetypes=[("RWR pack", "*.zip")],
+        )
+        if not path:
+            return
+        try:
+            install_pack(self.folder, path)
+        except Exception:
+            messagebox.showerror(
+                "Import failed",
+                "Select a valid RWR-Tones.zip with Lock and Inbound WAVs.",
+                parent=self.win,
+            )
+            return
+        self.reload()
 
     def folder_open(self):
         import os
@@ -109,6 +143,7 @@ class RWR:
         self.audio = None
         try:
             self.audio = Audio(self.folder)
+            self.source.config(text="Tone source: " + self.audio.source)
             self.note.config(
                 text="Loaded: " + (", ".join(self.audio.voices) or "tones only")
             )
@@ -177,7 +212,7 @@ class RWR:
 
     def test(self, state):
         self.preview = state
-        self.until = 0 if state == "Silent" else time.monotonic() + 3.5
+        self.until = 0 if state == "Silent" else time.monotonic() + 4.1
 
     def tick(self):
         try:
@@ -230,6 +265,7 @@ class RWR:
                 try:
                     if not self.audio:
                         self.audio = Audio(self.folder)
+                    self.source.config(text="Tone source: " + self.audio.source)
                     msg = self.audio.play(alert, voice, mode, self.vol.get() / 100)
                     self.note.config(text=msg or "Playing " + alert + " • " + mode)
                 except Exception:
