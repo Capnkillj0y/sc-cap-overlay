@@ -224,9 +224,8 @@ class Orbit:
         self.assets = tempfile.TemporaryDirectory(
             prefix="orbit-", ignore_cleanup_errors=True
         )
-        for filename in ("orbit.html", "sc_capacitor_icon.png"):
-            asset = Path(self.module.bundled_resource(filename))
-            (Path(self.assets.name) / filename).write_bytes(asset.read_bytes())
+        html = Path(self.module.bundled_resource("orbit.html")).read_bytes()
+        (Path(self.assets.name) / "orbit.html").write_bytes(html)
         web.SetVirtualHostNameToFolderMapping(
             HOST, self.assets.name, CoreWebView2HostResourceAccessKind.Deny
         )
