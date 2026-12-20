@@ -19,7 +19,7 @@ RUN
   python sc_capacitor_ocr.py
 """
 
-__version__ = "1.3.9"  # bump this before publishing each GitHub release
+__version__ = "1.3.10"  # bump this before publishing each GitHub release
 
 import sys
 if sys.platform == "win32" and not getattr(sys, "frozen", False):

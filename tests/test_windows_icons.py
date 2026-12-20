@@ -1,9 +1,9 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from windows_icons import ICON_NAME, migrate_link
+from windows_icons import ICON_NAME, migrate_link, refresh_link
 
 
 class ShortcutTests(unittest.TestCase):
@@ -42,3 +42,24 @@ class ShortcutTests(unittest.TestCase):
         self.assertFalse(self.migrate())
         self.assertEqual(self.destination.read_bytes(), b"custom")
         self.link.SetIconLocation.assert_not_called()
+
+    @patch("windows_icons.notify_item")
+    def test_refresh_existing_shortcut_and_pin_without_rewriting(self, notify):
+        file = Mock()
+        path = self.exe.with_suffix(".lnk")
+        refresh_link(path, self.exe, self.source, self.link, file, pinned=True)
+        notify.assert_called_once_with(path)
+        notify.reset_mock()
+        self.link.GetIconLocation.return_value = (str(self.destination), 0)
+        refresh_link(path, self.exe, self.source, self.link, file)
+        notify.assert_called_once_with(path)
+        file.Save.assert_not_called()
+        self.link.SetIconLocation.assert_not_called()
+
+    @patch("windows_icons.notify_item")
+    def test_ignore_different_target(self, notify):
+        self.link.GetPath.return_value = ("another.exe", None)
+        file = Mock()
+        refresh_link(Path("app.lnk"), self.exe, self.source, self.link, file)
+        notify.assert_not_called()
+        file.Save.assert_not_called()

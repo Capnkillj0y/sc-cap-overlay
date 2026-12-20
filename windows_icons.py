@@ -70,6 +70,18 @@ def migrate_link(link, exe, source, destination):
     return True
 
 
+def refresh_link(path, exe, source, link, file, *, pinned=False):
+    file.Load(str(path))
+    target, _ = link.GetPath(0)
+    if not target or Path(target) != exe:
+        return
+    destination = exe.with_name(ICON_NAME)
+    if not pinned and migrate_link(link, exe, source, destination):
+        file.Save(str(path), 1)
+    # Explorer can still show the old image even for an already migrated link.
+    notify_item(path)
+
+
 def refresh_shortcuts(source):
     if not getattr(sys, "frozen", False):
         return
@@ -79,8 +91,22 @@ def refresh_shortcuts(source):
         import pythoncom
         from win32com.shell import shell, shellcon
 
-        for folder in (shellcon.CSIDL_DESKTOPDIRECTORY, shellcon.CSIDL_PROGRAMS):
-            path = Path(shell.SHGetFolderPath(0, folder, None, 0)) / LINK_NAME
+        destination = exe.with_name(ICON_NAME)
+        if destination.is_file():
+            notify_item(destination)
+        folders = [
+            (shellcon.CSIDL_DESKTOPDIRECTORY, Path(), False),
+            (shellcon.CSIDL_PROGRAMS, Path(), False),
+            (shellcon.CSIDL_APPDATA,
+             Path("Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar"), True),
+        ]
+    except Exception as exc:
+        print("Shortcut refresh unavailable:", type(exc).__name__)
+        return
+
+    for folder, relative, pinned in folders:
+        try:
+            path = Path(shell.SHGetFolderPath(0, folder, None, 0)) / relative / LINK_NAME
             if not path.is_file():
                 continue
             link = pythoncom.CoCreateInstance(
@@ -90,9 +116,6 @@ def refresh_shortcuts(source):
                 shell.IID_IShellLink,
             )
             file = link.QueryInterface(pythoncom.IID_IPersistFile)
-            file.Load(str(path))
-            if migrate_link(link, exe, Path(source), exe.with_name(ICON_NAME)):
-                file.Save(str(path), 1)
-                notify_item(path)
-    except Exception as exc:
-        print("Shortcut refresh unavailable:", type(exc).__name__)
+            refresh_link(path, exe, Path(source), link, file, pinned=pinned)
+        except Exception as exc:
+            print("Shortcut refresh unavailable for folder", folder, type(exc).__name__)
