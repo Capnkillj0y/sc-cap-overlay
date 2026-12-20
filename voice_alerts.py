@@ -21,13 +21,14 @@ class VoiceAlerts:
 
     def reset(self):
         self.ship = ""
+        self.threshold = None
         self.shield = None
         self.critical = self.down = False
         self.previous = {}
         self.pending = {}
         self.playing = None
 
-    def update(self, frame, limits, now):
+    def update(self, frame, limits, now, threshold=CRITICAL):
         ship, maker = frame[:2]
         powered = len(frame) >= 6 and frame[5]
         aegis = ship.upper().startswith("AEGS_") or maker.casefold().startswith("aegis")
@@ -38,26 +39,32 @@ class VoiceAlerts:
         if not active:
             return
         shield = frame[6] if len(frame) > 6 else None
+        if self.threshold != threshold:
+            # Editing the setting cannot simulate damage or cancel a down event.
+            if self.pending.get("SHIELD", (None,))[0] == "SHIELD CRITICAL":
+                del self.pending["SHIELD"]
+            self.critical = self.shield is not None and self.shield <= threshold + 1e-7
+            self.threshold = threshold
         if shield is None:
             if self.playing and self.playing.startswith("SHIELD"):
                 self.playing = None
             self.pending.pop("SHIELD", None)
         elif self.shield is None:
             # First sample after entering a ship or NAV establishes a baseline.
-            self.critical = shield <= CRITICAL
+            self.critical = shield <= threshold + 1e-7
             self.down = shield == 0
         else:
-            if shield >= CRITICAL + RECOVERY:
+            if shield + 1e-7 >= min(1.0, threshold + RECOVERY):
                 self.critical = False
             if shield >= RECOVERY:
                 self.down = False
             if shield == 0 and not self.down:
                 self.pending["SHIELD"] = ("SHIELD DOWN", now)
                 self.critical = self.down = True
-            elif shield <= CRITICAL and not self.critical:
+            elif 0 < shield <= threshold + 1e-7 and threshold and not self.critical:
                 self.pending["SHIELD"] = ("SHIELD CRITICAL", now)
                 self.critical = True
-            elif shield > CRITICAL:
+            elif shield > threshold + 1e-7:
                 self.pending.pop("SHIELD", None)
         self.shield = shield
 

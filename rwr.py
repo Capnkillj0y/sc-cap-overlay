@@ -113,6 +113,7 @@ class RWR:
         for label, choices in [
             ("Major flashing", ["Inbound", "Lock", "Advisory", "Silent"]),
             ("Major steady", ["Lock", "Inbound", "Advisory", "Silent"]),
+            ("Shield critical", ["25"] + [str(i) for i in range(100) if i != 25]),
             ("Flare low", ["5"] + [str(i) for i in range(101) if i != 5]),
             ("Noise low", ["1", "0"] + [str(i) for i in range(2, 101)]),
         ]:
@@ -259,6 +260,7 @@ class RWR:
 
     def update(self):
         now = time.monotonic()
+        critical = int(self.values["Shield critical"].get()) / 100
         limits = [int(self.values[k].get()) for k in ("Flare low", "Noise low")]
         if self.stream:
             while not self.stream.events.empty():
@@ -268,7 +270,7 @@ class RWR:
                     self.record(stamp, frame[:6])
                 self.current = frame
                 if now - received <= 1:
-                    self.voice.update(frame, limits, received)
+                    self.voice.update(frame, limits, received, critical)
                 else:
                     self.voice.reset()
             self.stream.check_stall(now)
@@ -368,7 +370,7 @@ class RWR:
         volume = self.vol.get() / 100
         if self.audio:
             self.audio.beep.set_volume(volume)
-        self.voice.update(self.current, limits, now)
+        self.voice.update(self.current, limits, now, critical)
         try:
             if self.voice.pending and volume and not self.audio:
                 self.audio = Audio(self.folder)

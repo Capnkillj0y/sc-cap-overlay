@@ -369,6 +369,7 @@
   .five .warn {
     margin-top: 56px;
   }
+  .five .cm { height: 54px; }
   .five .tone {
     height: 63px;
   }
@@ -693,11 +694,12 @@
     '" onclick="enabled=!enabled;post(&quot;hud&quot;,enabled);render()">HUD warnings <i></i></button>';
   const cm = (i) =>
     '<div class="cm"><h3>' +
-    ["FLARE", "NOISE"][i] +
-    '</h3><strong>—</strong><small>Low at</small><div class="step"><button onclick="step(' +
+    ["FLARE", "NOISE", "Shield critical"][i] +
+    (i === 2 ? '</h3><small>Audio only</small>' : '</h3><strong>—</strong><small>Low at</small>') +
+    '<div class="step"><button onclick="step(' +
     i +
     ',-1)">−</button><b>' +
-    low[i] +
+    (i === 2 ? (low[i] ? low[i] + "%" : "Off") : low[i]) +
     '</b><button onclick="step(' +
     i +
     ',1)">+</button></div></div>';
@@ -811,7 +813,7 @@
     if (!e.target.closest(".pick,.popup")) dismiss();
   });
   function step(i, n) {
-    low[i] = Math.max(0, Math.min(100, low[i] + n));
+    low[i] = Math.max(0, Math.min(i === 2 ? 99 : 100, low[i] + n));
     post("limit", [i, low[i]]);
     render();
   }
@@ -848,12 +850,13 @@
       '</div></div><div style="display:grid;grid-template-columns:1.12fr 1fr;gap:20px;margin-top:68px"><div class=card><div class=top><h2>Warning tones</h2><button style="padding:4px 10px;font-size:13px" onclick="post(&quot;stop&quot;)">Stop test</button></div>' +
       rows() +
       vol() +
-      '</div><div class=card><h2 style="margin-bottom:10px">Countermeasures</h2>' +
+      '</div><div class=card><h2 style="margin-bottom:10px">Alert thresholds</h2>' +
       cm(0) +
       cm(1) +
-      '<div style="border-top:1px solid var(--line);padding-top:24px;margin-top:12px">' +
+      cm(2) +
+      '<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px">' +
       toggle() +
-      '<p style="margin-top:12px">Visual alerts only while ship power is on.</p></div></div></div></section>'
+      '<p style="margin-top:6px">FLARE and NOISE HUD alerts require ship power.</p></div></div></div></section>'
     );
   }
   function play(i) {

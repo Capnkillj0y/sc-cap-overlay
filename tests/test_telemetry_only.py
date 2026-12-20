@@ -33,10 +33,11 @@ class TelemetryOnly(unittest.TestCase):
                 "Major steady",
                 "Flare low",
                 "Noise low",
+                "Shield critical",
             ]
         }
         for control, val in zip(
-            r.values.values(), ["Inbound", "Lock", "5", "1"]
+            r.values.values(), ["Inbound", "Lock", "5", "1", "25"]
         ):
             control.get.return_value = val
         r.vol.get.return_value = 35

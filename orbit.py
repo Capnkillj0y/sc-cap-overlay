@@ -15,7 +15,7 @@ PAGE = f"https://{HOST}/orbit.html"
 
 MAPPINGS = ("Major steady", "Major flashing")
 SOUNDS = ("Lock", "Inbound", "Advisory", "Silent")
-LIMITS = ("Flare low", "Noise low")
+LIMITS = ("Flare low", "Noise low", "Shield critical")
 POSITIONS = ("center-high", "center-left", "center", "center-right", "center-low")
 PREVIEWS = ("FLARE", "FLARE LOW", "FLARE OUT", "NOISE LOW", "NOISE OUT")
 
@@ -36,7 +36,7 @@ def dispatch(app, message):
         i, n = value
         if key == "tone" and valid(i, len(MAPPINGS) - 1) and valid(n, 3):
             r.values[MAPPINGS[i]].set(SOUNDS[n])
-        elif key == "limit" and valid(i, 1) and valid(n, 100):
+        elif key == "limit" and valid(i, 2) and valid(n, 99 if i == 2 else 100):
             r.values[LIMITS[i]].set(str(n))
         else:
             return

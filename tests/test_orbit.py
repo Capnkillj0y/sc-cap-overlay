@@ -11,7 +11,7 @@ class TestOrbit(unittest.TestCase):
         self.r = self.app.rwr
         self.r.values = {n: Mock() for n in MAPPINGS + LIMITS}
         for control, value in zip(
-            self.r.values.values(), ["Lock", "Inbound", "5", "1"]
+            self.r.values.values(), ["Lock", "Inbound", "5", "1", "25"]
         ):
             control.get.return_value = value
         self.r.log.get.return_value = ()
@@ -19,6 +19,11 @@ class TestOrbit(unittest.TestCase):
 
     def send(self, key, value=None):
         dispatch(self.app, dict(action=key, value=value))
+
+    def test_shield_threshold(self):
+        self.send("limit", [2, 40])
+        self.r.values["Shield critical"].set.assert_called_once_with("40")
+        self.r.save.assert_called_once()
 
     def test_mapping(self):
         self.send("tone", [1, 1])
@@ -39,6 +44,7 @@ class TestOrbit(unittest.TestCase):
         self.send("tone", [1, 6])
         self.send("volume", 101)
         self.send("limit", [0, False])
+        self.send("limit", [2, 100])
         self.send("play", -1)
         self.send("invalid")
         self.r.save.assert_not_called()
@@ -54,6 +60,7 @@ class TestOrbit(unittest.TestCase):
             True,
         )
         state = snapshot(self.app, "test")
+        self.assertEqual(state["low"], [5, 1, 25])
         self.assertEqual(state["ship"], "Gladius")
         self.assertEqual(state["counts"], [0, 3])
         self.assertEqual(state["tones"], [0, 1])

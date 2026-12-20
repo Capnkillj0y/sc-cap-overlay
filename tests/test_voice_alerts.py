@@ -19,13 +19,13 @@ class TestVoice(unittest.TestCase):
         self.flare = self.frame.weapons.countermeasures.add(type=1, amount=8)
         self.noise = self.frame.weapons.countermeasures.add(type=2, amount=3)
 
-    def send(self, shield, now=0, volume=0.3):
+    def send(self, shield, now=0, volume=0.3, threshold=CRITICAL):
         if shield is None:
             self.state.ClearField("shields")
         else:
             self.state.shields.level = shield
         frame = decode(self.frame.SerializeToString())
-        self.v.update(frame, [5, 1], now)
+        self.v.update(frame, [5, 1], now, threshold)
         self.v.pump(self.audio, volume, now)
         return [c.args[0] for c in self.audio.voice.play.call_args_list]
 
@@ -86,6 +86,32 @@ class TestVoice(unittest.TestCase):
         self.noise.amount = 1
         self.send(0)
         self.assertEqual(self.send(0, now=7), ["SHIELD DOWN"])
+
+    def test_custom_threshold_and_edit(self):
+        self.send(0.35)
+        self.assertEqual(self.send(0.35, threshold=.40), [])
+        self.send(.50, threshold=.40)
+        self.assertEqual(self.send(.40, threshold=.40), ["SHIELD CRITICAL"])
+        self.send(.60, threshold=0)
+        self.send(.01, threshold=0)
+        self.assertEqual(self.send(0, threshold=0), ["SHIELD CRITICAL", "SHIELD DOWN"])
+
+    def test_switch_manufacturer(self):
+        self.send(1)
+        self.noise.amount = 1
+        self.send(0.1)
+        self.audio.voice.get_busy.return_value = True
+        self.state.class_name = "DRAK_Cutlass_Black"
+        self.state.manufacturer = "Drake Interplanetary"
+        self.send(1)
+        self.audio.voice.stop.assert_called_once()
+        self.assertFalse(self.v.pending)
+        self.noise.amount = 0
+        self.assertEqual(self.send(0), ["SHIELD CRITICAL"])
+        self.state.class_name = "Gladius"
+        self.state.manufacturer = "Aegis Dynamics"
+        self.send(1)
+        self.assertEqual(self.send(0), ["SHIELD CRITICAL", "SHIELD DOWN"])
 
     def test_assets(self):
         for name in CLIPS.values():

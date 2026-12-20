@@ -401,7 +401,7 @@ class Dashboard:
         screen.bind("<Configure>", draw)
         button(hud, "Cycle warnings   →", self.cycle, "top")
         label(hud, "Preview only   /   No audio", 13, DIM)
-        cm = card(page, "Countermeasures")
+        cm = card(page, "Alert thresholds")
         line = panel(cm)
         self.switch = ctk.CTkSwitch(
             line,
@@ -436,6 +436,12 @@ class Dashboard:
             label(col, "", 15, INK, "right", mono=True, textvariable=var, width=3)
             button(col, "−", lambda v=var: self.step(v, -1), "right", CYAN)
             label(col, "Low at", 13, DIM, "right")
+        line = panel(cm)
+        shield = r.values["Shield critical"]
+        label(line, "Shield critical (%)   •   Audio only   •   0 disables critical", 13, DIM, "left")
+        button(line, "+", lambda: self.step(shield, 1, 99), "right", CYAN)
+        label(line, "", 15, INK, "right", mono=True, textvariable=shield, width=3)
+        button(line, "−", lambda: self.step(shield, -1, 99), "right", CYAN)
         line = panel(page)
         button(line, "Telemetry   →", r.open, "right", CYAN)
         button(line, "Import tones", r.import_tones, "right")
@@ -468,8 +474,8 @@ class Dashboard:
         self.preview_index = (self.preview_index + 1) % 5
         self.paint_preview()
 
-    def step(self, var, amount):
-        var.set(str(max(0, min(100, int(var.get()) + amount))))
+    def step(self, var, amount, maximum=100):
+        var.set(str(max(0, min(maximum, int(var.get()) + amount))))
         self.r.save()
 
     def save_volume(self, event=None):

@@ -28,13 +28,13 @@ The voice track uses the RWR volume and plays independently of missile tones and
 
 | Event | Audio |
 | --- | --- |
-| Overall shields fall to 25% or lower, above zero | Shield health critical |
+| Overall shields fall to the configured threshold or lower, above zero | Shield health critical |
 | Overall shields reach zero | Shield down |
 | Noise falls to the configured low limit, above zero | Noise ammo low |
 | Noise reaches zero | Noise ammo depleted |
 | Flares fall to the configured low limit, above zero | Flare ammo low |
 | Flares reach zero | Flare ammo depleted |
 
-Shield cues are audio only. They use vehicle.state.shields.level from the Star Citizen 5.0.4 SDK, independent of hull health and individual faces. Missing shields and NAV mode suppress shield detection. Critical rearms at 30% and down at 5%. A direct drop to zero skips the critical cue. Shield down can interrupt other speech. Queued calls expire after five seconds. Power loss, stale telemetry and ship changes clear pending calls.
+Shield cues are audio only. They use vehicle.state.shields.level from the Star Citizen 5.0.4 SDK, independent of hull health and individual faces. Missing shields and NAV mode suppress shield detection. Set **Shield critical** under **RWR setup → Alert thresholds** from 1% to 99% (default 25%). Off disables only the critical callout. Critical rearms five percentage points above the threshold, capped at 100%. Shield down rearms at 5%. A direct drop to zero skips the critical cue. Shield down can interrupt other speech. Queued calls expire after five seconds. Power loss, stale telemetry and ship changes clear pending calls.
 
 For an in-game check, compare overall shield level in Telemetry Viewer during damage, recharge, NAV transitions and power cycling. Verify missile audio continues during speech.
