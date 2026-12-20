@@ -15,9 +15,12 @@ $exe = Join-Path $installDir 'SC_Capacitor_Overlay.exe'
 if (!(Test-Path $exe) -or !(Test-Path $regKey)) { throw 'Installed files or Installed Apps entry missing.' }
 $desktopLink = Join-Path ([Environment]::GetFolderPath('Desktop')) 'SC Capacitor Overlay.lnk'
 $startLink = Join-Path ([Environment]::GetFolderPath('Programs')) 'SC Capacitor Overlay.lnk'
+$orbitIcon = Join-Path $installDir 'Orbit-Glass.ico'
+if ((Get-FileHash $orbitIcon).Hash -ne (Get-FileHash 'sc_capacitor.ico').Hash) { throw 'Unexpected Orbit icon' }
 foreach ($link in @($desktopLink, $startLink)) {
   if (!(Test-Path $link)) { throw "Missing shortcut: $link" }
   $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
+  if (($shortcut.IconLocation -replace ',\s*0$', '').Trim('"') -ne $orbitIcon) { throw "Wrong shortcut icon: $link" }
   if ($shortcut.TargetPath -ne $exe) { throw "Wrong shortcut target: $link" }
 }
 $app = Start-Process -FilePath $exe -WorkingDirectory $installDir -PassThru

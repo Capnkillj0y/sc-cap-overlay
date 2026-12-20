@@ -33,12 +33,13 @@ SetupLogging=yes
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
 
 [Files]
+Source: "..\sc_capacitor.ico"; DestDir: "{app}"; DestName: "Orbit-Glass.ico"; Flags: ignoreversion
 Source: "..\dist\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExe}"; AppUserModelID: "SCCapacitor.GlassCockpit.Desktop"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExe}"; AppUserModelID: "SCCapacitor.GlassCockpit.Desktop"; Tasks: desktopicon
-Name: "{autoprograms}\SC Capacitor Settings Folder"; Filename: "{localappdata}\{#AppName}"; IconFilename: "{app}\{#AppExe}"
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\Orbit-Glass.ico"; AppUserModelID: "SCCapacitor.GlassCockpit.Desktop"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\Orbit-Glass.ico"; AppUserModelID: "SCCapacitor.GlassCockpit.Desktop"; Tasks: desktopicon
+Name: "{autoprograms}\SC Capacitor Settings Folder"; Filename: "{localappdata}\{#AppName}"; IconFilename: "{app}\Orbit-Glass.ico"
 
 [Dirs]
 Name: "{localappdata}\{#AppName}"; Flags: uninsneveruninstall

@@ -123,13 +123,16 @@
     box-shadow: 0 0 12px currentColor;
   }
   #stage {
-    margin: auto;
+    width: 100vw;
+    height: 100vh;
     position: relative;
     overflow: hidden;
   }
   main {
-    width: 1160px;
-    height: 720px;
+    display: grid;
+    grid-template-rows: 76px minmax(0, 1fr) 40px;
+    justify-items: center;
+    align-items: center;
     transform-origin: 0 0;
     position: absolute;
     overflow: hidden;
@@ -342,10 +345,9 @@
   }
   .planet {
     position: absolute;
-    top: 314px;
-    left: -360px;
-    width: 1910px;
-    height: 1450px;
+    left: -32%;
+    width: 164%;
+    height: 190%;
     border-radius: 50%;
     transform: rotate(-11deg);
     background:
@@ -362,7 +364,7 @@
     position: relative;
   }
   .five .planet {
-    top: 346px;
+    top: 48%;
   }
   .five .warn {
     margin-top: 56px;
@@ -382,8 +384,7 @@
   #chooser {
     display: none;
   }
-  #stage {
-  }
+
   .five {
     --ink: #dbeaf8;
     --mut: #9cbad2;
@@ -538,11 +539,11 @@
     overflow: hidden;
   }
   .page {
-    padding: 50px 62px;
+    padding: 16px 62px;
   }
   .page .card {
     margin-top: 24px;
-    padding: 30px;
+    padding: 24px;
     background: #061b30ad;
   }
   .page h2,
@@ -582,10 +583,10 @@
     border-color: #80d9ff99;
   }
   #info {
-    position: absolute;
-    bottom: 6px;
-    left: 42px;
-    right: 42px;
+    position: relative;
+    width: min(100%, 1480px);
+    padding: 0 42px;
+    align-self: center;
     font-size: 13px;
     color: #bedcf5;
     display: flex;
@@ -601,6 +602,33 @@
     display: grid;
     place-items: center;
   }
+
+  .five header, .five section { width: min(100%,1480px); }
+  .five .overview {
+    height:100%;display:flex;align-items:center;flex-direction:column;
+    justify-content:space-between;padding:clamp(48px,8%,102px) 40px 32px;
+  }
+  .overview .identity {text-align:center}
+  .overview #maker {letter-spacing:2.3px;color:#acd9f5}
+  .overview #ship {margin:10px 0 0;max-width:960px;font-size:58px;letter-spacing:-2px;font-weight:500}
+  .readings {
+    display:grid;grid-template-columns:1.35fr 1fr 1fr 1.35fr;
+    width:min(100%,850px);padding:20px 0;border-radius:22px;
+    background:linear-gradient(125deg,#193e6070,#081a3075);
+    border:1px solid #b3ddff33;backdrop-filter:blur(22px);
+  }
+  .readings div {display:grid;gap:8px;text-align:center;align-items:center;grid-template-rows:16px 30px}
+  .readings div+div {border-left:1px solid #a1d3fe33}
+  .readings b {font-size:19px;font-weight:500;font-variant-numeric:tabular-nums}
+  .readings .count {font-size:28px}
+  .readings #missile {color:#94ebdc}
+  .readings #missile.alert {color:#ff877f}
+  .readings #missile.inactive {color:var(--mut)}
+  .overview + #info {justify-content:center}
+  .planet {pointer-events:none}
+  .five header {grid-row:1}
+  .five section {grid-row:2;min-height:0}
+  #info {grid-row:3}
 </style>
 <div id="stage"><main class="five"></main></div>
 <script>
@@ -633,7 +661,7 @@
     render();
   };
   const brand =
-      '<div class="brand"><svg viewBox="0 0 40 40"><path fill="currentColor" d="M20 2L39 37 20 26 1 37 20 2M20 10L10 27 20 21 30 27Z" fill-rule="evenodd"/></svg>SC OVERLAY</div>',
+      '<div class="brand"><img alt="" width="36" height="36" src="sc_capacitor_icon.png">SC OVERLAY</div>',
     live = '<button class="live" onclick="go(4)" id="connection"></button>',
     nav = () =>
       '<div class="nav">' +
@@ -797,10 +825,10 @@
           ";width:" +
           (i % 5 ? 1 : 2) +
           "px;aspect-ratio:1;left:" +
-          ((i * 167) % 1160) +
-          "px;top:" +
-          ((i * i * 17) % 367) +
-          'px"></i>',
+          (((i * 167) % 1160) / 11.6) +
+          "%;top:" +
+          (((i * i * 17) % 367) / 6) +
+          '%"></i>',
       ) +
       "</div><div class=planet></div><header>" +
       brand +
@@ -834,10 +862,16 @@
     `<button onclick="post('${name}')" ${extra}>${title}</button>`;
   const link = (i) => `<button onclick="go(${i})">${navs[i]}</button>`;
   function tools() {
+    if(page === 0) return `<section class="overview">
+      <div class="identity"><small id="maker"></small><h1 id="ship"></h1></div>
+      <div class="readings">
+        <div><small>Missile</small><b id="missile"></b></div>
+        <div><small>Flare</small><b class="count" id="flare"></b></div>
+        <div><small>Noise</small><b class="count" id="noise"></b></div>
+        <div><small>Capacitor</small><b id="cap"></b></div>
+      </div></section>`;
     const pages = [
-      `<div class=card><small id=maker></small><h1 id=ship></h1><div class=metric id=inventory></div><p id=misl></p><div class=row>${link(1)}${link(4)}</div></div>
-<div class=card><h2>Capacitor monitoring</h2><p id=status></p>${link(2)}</div>`,
-      "",
+      "", "",
       `<div class=card><h2>Weapon capacitor</h2><small id=status></small><div class=metric id=reading></div><p id=threshold></p>
 <div class=row>${action("calibrate", "Calibrate")}${action("monitor", "Start CAP OCR", "id=monitor")}${link(3)}</div></div>
 <div class=card><h2>Shortcuts</h2><p id=hotkeys></p>${action("hotkeys", "Edit hotkeys", "id=edit")}</div>`,
@@ -900,10 +934,14 @@
       data.connected ? "Connected" : data.running ? "Waiting" : "Offline",
     );
     el("connection").classList.toggle("offline", !data.connected);
-    text(
-      "inventory",
-      "FLARE   " + data.counts[0] + "     /     NOISE   " + data.counts[1],
-    );
+    if (page === 0) {
+      text("flare",data.counts[0]);
+      text("noise",data.counts[1]);
+      text("cap", data.monitoring ? data.reading : data.status);
+      text("missile", data.connected ? data.misl : "—");
+      el("missile").className = !data.connected ? "inactive" : /MAJOR|MINOR/.test(data.misl) ? "alert" : "";
+      if(data.note==="Monitoring active across all pages.") text("note","");
+    }
     document
       .querySelectorAll(".cm strong")
       .forEach((n, i) => (n.textContent = data.counts[i]));
@@ -923,9 +961,12 @@
     });
   }
   function fit() {
-    const scale = Math.min(innerWidth / 1160, innerHeight / 720);
-    stage.style.width = 1160 * scale + "px";
-    stage.style.height = 720 * scale + "px";
+    if (!innerWidth || !innerHeight) return;
+    dismiss();
+    // Scale the controls uniformly, then give the background all remaining space.
+    const scale = Math.min(innerWidth / 1160, innerHeight / 750);
+    main.style.width = Math.ceil(innerWidth / scale) + "px";
+    main.style.height = Math.ceil(innerHeight / scale) + "px";
     main.style.transform = "scale(" + scale + ")";
   }
   onresize = fit;

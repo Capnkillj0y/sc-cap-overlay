@@ -22,6 +22,9 @@ def install_icon(root, resource):
     try:
         if os.name == 'nt':
             icon = resource('sc_capacitor.ico')
+            from windows_icons import refresh_shortcuts
+            root._orbit_icon = icon
+            root.after(1200, refresh_shortcuts, icon)
             root.iconbitmap(default=icon)
             root.iconbitmap(icon)
         else:
@@ -140,6 +143,11 @@ class ManagedWindowFrame:
         if not self.comctl32.SetWindowSubclass(hwnd, self.callback, self.subclass_id, 0):
             raise OSError('Could not install the custom window frame')
         self.handles.add(hwnd)
+        from windows_icons import set_window_icons
+        try:
+            set_window_icons(self.root, hwnd)
+        except Exception as exc:
+            print('Window icon unavailable:', exc)
         ex_style = self.get_long(hwnd, -20)
         self.set_long(hwnd, -20, (ex_style | 0x00040000) & ~0x00000080)
         style = self.get_long(hwnd, -16)
