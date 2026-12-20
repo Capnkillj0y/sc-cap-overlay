@@ -4,6 +4,7 @@ from pathlib import Path
 
 CRITICAL = 0.25
 RECOVERY = 0.05
+PACKS = {"AEGS": "aegis", "ANVL": "anvil"}
 CLIPS = {
     "SHIELD DOWN": "shield_down.mp3",
     "SHIELD CRITICAL": "shield_critical.mp3",
@@ -14,13 +15,24 @@ CLIPS = {
 }
 
 
+def voice_pack(ship, maker):
+    # Prefer the ship class during transitions when manufacturer data can lag.
+    prefix, separator, _ = ship.upper().partition("_")
+    if separator and prefix in PACKS:
+        return PACKS[prefix]
+    name = maker.strip().casefold().split()
+    if name and name[0] in PACKS.values():
+        return name[0]
+    return None
+
+
 class VoiceAlerts:
     def __init__(self):
-        self.ship = ""
         self.reset()
 
     def reset(self):
         self.ship = ""
+        self.pack = None
         self.threshold = None
         self.shield = None
         self.critical = self.down = False
@@ -31,11 +43,12 @@ class VoiceAlerts:
     def update(self, frame, limits, now, threshold=CRITICAL):
         ship, maker = frame[:2]
         powered = len(frame) >= 6 and frame[5]
-        aegis = ship.upper().startswith("AEGS_") or maker.casefold().startswith("aegis")
-        active = ship if powered and aegis else ""
-        if active != self.ship:
+        pack = voice_pack(ship, maker) if ship and powered else None
+        active = ship if pack else ""
+        if active != self.ship or pack != self.pack:
             self.reset()
             self.ship = active
+            self.pack = pack
         if not active:
             return
         shield = frame[6] if len(frame) > 6 else None
@@ -104,19 +117,25 @@ class VoiceAlerts:
             ):
                 return
             del self.pending[key]
-            if cue in audio.clips:
-                audio.voice.play(audio.clips[cue])
+            if (self.pack, cue) in audio.clips:
+                audio.voice.play(audio.clips[self.pack, cue])
                 self.playing = cue
                 return
 
 
+def voice_assets():
+    for pack in PACKS.values():
+        for cue, filename in CLIPS.items():
+            yield (pack, cue), Path("assets", pack, filename)
+
+
 def load_clips(mixer):
     sounds = {}
-    for cue, filename in CLIPS.items():
+    for key, relative in voice_assets():
         try:
-            path = Path(__file__).resolve().parent / "assets" / "aegis" / filename
-            sounds[cue] = mixer.Sound(file=str(path))
+            path = Path(__file__).resolve().parent / relative
+            sounds[key] = mixer.Sound(file=str(path))
         except Exception as exc:
-            # A missing or unreadable voice must not break missile warnings.
-            print("Voice unavailable:", filename, type(exc).__name__)
+            # Never fall back to a different ship's voice.
+            print("Voice unavailable:", relative, type(exc).__name__)
     return sounds

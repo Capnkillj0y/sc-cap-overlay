@@ -3,14 +3,15 @@ from unittest.mock import Mock
 from pathlib import Path
 
 from telemetry import Frame, decode
-from voice_alerts import CLIPS, VoiceAlerts, CRITICAL
+from voice_alerts import CLIPS, VoiceAlerts, CRITICAL, voice_assets
 
 
 class TestVoice(unittest.TestCase):
     def setUp(self):
         self.v = VoiceAlerts()
         self.audio = Mock()
-        self.audio.clips = {name: name for name in CLIPS}
+        self.audio.clips = {("aegis", name): name for name in CLIPS}
+        self.audio.clips.update({("anvil", name): "Anvil " + name for name in CLIPS})
         self.audio.voice.get_busy.return_value = False
         self.frame = Frame()
         self.state = self.frame.vehicle.state
@@ -113,7 +114,50 @@ class TestVoice(unittest.TestCase):
         self.send(1)
         self.assertEqual(self.send(0), ["SHIELD CRITICAL", "SHIELD DOWN"])
 
+    def test_anvil_class_and_manufacturer(self):
+        for ship, maker in [("ANVL_Lightning_F8C", ""), ("Arrow", "Anvil Aerospace")]:
+            with self.subTest(ship=ship):
+                self.audio.voice.reset_mock()
+                self.state.class_name = ship
+                self.state.manufacturer = maker
+                self.flare.amount, self.noise.amount = 8, 3
+                self.send(1)
+                self.send(.2)
+                self.send(0)
+                self.flare.amount = 5
+                self.send(.8)
+                self.flare.amount = 0
+                self.send(.8)
+                self.noise.amount = 1
+                self.send(.8)
+                self.noise.amount = 0
+                self.assertCountEqual(self.send(.8), ["Anvil " + name for name in CLIPS])
+
+    def test_direct_pack_switch(self):
+        self.send(1)
+        self.noise.amount = 1
+        self.send(.1)
+        self.audio.voice.get_busy.return_value = True
+        self.state.class_name = "ANVL_Arrow"
+        self.state.manufacturer = "Aegis Dynamics"
+        self.send(1)
+        self.audio.voice.stop.assert_called_once()
+        self.assertFalse(self.v.pending)
+        self.audio.voice.get_busy.return_value = False
+        self.assertEqual(self.send(0), ["SHIELD CRITICAL", "Anvil SHIELD DOWN"])
+        self.state.class_name = "AEGS_Gladius"
+        self.send(1)
+        self.assertEqual(self.send(0)[-1], "SHIELD DOWN")
+
+    def test_missing_clip_is_silent(self):
+        self.state.class_name = "ANVL_Arrow"
+        del self.audio.clips["anvil", "SHIELD DOWN"]
+        self.send(1)
+        self.assertEqual(self.send(0), [])
+
     def test_assets(self):
-        for name in CLIPS.values():
-            path = Path(__file__).resolve().parents[1] / "assets" / "aegis" / name
+        assets = dict(voice_assets())
+        self.assertEqual(len(assets), 12)
+        for relative in assets.values():
+            path = Path(__file__).resolve().parents[1] / relative
             self.assertGreater(path.stat().st_size, 0)

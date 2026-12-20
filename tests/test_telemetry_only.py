@@ -61,7 +61,7 @@ class TelemetryOnly(unittest.TestCase):
         r = self.ui
         r.hud_enabled = False
         r.audio.voice.get_busy.return_value = False
-        r.audio.clips = {"SHIELD DOWN": "down"}
+        r.audio.clips = {("aegis", "SHIELD DOWN"): "down"}
         for shield in (1, 0, 0):
             frame = ("AEGS_Gladius", "Aegis", "major_flashing", 4, 1, True, shield)
             r.stream.events.put((time.monotonic(), time.time(), frame))
