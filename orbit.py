@@ -125,7 +125,7 @@ def snapshot(app, version):
         threshold=text(app.threshold_label),
         position=text(app.position_label),
         updates=text(app.update_status_label),
-        version="SC Capacitor Overlay   /   v" + version,
+        version="SC Capacitor Overlay   /   v" + version.removesuffix(".0"),
     )
 
 
@@ -326,7 +326,7 @@ class Orbit:
         bar.place(x=0, y=0, relwidth=1, height=30)
         title = tk.Label(
             bar,
-            text="   SC OVERLAY    /    ORBIT GLASS     " + self.module.__version__,
+            text="   SC OVERLAY    /    ORBIT GLASS     " + self.module.__version__.removesuffix(".0"),
             font=("Segoe UI", -11),
             bg="#041326",
             fg="#90afca",

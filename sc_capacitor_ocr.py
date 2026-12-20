@@ -19,7 +19,7 @@ RUN
   python sc_capacitor_ocr.py
 """
 
-__version__ = "1.3.12"  # bump this before publishing each GitHub release
+__version__ = "1.4.0"  # bump this before publishing each GitHub release
 
 import sys
 if sys.platform == "win32" and not getattr(sys, "frozen", False):
@@ -1948,7 +1948,7 @@ class App:
         self.root = tk.Tk()
         if os.name == 'nt':
             self.root.withdraw()  # Configure custom chrome before the first visible map.
-        self.root.title(f"SC Capacitor Overlay v{__version__}")
+        self.root.title(f"SC Capacitor Overlay v{__version__.removesuffix('.0')}")
         install_icon(self.root, bundled_resource)
         refresh_installed_version(__version__)
         self.root.geometry("1100x720")
