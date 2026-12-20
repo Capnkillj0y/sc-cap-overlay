@@ -34,6 +34,7 @@ class WindowsWindowLifecycleTests(unittest.TestCase):
             app.root.update()
             self.assertTrue(view.message.winfo_ismapped())
             self.assertTrue(view.switch.winfo_ismapped())
+            self.assertTrue(view.shield_level.winfo_ismapped())
             for page in view.pages:
                 view.show(page)
                 app.root.update_idletasks()

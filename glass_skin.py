@@ -371,12 +371,12 @@ class Dashboard:
         rim = ctk.CTkFrame(
             hud, fg_color=BG, corner_radius=11, border_width=1, border_color=EDGE
         )
-        rim.pack(fill="x", pady=9)
+        rim.pack(fill="x", pady=5)
         screen = tk.Canvas(
             rim,
             bg=BG,
             width=100,
-            height=94,
+            height=76,
             highlightthickness=0,
             highlightbackground=EDGE,
         )
@@ -419,9 +419,15 @@ class Dashboard:
         self.switch.pack(side="right", pady=5, padx=4)
         if r.hud_enabled:
             self.switch.select()
-        label(
-            line, "LOW / OUT     •     HUD only when ship power is on", 13, DIM, "left"
+        # Share the HUD switch row so the footer fits at 990 x 650.
+        shield = r.values["Shield critical"]
+        label(line, "Shield critical (%)  ", 14, INK, "left", True)
+        button(line, "−", lambda: self.step(shield, -1, 99), "left", CYAN)
+        self.shield_level = label(
+            line, "", 15, INK, "left", mono=True, textvariable=shield, width=3
         )
+        button(line, "+", lambda: self.step(shield, 1, 99), "left", CYAN)
+        label(line, "Audio only  •  0 disables critical", 13, DIM, "left")
         r.counts = {}
         columns = panel(cm)
         for key in ("FLARE", "NOISE"):
@@ -436,12 +442,6 @@ class Dashboard:
             label(col, "", 15, INK, "right", mono=True, textvariable=var, width=3)
             button(col, "−", lambda v=var: self.step(v, -1), "right", CYAN)
             label(col, "Low at", 13, DIM, "right")
-        line = panel(cm)
-        shield = r.values["Shield critical"]
-        label(line, "Shield critical (%)   •   Audio only   •   0 disables critical", 13, DIM, "left")
-        button(line, "+", lambda: self.step(shield, 1, 99), "right", CYAN)
-        label(line, "", 15, INK, "right", mono=True, textvariable=shield, width=3)
-        button(line, "−", lambda: self.step(shield, -1, 99), "right", CYAN)
         line = panel(page)
         button(line, "Telemetry   →", r.open, "right", CYAN)
         button(line, "Import tones", r.import_tones, "right")
