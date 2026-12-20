@@ -4,7 +4,7 @@ from pathlib import Path
 
 CRITICAL = 0.25
 RECOVERY = 0.05
-PACKS = {"AEGS": "aegis", "ANVL": "anvil"}
+PACKS = {"AEGS": "aegis", "ANVL": "anvil", "KRIG": "kruger"}
 CLIPS = {
     "SHIELD DOWN": "shield_down.mp3",
     "SHIELD CRITICAL": "shield_critical.mp3",

@@ -11,7 +11,8 @@ class TestVoice(unittest.TestCase):
         self.v = VoiceAlerts()
         self.audio = Mock()
         self.audio.clips = {("aegis", name): name for name in CLIPS}
-        self.audio.clips.update({("anvil", name): "Anvil " + name for name in CLIPS})
+        for pack in ("anvil", "kruger"):
+            self.audio.clips.update({(pack, name): pack.title() + " " + name for name in CLIPS})
         self.audio.voice.get_busy.return_value = False
         self.frame = Frame()
         self.state = self.frame.vehicle.state
@@ -114,8 +115,13 @@ class TestVoice(unittest.TestCase):
         self.send(1)
         self.assertEqual(self.send(0), ["SHIELD CRITICAL", "SHIELD DOWN"])
 
-    def test_anvil_class_and_manufacturer(self):
-        for ship, maker in [("ANVL_Lightning_F8C", ""), ("Arrow", "Anvil Aerospace")]:
+    def test_class_and_manufacturer(self):
+        for ship, maker, expected in [
+            ("ANVL_Lightning_F8C", "", "Anvil"),
+            ("Arrow", "Anvil Aerospace", "Anvil"),
+            ("KRIG_L21_Wolf", "", "Kruger"),
+            ("Wolf", "Kruger Intergalactic", "Kruger"),
+        ]:
             with self.subTest(ship=ship):
                 self.audio.voice.reset_mock()
                 self.state.class_name = ship
@@ -131,7 +137,7 @@ class TestVoice(unittest.TestCase):
                 self.noise.amount = 1
                 self.send(.8)
                 self.noise.amount = 0
-                self.assertCountEqual(self.send(.8), ["Anvil " + name for name in CLIPS])
+                self.assertCountEqual(self.send(.8), [expected + " " + name for name in CLIPS])
 
     def test_direct_pack_switch(self):
         self.send(1)
@@ -145,6 +151,9 @@ class TestVoice(unittest.TestCase):
         self.assertFalse(self.v.pending)
         self.audio.voice.get_busy.return_value = False
         self.assertEqual(self.send(0), ["SHIELD CRITICAL", "Anvil SHIELD DOWN"])
+        self.state.class_name = "KRIG_L21_Wolf"
+        self.send(1)
+        self.assertEqual(self.send(0)[-1], "Kruger SHIELD DOWN")
         self.state.class_name = "AEGS_Gladius"
         self.send(1)
         self.assertEqual(self.send(0)[-1], "SHIELD DOWN")
@@ -157,7 +166,7 @@ class TestVoice(unittest.TestCase):
 
     def test_assets(self):
         assets = dict(voice_assets())
-        self.assertEqual(len(assets), 12)
+        self.assertEqual(len(assets), 18)
         for relative in assets.values():
             path = Path(__file__).resolve().parents[1] / relative
             self.assertGreater(path.stat().st_size, 0)
