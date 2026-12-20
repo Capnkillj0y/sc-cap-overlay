@@ -56,6 +56,19 @@ class TelemetryOnly(unittest.TestCase):
             self.ui.audio.play.assert_not_called()
             self.ui.overlay.set_visible.assert_called_with(False)
 
+    def test_shield_audio_independent_of_missile_and_hud(self):
+        r = self.ui
+        r.hud_enabled = False
+        r.audio.voice.get_busy.return_value = False
+        r.audio.clips = {"SHIELD DOWN": "down"}
+        for shield in (1, 0, 0):
+            frame = ("AEGS_Gladius", "Aegis", "major_flashing", 4, 1, True, shield)
+            r.stream.events.put((time.monotonic(), time.time(), frame))
+            r.update()
+        r.audio.voice.play.assert_called_once_with("down")
+        r.audio.play.assert_called_once_with("Inbound", 0.35)
+        self.assertFalse(r.alerts)
+
     def test_transition(self):
         r = self.ui
         self.send("major_on")

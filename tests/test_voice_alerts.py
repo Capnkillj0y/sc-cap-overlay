@@ -1,0 +1,93 @@
+import unittest
+from unittest.mock import Mock
+from pathlib import Path
+
+from telemetry import Frame, decode
+from voice_alerts import CLIPS, VoiceAlerts, CRITICAL
+
+
+class TestVoice(unittest.TestCase):
+    def setUp(self):
+        self.v = VoiceAlerts()
+        self.audio = Mock()
+        self.audio.clips = {name: name for name in CLIPS}
+        self.audio.voice.get_busy.return_value = False
+        self.frame = Frame()
+        self.state = self.frame.vehicle.state
+        self.state.class_name = "AEGS_Gladius"
+        self.state.power.powerplants = True
+        self.flare = self.frame.weapons.countermeasures.add(type=1, amount=8)
+        self.noise = self.frame.weapons.countermeasures.add(type=2, amount=3)
+
+    def send(self, shield, now=0, volume=0.3):
+        if shield is None:
+            self.state.ClearField("shields")
+        else:
+            self.state.shields.level = shield
+        frame = decode(self.frame.SerializeToString())
+        self.v.update(frame, [5, 1], now)
+        self.v.pump(self.audio, volume, now)
+        return [c.args[0] for c in self.audio.voice.play.call_args_list]
+
+    def test_crossing_and_recovery(self):
+        for level in (1, CRITICAL, 0.26, 0.24, 0, 0, 0.01, 0, 0.12, 0.8):
+            self.send(level)
+        self.assertEqual(self.send(0.1), ["SHIELD CRITICAL", "SHIELD DOWN", "SHIELD CRITICAL"])
+        self.audio.voice.set_volume.assert_called_with(0.3)
+
+    def test_missing_nav_power_and_ship(self):
+        for level in (0, 1, None, 0, 1):
+            self.assertEqual(self.send(level), [])
+        self.state.master_mode.mode = 1
+        self.assertEqual(self.send(0), [])
+        self.state.master_mode.mode = 2
+        self.send(1)
+        self.state.power.powerplants = False
+        self.assertEqual(self.send(0), [])
+        self.state.power.powerplants = True
+        self.assertEqual(self.send(0), [])
+        self.send(1)
+        self.state.class_name = "AEGS_Sabre"
+        self.assertEqual(self.send(0), [])
+
+    def test_down_preempts_critical_and_mute_does_not_replay(self):
+        self.send(1)
+        self.send(0.1)
+        self.audio.voice.get_busy.return_value = True
+        self.assertEqual(self.send(0), ["SHIELD CRITICAL", "SHIELD DOWN"])
+        self.send(1)
+        self.send(0, volume=0)
+        self.assertEqual(self.send(0), ["SHIELD CRITICAL", "SHIELD DOWN"])
+
+    def test_ammo_and_priority(self):
+        self.send(1)
+        self.flare.amount = 6
+        self.assertEqual(self.send(1), [])
+        self.noise.amount = 1
+        self.assertEqual(self.send(1), ["NOISE LOW"])
+        self.flare.amount = self.noise.amount = 0
+        self.assertEqual(self.send(0), ["NOISE LOW", "SHIELD DOWN"])
+        self.send(0)
+        self.assertEqual(self.send(0), ["NOISE LOW", "SHIELD DOWN", "FLARE OUT", "NOISE OUT"])
+
+    def test_flare_threshold_and_direct_depletion(self):
+        self.send(1)
+        self.flare.amount = 5
+        self.send(1)
+        self.flare.amount = 1
+        self.assertEqual(self.send(1), ["FLARE LOW"])
+        self.flare.amount = 8
+        self.send(1)
+        self.flare.amount = 0
+        self.assertEqual(self.send(1), ["FLARE LOW", "FLARE OUT"])
+
+    def test_no_stale_calls(self):
+        self.send(1)
+        self.noise.amount = 1
+        self.send(0)
+        self.assertEqual(self.send(0, now=7), ["SHIELD DOWN"])
+
+    def test_assets(self):
+        for name in CLIPS.values():
+            path = Path(__file__).resolve().parents[1] / "assets" / "aegis" / name
+            self.assertGreater(path.stat().st_size, 0)

@@ -71,7 +71,11 @@ class Audio:
         from pygame import mixer
 
         mixer.init(48000, -16, 2, 512, allowedchanges=0)
+        from voice_alerts import load_clips
+
         self.beep = mixer.Channel(0)
+        self.voice = mixer.Channel(1)
+        self.clips = load_clips(mixer)
         try:
             _, clips = load_pack(Path(folder, "RWR-Tones.zip"))
             self.source = "Recorded"

@@ -1,0 +1,115 @@
+"""One-shot ship voice cues. The missile loop owns its own mixer channel."""
+
+from pathlib import Path
+
+CRITICAL = 0.25
+RECOVERY = 0.05
+CLIPS = {
+    "SHIELD DOWN": "shield_down.mp3",
+    "SHIELD CRITICAL": "shield_critical.mp3",
+    "FLARE OUT": "flare_out.mp3",
+    "NOISE OUT": "noise_out.mp3",
+    "FLARE LOW": "flare_low.mp3",
+    "NOISE LOW": "noise_low.mp3",
+}
+
+
+class VoiceAlerts:
+    def __init__(self):
+        self.ship = ""
+        self.reset()
+
+    def reset(self):
+        self.ship = ""
+        self.shield = None
+        self.critical = self.down = False
+        self.previous = {}
+        self.pending = {}
+        self.playing = None
+
+    def update(self, frame, limits, now):
+        ship, maker = frame[:2]
+        powered = len(frame) >= 6 and frame[5]
+        aegis = ship.upper().startswith("AEGS_") or maker.casefold().startswith("aegis")
+        active = ship if powered and aegis else ""
+        if active != self.ship:
+            self.reset()
+            self.ship = active
+        if not active:
+            return
+        shield = frame[6] if len(frame) > 6 else None
+        if shield is None:
+            if self.playing and self.playing.startswith("SHIELD"):
+                self.playing = None
+            self.pending.pop("SHIELD", None)
+        elif self.shield is None:
+            # First sample after entering a ship or NAV establishes a baseline.
+            self.critical = shield <= CRITICAL
+            self.down = shield == 0
+        else:
+            if shield >= CRITICAL + RECOVERY:
+                self.critical = False
+            if shield >= RECOVERY:
+                self.down = False
+            if shield == 0 and not self.down:
+                self.pending["SHIELD"] = ("SHIELD DOWN", now)
+                self.critical = self.down = True
+            elif shield <= CRITICAL and not self.critical:
+                self.pending["SHIELD"] = ("SHIELD CRITICAL", now)
+                self.critical = True
+            elif shield > CRITICAL:
+                self.pending.pop("SHIELD", None)
+        self.shield = shield
+
+        for key, count, limit in zip(("FLARE", "NOISE"), frame[3:5], limits):
+            old = self.previous.get(key)
+            self.previous[key] = count
+            if count is None or old is None or count > old:
+                self.pending.pop(key, None)
+            elif count < old:
+                if count == 0:
+                    self.pending[key] = (key + " OUT", now)
+                elif count <= limit < old:
+                    self.pending[key] = (key + " LOW", now)
+
+    def pump(self, audio, volume, now):
+        if not self.ship or not volume:
+            self.pending.clear()
+            self.playing = None
+        if audio and self.playing is None and audio.voice.get_busy():
+            audio.voice.stop()
+        if not audio:
+            return
+        audio.voice.set_volume(volume)
+        busy = audio.voice.get_busy()
+        if not busy:
+            self.playing = None
+        for cue in CLIPS:  # priority order
+            key = cue.split()[0]
+            pending, stamp = self.pending.get(key, (None, None))
+            if pending != cue:
+                continue
+            if now - stamp > 5:
+                del self.pending[key]
+                continue
+            if busy and cue != "SHIELD DOWN" and not (
+                self.playing == key + " LOW" and cue == key + " OUT"
+            ):
+                return
+            del self.pending[key]
+            if cue in audio.clips:
+                audio.voice.play(audio.clips[cue])
+                self.playing = cue
+                return
+
+
+def load_clips(mixer):
+    sounds = {}
+    for cue, filename in CLIPS.items():
+        try:
+            path = Path(__file__).resolve().parent / "assets" / "aegis" / filename
+            sounds[cue] = mixer.Sound(file=str(path))
+        except Exception as exc:
+            # A missing or unreadable voice must not break missile warnings.
+            print("Voice unavailable:", filename, type(exc).__name__)
+    return sounds

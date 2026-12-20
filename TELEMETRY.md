@@ -19,4 +19,22 @@ Imported RWR-Tones.zip packs take priority and remain in the local data folder. 
 
 ## Countermeasures
 
-Remaining charges are summed across each pod type. A missing type displays a dash. Defaults are FLARE LOW at 5 and NOISE LOW at 1. Set either threshold to zero for OUT only. A reported zero triggers OUT. The HUD flashes for 2.2 seconds on entering a warning band, including initial readings. Replenishing above a limit resets LOW. Both FLARE and NOISE warnings are visual only. Powering down clears both warnings and leaves counts visible. On power-up, the current counts are checked again. The overlay uses vehicle.state.power.powerplants, falling back to the PWR annunciator if the power block is missing. Unknown power suppresses automatic warnings. Alerts run independently of capacitor OCR.
+Remaining charges are summed across each pod type. A missing type displays a dash. Defaults are FLARE LOW at 5 and NOISE LOW at 1. Set either threshold to zero for OUT only. A reported zero triggers OUT. The HUD flashes for 2.2 seconds on entering a warning band, including initial readings. Replenishing above a limit resets LOW. See the Aegis voice rules below. Powering down clears both warnings and leaves counts visible. On power-up, the current counts are checked again. The overlay uses vehicle.state.power.powerplants, falling back to the PWR annunciator if the power block is missing. Unknown power suppresses automatic warnings. Alerts run independently of capacitor OCR.
+
+
+## Aegis audio cues (development)
+
+The voice track uses the RWR volume and plays independently of missile tones and the visual HUD switch. It runs on powered ships identified by the AEGS_ class prefix or Aegis manufacturer. The first valid sample establishes a baseline. The clips only play on a subsequent drop.
+
+| Event | Audio |
+| --- | --- |
+| Overall shields fall to 25% or lower, above zero | Shield health critical |
+| Overall shields reach zero | Shield down |
+| Noise falls to the configured low limit, above zero | Noise ammo low |
+| Noise reaches zero | Noise ammo depleted |
+| Flares fall to the configured low limit, above zero | Flare ammo low |
+| Flares reach zero | Flare ammo depleted |
+
+Shield cues are audio only. They use vehicle.state.shields.level from the Star Citizen 5.0.4 SDK, independent of hull health and individual faces. Missing shields and NAV mode suppress shield detection. Critical rearms at 30% and down at 5%. A direct drop to zero skips the critical cue. Shield down can interrupt other speech. Queued calls expire after five seconds. Power loss, stale telemetry and ship changes clear pending calls.
+
+For an in-game check, compare overall shield level in Telemetry Viewer during damage, recharge, NAV transitions and power cycling. Verify missile audio continues during speech.

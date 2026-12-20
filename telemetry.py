@@ -23,6 +23,8 @@ def frame_type():
     file = descriptor_pb2.FileDescriptorProto(name="rwr.proto", syntax="proto3")
     for name, fields in (
         ("Power", [("powerplants", 1, "bool")]),
+        ("Shields", [("level", 1, "float")]),
+        ("Mode", [("mode", 1, "int")]),
         ("Panel", [("pwr", 1, "int"), ("misl", 10, "int")]),
         (
             "State",
@@ -31,6 +33,8 @@ def frame_type():
                 ("manufacturer", 3, "str"),
                 ("annunciators", 7, "Panel"),
                 ("power", 9, "Power"),
+                ("shields", 10, "Shields"),
+                ("master_mode", 12, "Mode"),
             ],
         ),
         ("Vehicle", [("state", 2, "State")]),
@@ -41,7 +45,7 @@ def frame_type():
         msg = file.message_type.add(name=name)
         for key, tag, kind in fields:
             field = msg.field.add(name=key, number=tag, label=3 if kind == "Pod" else 1)
-            field.type = {"str": 9, "int": 5, "uint": 13, "bool": 8}.get(kind, 11)
+            field.type = {"str": 9, "int": 5, "uint": 13, "bool": 8, "float": 2}.get(kind, 11)
             if field.type == 11:
                 field.type_name = "." + kind
     desc = descriptor_pool.DescriptorPool().Add(file)
@@ -58,6 +62,12 @@ def decode(raw):
     for pod in frame.weapons.countermeasures:
         if pod.type in (1, 2):
             counts[pod.type] = counts.get(pod.type, 0) + pod.amount
+    # VehicleShields is optional. An absent block is different from a
+    # present block with level 0, which proto3 encodes as an empty message.
+    shield = None
+    if state.HasField("shields") and state.master_mode.mode != 1:  # NAV
+        if 0 <= state.shields.level <= 1:
+            shield = state.shields.level
     code = state.annunciators.misl
     return (
         state.class_name,
@@ -67,6 +77,7 @@ def decode(raw):
         counts.get(2),
         (state.power.powerplants if state.HasField("power")
          else state.annunciators.pwr in (1, 3, 4, 5, 6)),
+        shield,
     )
 
 

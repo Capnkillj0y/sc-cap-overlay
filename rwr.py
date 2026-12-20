@@ -1,4 +1,5 @@
 import game_link
+from voice_alerts import VoiceAlerts
 import datetime
 import json
 from pathlib import Path
@@ -21,6 +22,7 @@ class RWR:
         self.until = 0
         self.inventory = Inventory()
         self.alerts = {}
+        self.voice = VoiceAlerts()
         self.pending = None
         self.paused = False
         self.needs_key = False
@@ -157,6 +159,7 @@ class RWR:
     def reload(self):
         if self.audio:
             self.audio.stop()
+            self.audio.voice.stop()
         self.playing = None
         self.audio = None
         try:
@@ -256,10 +259,18 @@ class RWR:
 
     def update(self):
         now = time.monotonic()
+        limits = [int(self.values[k].get()) for k in ("Flare low", "Noise low")]
         if self.stream:
             while not self.stream.events.empty():
-                _, stamp, self.current = self.stream.events.get()
-                self.record(stamp, self.current)
+                received, stamp, frame = self.stream.events.get()
+                # Shield recharge changes continuously. Keep disk logs to status changes.
+                if frame[:6] != self.current[:6]:
+                    self.record(stamp, frame[:6])
+                self.current = frame
+                if now - received <= 1:
+                    self.voice.update(frame, limits, received)
+                else:
+                    self.voice.reset()
             self.stream.check_stall(now)
             last = self.stream.last
             if last and now - last > 1 and self.current[2] in STATES + ("unknown",):
@@ -279,7 +290,6 @@ class RWR:
             finally:
                 self.pending = None
         counts = self.current[3:5] if len(self.current) >= 5 and ship else (None, None)
-        limits = [int(self.values[k].get()) for k in ("Flare low", "Noise low")]
         powered = len(self.current) >= 6 and self.current[5]
         active_ship = ship if powered and self.hud_enabled else ""
         if self.inventory.ship and self.inventory.ship != active_ship:
@@ -355,17 +365,29 @@ class RWR:
                         else "Enter passphrase to connect, or test audio offline."
                     )
                 )
+        volume = self.vol.get() / 100
         if self.audio:
-            self.audio.beep.set_volume(self.vol.get() / 100)
+            self.audio.beep.set_volume(volume)
+        self.voice.update(self.current, limits, now)
+        try:
+            if self.voice.pending and volume and not self.audio:
+                self.audio = Audio(self.folder)
+                self.source.config(text="Tone source: " + self.audio.source)
+            self.voice.pump(self.audio, volume, now)
+        except Exception as exc:
+            self.voice.pending.clear()
+            print("Voice playback unavailable:", type(exc).__name__)
 
     def close(self):
         self.pending = None
+        self.voice.reset()
         self.clear_calls()
         self.inventory = Inventory()
         self.until = 0
         self.playing = None
         if self.audio:
             self.audio.stop()
+            self.audio.voice.stop()
         if self.overlay:
             self.overlay.destroy()
             self.overlay = None
