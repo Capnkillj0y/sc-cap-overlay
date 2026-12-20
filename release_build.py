@@ -45,6 +45,7 @@ def main():
     if not args.metadata_only:
         if os.name!='nt': raise RuntimeError('Build this Windows release on Windows or use the included GitHub workflow.')
         cmd=[sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onefile','--windowed',
+             '--runtime-hook','orbit_sta.py',
              '--name','SC_Capacitor_Overlay','--icon','sc_capacitor.ico','--hidden-import','win32cred','--hidden-import','win32crypt','--hidden-import','glass_skin','--hidden-import','updater','--collect-submodules','grpc','--hidden-import','google.protobuf.internal.api_implementation','--hidden-import','google._upb._message','--collect-all','pygame','--collect-all','customtkinter']
         from importlib.util import find_spec
         lib = Path(find_spec("webview").origin).parent / "lib"

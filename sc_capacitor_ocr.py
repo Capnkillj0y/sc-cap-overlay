@@ -22,6 +22,9 @@ RUN
 __version__ = "1.3.8"  # bump this before publishing each GitHub release
 
 import sys
+if sys.platform == "win32" and not getattr(sys, "frozen", False):
+    import orbit_sta  # Frozen builds initialize COM in the early runtime hook.
+
 if __name__ == "__main__" and sys.argv[1:] == ["--test-key-storage"]:
     import game_link
     game_link.smoke_test()
