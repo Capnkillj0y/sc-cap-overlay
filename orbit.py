@@ -77,8 +77,6 @@ def dispatch(app, message):
         r.toggle()
     elif key == "monitor" and app.toggle_btn.cget("state") != "disabled":
         app.toggle_monitoring()
-    elif key == "hotkeys":
-        app.open_hotkey_settings()
     elif key == "calibrate":
         app.do_calibrate()
     elif key == "reset":
@@ -126,7 +124,6 @@ def snapshot(app, version):
         reading=app.ring.itemcget(app.ring.number, "text"),
         threshold=text(app.threshold_label),
         position=text(app.position_label),
-        hotkeys=text(app.hotkey_label),
         updates=text(app.update_status_label),
         version="SC Capacitor Overlay   /   v" + version,
     )

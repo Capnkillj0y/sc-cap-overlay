@@ -874,8 +874,7 @@
     const pages = [
       "", "",
       `<div class=card><h2>Weapon capacitor</h2><small id=status></small><div class=metric id=reading></div><p id=threshold></p>
-<div class=row>${action("calibrate", "Calibrate")}${action("monitor", "Start CAP OCR", "id=monitor")}${link(3)}</div></div>
-<div class=card><h2>Shortcuts</h2><p id=hotkeys></p>${action("hotkeys", "Edit hotkeys", "id=edit")}</div>`,
+<div class=row>${action("calibrate", "Calibrate")}${action("monitor", "Start CAP OCR", "id=monitor")}${link(3)}</div></div>`,
       `<div class=card><h2>Capacitor position</h2><p id=position></p><div class=row>${["High", "Left", "Center", "Right", "Low"].map((name, i) => `<button class=pos onclick="post('position',${i})">${name}</button>`).join("")}</div></div>
 <div class=card><h2>Test on screen</h2><p>Manual tests work offline, regardless of ship power.</p><div class=row>${["FLARE", "FLARE LOW", "FLARE OUT", "NOISE LOW", "NOISE OUT"].map((n, i) => `<button onclick="post('preview',${i})">${n}</button>`).join("")}</div></div>`,
       `<div class=card><h2>Local connection &nbsp; / &nbsp; 127.0.0.1:2942</h2><p id=feed></p>
@@ -924,7 +923,6 @@
       "log",
       "status",
       "position",
-      "hotkeys",
       "updates",
       "version",
     ])
@@ -951,8 +949,7 @@
     text("monitor", data.monitoring ? "Stop CAP OCR" : "Start CAP OCR");
     text("connect", data.running ? "Disconnect" : "Connect");
     if (el("pass")) el("pass").disabled = data.running;
-    for (const id of ["monitor", "edit"])
-      if (el(id)) el(id).disabled = !data.calibrated;
+    if (el("monitor")) el("monitor").disabled = !data.calibrated;
     document.querySelectorAll(".pos").forEach((n) => {
       n.disabled = !data.calibrated;
       n.classList.toggle(
