@@ -707,14 +707,15 @@
     ' onchange="post(&quot;volume&quot;,volume)" oninput="volume=+this.value;this.nextSibling.textContent=volume+\'%\'"><b class=a>' +
     volume +
     "%</b></div>";
+  const toneLabels = ["Missile Lock", "Missile Inbound"];
   function rows() {
     return seq(
-      3,
+      toneLabels.length,
       (i) =>
-        '<div class=tone><button class=play aria-label="Preview tone" onclick="play(' +
+        '<div class=tone><button class=play aria-label="Preview ' + toneLabels[i] + '" onclick="play(' +
         i +
         ')"><svg width="14" height="14" viewBox="0 0 16 16" style="vertical-align:middle"><path d="M2 1L15 8L2 15Z" fill="currentColor"/></svg></button><h3 class=grow>' +
-        ["Major steady", "Major flashing", "Minor"][i] +
+        toneLabels[i] +
         "</h3>" +
         picker(i) +
         "</div>",
@@ -731,7 +732,7 @@
   function picker(i) {
     return (
       '<button class="pick" aria-label="' +
-      ["Major steady", "Major flashing", "Minor"][i] +
+      toneLabels[i] +
       ", " +
       choices[tones[i]] +
       '" aria-haspopup="menu" aria-expanded="false" onclick="openMenu(this,' +
@@ -989,7 +990,7 @@
       // Background or occluded Windows sessions may suspend animation frames.
       // Verify actual control layout before acknowledging the first render.
       const controls = main.querySelectorAll(".pick");
-      if (controls.length !== 3 || ![...controls].every(el => el.getBoundingClientRect().width > 0))
+      if (controls.length !== toneLabels.length || ![...controls].every(el => el.getBoundingClientRect().width > 0))
         throw new Error("Tone controls missing");
       post("painted");
     } else refresh();

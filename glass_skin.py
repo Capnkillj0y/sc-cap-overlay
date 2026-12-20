@@ -325,7 +325,7 @@ class Dashboard:
         line = panel(tones)
         label(line, "Warning tones", 18, INK, "left", True)
         button(line, "Stop test", lambda: r.test("Silent"), "right", CYAN)
-        for key in ("Major steady", "Major flashing", "Minor"):
+        for key, title in (("Major steady", "Missile Lock"), ("Major flashing", "Missile Inbound")):
             line = panel(tones, gap=2)
             play = button(
                 line, "▶", lambda k=key: r.test(r.values[k].get()), color=CYAN
@@ -337,7 +337,7 @@ class Dashboard:
                     text_color="#ff8798",
                     hover_color="#613244",
                 )
-            label(line, "  " + key, 15, INK, "left", True)
+            label(line, "  " + title, 15, INK, "left", True)
             self.mapping(line, key)
         line = panel(tones, gap=3)
         label(line, "VOLUME  ", 12, DIM, "left", mono=True)

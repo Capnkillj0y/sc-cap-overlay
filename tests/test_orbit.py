@@ -11,7 +11,7 @@ class TestOrbit(unittest.TestCase):
         self.r = self.app.rwr
         self.r.values = {n: Mock() for n in MAPPINGS + LIMITS}
         for control, value in zip(
-            self.r.values.values(), ["Lock", "Inbound", "Advisory", "5", "1"]
+            self.r.values.values(), ["Lock", "Inbound", "5", "1"]
         ):
             control.get.return_value = value
         self.r.log.get.return_value = ()
@@ -34,6 +34,7 @@ class TestOrbit(unittest.TestCase):
         self.r.toggle_hud.assert_called_once()
 
     def test_reject_invalid_messages(self):
+        self.send("tone", [2, 0])
         self.send("tone", [-1, 1])
         self.send("tone", [1, 6])
         self.send("volume", 101)
@@ -55,7 +56,7 @@ class TestOrbit(unittest.TestCase):
         state = snapshot(self.app, "test")
         self.assertEqual(state["ship"], "Gladius")
         self.assertEqual(state["counts"], [0, 3])
-        self.assertEqual(state["tones"], [0, 1, 2])
+        self.assertEqual(state["tones"], [0, 1])
         self.assertIn("Power on", state["maker"])
         self.r.key.get.assert_not_called()
         self.r.current = ("", "", "Offline")

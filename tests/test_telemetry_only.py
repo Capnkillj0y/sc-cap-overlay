@@ -29,7 +29,6 @@ class TelemetryOnly(unittest.TestCase):
         r.values = {
             k: Mock()
             for k in [
-                "Minor",
                 "Major flashing",
                 "Major steady",
                 "Flare low",
@@ -37,7 +36,7 @@ class TelemetryOnly(unittest.TestCase):
             ]
         }
         for control, val in zip(
-            r.values.values(), ["Advisory", "Inbound", "Lock", "5", "1"]
+            r.values.values(), ["Inbound", "Lock", "5", "1"]
         ):
             control.get.return_value = val
         r.vol.get.return_value = 35
@@ -50,6 +49,12 @@ class TelemetryOnly(unittest.TestCase):
             (time.monotonic(), time.time(), ("AEGS_Gladius", "Aegis", state, 22, 3))
         )
         self.ui.update()
+
+    def test_minor_is_silent(self):
+        for state in ("minor_on", "minor_flashing"):
+            self.send(state)
+            self.ui.audio.play.assert_not_called()
+            self.ui.overlay.set_visible.assert_called_with(False)
 
     def test_transition(self):
         r = self.ui

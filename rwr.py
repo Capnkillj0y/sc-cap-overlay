@@ -109,7 +109,6 @@ class RWR:
         self.hud_enabled = prefs.get("HUD") is not False
         self.values = {}
         for label, choices in [
-            ("Minor", ["Advisory", "Silent", "Lock", "Inbound"]),
             ("Major flashing", ["Inbound", "Lock", "Advisory", "Silent"]),
             ("Major steady", ["Lock", "Inbound", "Advisory", "Silent"]),
             ("Flare low", ["5"] + [str(i) for i in range(101) if i != 5]),
@@ -323,9 +322,8 @@ class RWR:
             self.app.cm_readout.config(text=f"FLARE   {a}       NOISE   {b}")
         alert = action(
             self.current,
-            self.values["Minor"].get(),
-            self.values["Major flashing"].get(),
-            self.values["Major steady"].get(),
+            flashing=self.values["Major flashing"].get(),
+            steady=self.values["Major steady"].get(),
         )
         if self.overlay:
             self.overlay.set_visible(alert == "Inbound")

@@ -1,4 +1,4 @@
-# RWR setup • 1.3.10
+# RWR setup • 1.3.11
 
 Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open **Telemetry** and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Changing pages leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
@@ -8,9 +8,9 @@ After the first successful stream, the key is saved in Windows Credential Manage
 
 | MISL | Default | Behavior |
 | --- | --- | --- |
-| major_flashing | Inbound | Fast tone and red FLARE |
-| major_on | Lock | Slow tone only, provisional |
-| minor_on and minor_flashing | Advisory | Fast tone only, or the previous Minor preference |
+| major_flashing | Missile Inbound | Fast tone and red FLARE |
+| major_on | Missile Lock | Slow tone only, provisional |
+| minor_on and minor_flashing | Silent | Telemetry only |
 | nominal, off, unknown or absent | Silent | Stop |
 
 Lock is the name of the slow sound. The SDK does not confirm acquisition. No radar or proximity state triggers a missile alert. A previously muted Major remains muted for both new settings. Use the play button beside a mapping in **RWR setup** to preview its assigned sound offline. Cycle warnings previews the visuals inside the app. **HUD layout** tests them on screen. The HUD warnings switch only affects automatic countermeasure warnings. The dashboard and rwr.log show raw changes. Compare them with lock, launch and clearance in Arena Commander.
