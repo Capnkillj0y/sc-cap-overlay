@@ -1,0 +1,946 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width,initial-scale=1"
+/><title>SC Overlay · Orbit Glass</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #101116;
+    color: #fff;
+    font:
+      16px Inter,
+      Arial,
+      sans-serif;
+  }
+  button,
+  select,
+  input {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  button,
+  select {
+    background: var(--btn);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 10px 14px;
+  }
+  button:hover,
+  select:hover {
+    border-color: var(--a);
+    filter: brightness(1.18);
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+  select {
+    font-size: 15px;
+    width: 155px;
+  }
+  option {
+    background: var(--panel);
+  }
+  input {
+    accent-color: var(--a);
+    height: 6px;
+    flex: 1;
+    min-width: 60px;
+  }
+  .row,
+  header,
+  .tone,
+  .vol,
+  .cm,
+  .stat,
+  .top,
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .between,
+  .top,
+  .cm,
+  .stat,
+  .tone {
+    justify-content: space-between;
+  }
+  .grow {
+    flex: 1;
+  }
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+  h1 {
+    font-size: 34px;
+    letter-spacing: -1.3px;
+  }
+  h2 {
+    font-size: 20px;
+    letter-spacing: -0.45px;
+  }
+  h3 {
+    font-size: 16px;
+  }
+  p {
+    color: var(--mut);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  small,
+  .mono {
+    font:
+      600 13px "Courier New",
+      monospace;
+    letter-spacing: 1.25px;
+    text-transform: uppercase;
+    color: var(--mut);
+  }
+  .a,
+  .active {
+    color: var(--a);
+  }
+  .live {
+    color: var(--a);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .live:before {
+    content: "";
+    display: inline-block;
+    background: currentColor;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 10px;
+    box-shadow: 0 0 12px currentColor;
+  }
+  #stage {
+    margin: auto;
+    position: relative;
+    overflow: hidden;
+  }
+  main {
+    width: 1160px;
+    height: 720px;
+    transform-origin: 0 0;
+    position: absolute;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink, #eef6ff);
+    --r: 10px;
+    --big: 18px;
+  }
+  header {
+    height: 76px;
+    padding: 0 34px;
+    border-bottom: 1px solid var(--line);
+    gap: 36px;
+  }
+  .brand {
+    font-size: 16px;
+    letter-spacing: 2px;
+    font-weight: 800;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .brand svg {
+    color: var(--a);
+    width: 34px;
+  }
+  .nav {
+    gap: 30px;
+    color: var(--mut);
+    font-size: 15px;
+    font-weight: 550;
+  }
+  .close {
+    font: 18px Arial;
+    letter-spacing: 7px;
+    color: var(--mut);
+  }
+  .card {
+    padding: 24px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--big);
+    position: relative;
+    overflow: hidden;
+  }
+  .tone,
+  .vol {
+    height: 67px;
+  }
+  .tone + .tone,
+  .vol {
+    border-top: 1px solid var(--line);
+  }
+  .play {
+    color: var(--a);
+    width: 38px;
+    height: 38px;
+    padding: 0 0 0 3px;
+    font: 15px Arial;
+  }
+  .vol b {
+    min-width: 42px;
+    text-align: right;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--btn);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 2px;
+  }
+  .step button {
+    border: 0;
+    background: none;
+    padding: 6px 10px;
+    color: var(--a);
+    font-size: 20px;
+  }
+  .step b {
+    min-width: 24px;
+    text-align: center;
+  }
+  .cm strong {
+    font-size: 32px;
+    letter-spacing: -1.5px;
+  }
+  .cm {
+    gap: 12px;
+  }
+  .cm small {
+    margin-left: auto;
+  }
+  .toggle {
+    border: 0;
+    background: none;
+    padding: 0;
+    font-size: 14px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .toggle i {
+    display: block;
+    border-radius: 24px;
+    background: var(--a);
+    width: 42px;
+    padding: 4px;
+  }
+  .toggle i:after {
+    content: "";
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 100%;
+    margin-left: auto;
+    background: var(--bg);
+  }
+  .off i {
+    background: var(--mut);
+  }
+  .off i:after {
+    margin: 0;
+  }
+  .warn {
+    font-size: 28px;
+    letter-spacing: 2px;
+    font-weight: 800;
+    color: #ffb650;
+    text-shadow: 0 0 18px #ffa00045;
+  }
+  .grid {
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 31px 31px;
+  }
+  .foot {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 16px 34px;
+    border-top: 1px solid var(--line);
+  }
+  .five {
+    --bg: #030e1c;
+    --panel: #0a2340ac;
+    --btn: #ffffff0d;
+    --a: #80d9ff;
+    --line: #ffffff24;
+    --mut: #a6c5df;
+    --r: 13px;
+    --big: 24px;
+    background: radial-gradient(
+      ellipse at 60% 20%,
+      #114b81,
+      #062344 52%,
+      #020d1b 88%
+    );
+  }
+  .five header {
+    position: relative;
+    border: 0;
+  }
+  .five .nav {
+    padding: 6px;
+    background: #031329aa;
+    border: 1px solid var(--line);
+    border-radius: 40px;
+    gap: 4px;
+  }
+  .five .nav span {
+    padding: 10px 15px;
+    font-size: 14px;
+  }
+  .five .active {
+    color: #071932;
+    background: #bceaff;
+    border-radius: 24px;
+  }
+  .five .card {
+    backdrop-filter: blur(28px);
+    background: linear-gradient(145deg, #112d4b88, #01132b66);
+    box-shadow:
+      inset 0 1px #ffffff0e,
+      0 12px 48px #00081640;
+  }
+  .five .tone {
+    height: 67px;
+  }
+  .five .cm {
+    height: 70px;
+  }
+  .five .warn {
+    text-align: center;
+    margin-top: 80px;
+    font-size: 44px;
+  }
+  .five .vol {
+    height: 54px;
+  }
+  .five option {
+    background: #348ad3;
+  }
+  .five .live {
+    color: #92f1dd;
+  }
+  .planet {
+    position: absolute;
+    top: 314px;
+    left: -360px;
+    width: 1910px;
+    height: 1450px;
+    border-radius: 50%;
+    transform: rotate(-11deg);
+    background:
+      radial-gradient(ellipse at 54% 0, #348ad360, transparent 28%), #031022;
+    box-shadow:
+      0 -2px 3px white,
+      0 -6px 12px #309dff,
+      0 -22px 60px #2676ee,
+      0 -60px 120px #86d6ff3b,
+      inset 0 9px 18px #86d6ff,
+      inset 0 32px 68px #145ab9;
+  }
+  .five section {
+    position: relative;
+  }
+  .five .planet {
+    top: 346px;
+  }
+  .five .warn {
+    margin-top: 56px;
+  }
+  .five .tone {
+    height: 63px;
+  }
+  .five .vol {
+    height: 50px;
+  }
+  .five .nav {
+    gap: 1px;
+  }
+  body {
+    background: #020913;
+  }
+  #chooser {
+    display: none;
+  }
+  #stage {
+  }
+  .five {
+    --ink: #dbeaf8;
+    --mut: #9cbad2;
+    --a: #8edaff;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .five h1,
+  .five h2,
+  .five h3,
+  .five .cm strong {
+    font-weight: 550;
+  }
+  .five h1,
+  .five .cm strong {
+    color: #e5f3ff;
+  }
+  .five h2 {
+    color: #d6ecff;
+    font-size: 19px;
+    letter-spacing: -0.3px;
+  }
+  .five h3 {
+    font-size: 15px;
+    color: #bad3ea;
+    letter-spacing: 0.05px;
+  }
+  .five small,
+  .five .brand {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 550;
+    letter-spacing: 1.4px;
+  }
+  .five .brand {
+    font-size: 15px;
+    color: #d3e9ff;
+  }
+  .five .warn {
+    font-weight: 680;
+    letter-spacing: 1px;
+  }
+  .five .pick,
+  .five .choice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.1px;
+  }
+  .five .pick {
+    width: 182px;
+    height: 42px;
+    background: linear-gradient(125deg, #9dd9ff14, #61a4ff08);
+    border: 1px solid #a5daff38;
+    color: #daedff;
+    border-radius: 13px;
+    padding: 0 14px;
+  }
+  .pick svg,
+  .choice svg {
+    color: #91dcff;
+  }
+  .five .pick:hover,
+  .five .pick[aria-expanded="true"] {
+    background: #63c3ff1c;
+    border-color: #80d9ff8c;
+    filter: none;
+  }
+  .pick[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  .popup {
+    position: absolute;
+    z-index: 8;
+    background: linear-gradient(135deg, #153858f7, #071b32fa);
+    box-shadow:
+      0 12px 36px #00091c88,
+      inset 0 1px #ffffff10;
+    border: 1px solid #8ad4ff55;
+    backdrop-filter: blur(24px);
+    padding: 5px;
+    border-radius: 16px;
+    width: 182px;
+  }
+  .five .choice {
+    width: 100%;
+    height: 38px;
+    border: none;
+    background: none;
+    color: #c7dbed;
+    padding: 0 10px;
+    border-radius: 10px;
+  }
+  .five .choice[aria-checked="true"] {
+    color: #9fe2ff;
+    background: #5bc5ff20;
+  }
+  .five .choice:hover,
+  .five .choice:focus-visible {
+    background: #8dd7ff29;
+    outline: none;
+    filter: none;
+  }
+  .five .pick:focus-visible {
+    outline: 2px solid var(--a);
+  }
+  .five .toggle,
+  .five .step b,
+  .five .vol b {
+    font-weight: 500;
+    color: #c8e6fb;
+  }
+
+  body {
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    height: 100vh;
+  }
+  .five .nav button,
+  .five .live {
+    background: none;
+    border: none;
+    padding: 10px 15px;
+    font-size: 14px;
+    border-radius: 24px;
+  }
+  .five .nav button.active {
+    color: #071932;
+    background: #bceaff;
+  }
+  .five .nav button:hover,
+  .five .live:hover {
+    background: #4691cc44;
+    color: white;
+  }
+  .five .offline {
+    color: #b1c7d9;
+  }
+  .offline:before {
+    box-shadow: none;
+  }
+  .five .live {
+    padding: 8px;
+  }
+  .five h1 {
+    max-width: 440px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .page {
+    padding: 50px 62px;
+  }
+  .page .card {
+    margin-top: 24px;
+    padding: 30px;
+    background: #061b30ad;
+  }
+  .page h2,
+  .page p {
+    margin-bottom: 18px;
+  }
+  .page .row {
+    flex-wrap: wrap;
+  }
+  .page button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .page input {
+    color: var(--ink);
+    background: #04122199;
+    border: 1px solid #a5daff38;
+    border-radius: 13px;
+    height: 44px;
+    cursor: text;
+    padding: 12px;
+  }
+  .page pre {
+    overflow: auto;
+    max-height: 138px;
+    color: #b7d5ef;
+    font-size: 14px;
+    user-select: text;
+  }
+  .page .metric {
+    font-size: 38px;
+    letter-spacing: -1px;
+    margin: 16px 0 24px;
+  }
+  .five .selected {
+    background: #80d9ff36;
+    border-color: #80d9ff99;
+  }
+  #info {
+    position: absolute;
+    bottom: 6px;
+    left: 42px;
+    right: 42px;
+    font-size: 13px;
+    color: #bedcf5;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  #info span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .five .tone .play {
+    display: grid;
+    place-items: center;
+  }
+</style>
+<div id="stage"><main class="five"></main></div>
+<script>
+  const main = document.querySelector("main"),
+    stage = document.querySelector("#stage");
+  const navs = [
+    "Overview",
+    "RWR setup",
+    "Capacitor",
+    "HUD layout",
+    "Telemetry",
+    "Settings",
+  ];
+  let page = 1,
+    warning = 0,
+    low,
+    volume,
+    enabled,
+    tones,
+    data;
+  const post = (action, value) =>
+    window.chrome.webview.postMessage({ action, value });
+  const go = (i) => {
+    page = i;
+    render();
+  };
+  const brand =
+      '<div class="brand"><svg viewBox="0 0 40 40"><path fill="currentColor" d="M20 2L39 37 20 26 1 37 20 2M20 10L10 27 20 21 30 27Z" fill-rule="evenodd"/></svg>SC OVERLAY</div>',
+    live = '<button class="live" onclick="go(4)" id="connection"></button>',
+    nav = () =>
+      '<div class="nav">' +
+      navs
+        .map(
+          (x, i) =>
+            '<button class="' +
+            (i === page ? "active" : "") +
+            '" onclick="go(' +
+            i +
+            ')">' +
+            x +
+            "</button>",
+        )
+        .join("") +
+      "</div>";
+  const seq = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(""),
+    warn = () =>
+      '<div class="warn" style="color:' +
+      (warning % 2 ? "#ff6868" : "#ffb650") +
+      '">' +
+      ["FLARE LOW", "FLARE OUT", "NOISE LOW", "NOISE OUT", "FLARE"][warning] +
+      "</div>",
+    cycle =
+      '<button onclick="warning=(warning+1)%5;render()">Cycle warning &nbsp; →</button>';
+  const toggle = () =>
+    '<button class="toggle ' +
+    (enabled ? "" : "off") +
+    '" onclick="enabled=!enabled;post(&quot;hud&quot;,enabled);render()">HUD warnings <i></i></button>';
+  const cm = (i) =>
+    '<div class="cm"><h3>' +
+    ["FLARE", "NOISE"][i] +
+    '</h3><strong>—</strong><small>Low at</small><div class="step"><button onclick="step(' +
+    i +
+    ',-1)">−</button><b>' +
+    low[i] +
+    '</b><button onclick="step(' +
+    i +
+    ',1)">+</button></div></div>';
+  const vol = () =>
+    '<div class="vol"><small>Volume</small><input aria-label="Volume" type=range min=0 max=100 value=' +
+    volume +
+    ' onchange="post(&quot;volume&quot;,volume)" oninput="volume=+this.value;this.nextSibling.textContent=volume+\'%\'"><b class=a>' +
+    volume +
+    "%</b></div>";
+  function rows() {
+    return seq(
+      3,
+      (i) =>
+        '<div class=tone><button class=play aria-label="Preview tone" onclick="play(' +
+        i +
+        ')"><svg width="14" height="14" viewBox="0 0 16 16" style="vertical-align:middle"><path d="M2 1L15 8L2 15Z" fill="currentColor"/></svg></button><h3 class=grow>' +
+        ["Major steady", "Major flashing", "Minor"][i] +
+        "</h3>" +
+        picker(i) +
+        "</div>",
+    );
+  }
+  const choices = ["Slow tone", "Fast + FLARE", "Fast tone", "Silent"];
+  function icon(path) {
+    return (
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+      path +
+      '"/></svg>'
+    );
+  }
+  function picker(i) {
+    return (
+      '<button class="pick" aria-label="' +
+      ["Major steady", "Major flashing", "Minor"][i] +
+      ", " +
+      choices[tones[i]] +
+      '" aria-haspopup="menu" aria-expanded="false" onclick="openMenu(this,' +
+      i +
+      ')">' +
+      choices[tones[i]] +
+      icon("M3 6l5 5 5-5") +
+      "</button>"
+    );
+  }
+  function dismiss(back = false) {
+    const old = main.querySelector(".pick[aria-expanded=true]");
+    main.querySelector(".popup")?.remove();
+    if (old) {
+      old.setAttribute("aria-expanded", "false");
+      if (back) old.focus({ preventScroll: true });
+    }
+  }
+  function openMenu(el, i) {
+    const same = el.getAttribute("aria-expanded") === "true";
+    dismiss();
+    if (same) return;
+    const box = document.createElement("div");
+    box.className = "popup";
+    box.setAttribute("role", "menu");
+    el.setAttribute("aria-expanded", "true");
+    box.innerHTML = choices
+      .map(
+        (label, k) =>
+          '<button role="menuitemradio" tabindex="-1" aria-checked="' +
+          (tones[i] === k) +
+          '" class="choice">' +
+          label +
+          (tones[i] === k ? icon("M2.5 8l3.5 3.5 7-7") : "") +
+          "</button>",
+      )
+      .join("");
+    main.append(box);
+    const bounds = main.getBoundingClientRect(),
+      r = el.getBoundingClientRect(),
+      scale = bounds.width / main.offsetWidth;
+    box.style.left = (r.left - bounds.left) / scale + "px";
+    box.style.top =
+      ((bounds.bottom - r.bottom) / scale > box.offsetHeight + 10
+        ? (r.bottom - bounds.top) / scale + 5
+        : (r.top - bounds.top) / scale - box.offsetHeight - 5) + "px";
+    const buttons = [...box.children];
+    buttons.forEach(
+      (btn, k) =>
+        (btn.onclick = () => {
+          tones[i] = k;
+          post("tone", [i, k]);
+          render();
+          main.querySelectorAll(".pick")[i].focus({ preventScroll: true });
+        }),
+    );
+    buttons[tones[i]].focus({ preventScroll: true });
+    box.onkeydown = (e) => {
+      let n = buttons.indexOf(document.activeElement);
+      if (e.key === "Escape" || e.key === "Tab") {
+        dismiss(true);
+        return;
+      }
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+      e.preventDefault();
+      buttons[
+        e.key === "Home"
+          ? 0
+          : e.key === "End"
+            ? 3
+            : (n + (e.key === "ArrowDown" ? 1 : 3)) % 4
+      ].focus({ preventScroll: true });
+    };
+  }
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".pick,.popup")) dismiss();
+  });
+  function step(i, n) {
+    low[i] = Math.max(0, Math.min(100, low[i] + n));
+    post("limit", [i, low[i]]);
+    render();
+  }
+  function header() {
+    return (
+      '<div style="position:absolute;inset:0">' +
+      seq(
+        550,
+        (i) =>
+          '<i style="position:absolute;border-radius:50%;background:white;opacity:' +
+          (0.16 + ((i * 23) % 63) / 100) +
+          ";width:" +
+          (i % 5 ? 1 : 2) +
+          "px;aspect-ratio:1;left:" +
+          ((i * 167) % 1160) +
+          "px;top:" +
+          ((i * i * 17) % 367) +
+          'px"></i>',
+      ) +
+      "</div><div class=planet></div><header>" +
+      brand +
+      nav() +
+      "<div class=grow></div>" +
+      live +
+      "</header>"
+    );
+  }
+  function receiver() {
+    return (
+      '<section style="padding:22px 40px"><div class=top><div><small class=a id=maker></small><h1 style="font-size:44px;margin-top:4px" id=ship></h1></div><small style="color:#c0d9f1" id=misl></small></div><div style="text-align:center;margin-top:-35px">' +
+      warn() +
+      '<div class=row style="justify-content:center;margin-top:16px"><small style="color:#d9f3ff">HUD PREVIEW</small>' +
+      cycle +
+      '</div></div><div style="display:grid;grid-template-columns:1.12fr 1fr;gap:20px;margin-top:68px"><div class=card><div class=top><h2>Warning tones</h2><button style="padding:4px 10px;font-size:13px" onclick="post(&quot;stop&quot;)">Stop test</button></div>' +
+      rows() +
+      vol() +
+      '</div><div class=card><h2 style="margin-bottom:10px">Countermeasures</h2>' +
+      cm(0) +
+      cm(1) +
+      '<div style="border-top:1px solid var(--line);padding-top:24px;margin-top:12px">' +
+      toggle() +
+      '<p style="margin-top:12px">Visual alerts only while ship power is on.</p></div></div></div></section>'
+    );
+  }
+  function play(i) {
+    post("play", tones[i]);
+  }
+  const action = (name, title, extra = "") =>
+    `<button onclick="post('${name}')" ${extra}>${title}</button>`;
+  const link = (i) => `<button onclick="go(${i})">${navs[i]}</button>`;
+  function tools() {
+    const pages = [
+      `<div class=card><small id=maker></small><h1 id=ship></h1><div class=metric id=inventory></div><p id=misl></p><div class=row>${link(1)}${link(4)}</div></div>
+<div class=card><h2>Capacitor monitoring</h2><p id=status></p>${link(2)}</div>`,
+      "",
+      `<div class=card><h2>Weapon capacitor</h2><small id=status></small><div class=metric id=reading></div><p id=threshold></p>
+<div class=row>${action("calibrate", "Calibrate")}${action("monitor", "Start CAP OCR", "id=monitor")}${link(3)}</div></div>
+<div class=card><h2>Shortcuts</h2><p id=hotkeys></p>${action("hotkeys", "Edit hotkeys", "id=edit")}</div>`,
+      `<div class=card><h2>Capacitor position</h2><p id=position></p><div class=row>${["High", "Left", "Center", "Right", "Low"].map((name, i) => `<button class=pos onclick="post('position',${i})">${name}</button>`).join("")}</div></div>
+<div class=card><h2>Test on screen</h2><p>Manual tests work offline, regardless of ship power.</p><div class=row>${["FLARE", "FLARE LOW", "FLARE OUT", "NOISE LOW", "NOISE OUT"].map((n, i) => `<button onclick="post('preview',${i})">${n}</button>`).join("")}</div></div>`,
+      `<div class=card><h2>Local connection &nbsp; / &nbsp; 127.0.0.1:2942</h2><p id=feed></p>
+<form class=row onsubmit="submitKey(event)" autocomplete=off><input type=password id=pass aria-label="Telemetry passphrase" placeholder="Telemetry passphrase" autocomplete=new-password maxlength=512><button id=connect>Connect</button><button type=button onclick="post('forget')">Forget key</button></form>
+<p id=keyStatus style="margin:16px 0 0"></p></div><div class=card><h2>Stream history</h2><pre id=log></pre></div>`,
+      `<div class=card><h2>RWR audio</h2><p id=source></p><div class=row>${action("import", "Import tones")}${link(1)}</div></div>
+<div class=card><h2>Application</h2><p id=version></p><div class=row>${action("updates", "Updates")}${action("folder", "Open data folder")}${action("reset", "Reset to defaults")}</div></div>`,
+    ];
+    return (
+      "<section class=page><h1>" +
+      navs[page] +
+      "</h1>" +
+      pages[page] +
+      "</section>"
+    );
+  }
+  function submitKey(e) {
+    e.preventDefault();
+    const field = document.querySelector("#pass");
+    post(
+      data.running ? "disconnect" : "connect",
+      data.running ? "" : field.value,
+    );
+    field.value = "";
+  }
+  function render() {
+    main.innerHTML =
+      header() +
+      (page === 1 ? receiver() : tools()) +
+      "<div id=info><span id=note></span><span id=updates></span></div>";
+    refresh();
+  }
+  function refresh() {
+    const el = (id) => document.getElementById(id);
+    const text = (id, val) => {
+      if (el(id) && el(id).textContent !== String(val))
+        el(id).textContent = val;
+    };
+    for (const id of [
+      "ship",
+      "maker",
+      "note",
+      "source",
+      "keyStatus",
+      "feed",
+      "log",
+      "status",
+      "position",
+      "hotkeys",
+      "updates",
+      "version",
+    ])
+      text(id, data[id]);
+    text("misl", "MISL   •   " + data.misl);
+    text(
+      "connection",
+      data.connected ? "Connected" : data.running ? "Waiting" : "Offline",
+    );
+    el("connection").classList.toggle("offline", !data.connected);
+    text(
+      "inventory",
+      "FLARE   " + data.counts[0] + "     /     NOISE   " + data.counts[1],
+    );
+    document
+      .querySelectorAll(".cm strong")
+      .forEach((n, i) => (n.textContent = data.counts[i]));
+    text("reading", data.reading);
+    text("threshold", "Warning threshold   /   " + data.threshold);
+    text("monitor", data.monitoring ? "Stop CAP OCR" : "Start CAP OCR");
+    text("connect", data.running ? "Disconnect" : "Connect");
+    if (el("pass")) el("pass").disabled = data.running;
+    for (const id of ["monitor", "edit"])
+      if (el(id)) el(id).disabled = !data.calibrated;
+    document.querySelectorAll(".pos").forEach((n) => {
+      n.disabled = !data.calibrated;
+      n.classList.toggle(
+        "selected",
+        n.textContent === data.position.split(" ").pop(),
+      );
+    });
+  }
+  function fit() {
+    const scale = Math.min(innerWidth / 1160, innerHeight / 720);
+    stage.style.width = 1160 * scale + "px";
+    stage.style.height = 720 * scale + "px";
+    main.style.transform = "scale(" + scale + ")";
+  }
+  onresize = fit;
+  fit();
+  window.chrome.webview.addEventListener("message", (e) => {
+    if (e.data.telemetry) {
+      go(4);
+      document.querySelector("#pass").focus();
+      return;
+    }
+    const first = !data;
+    data = e.data;
+    if (first) {
+      low = data.low;
+      tones = data.tones;
+      volume = data.volume;
+      enabled = data.enabled;
+      render();
+      requestAnimationFrame(() => post("painted"));
+    } else refresh();
+  });
+  post("ready");
+</script>

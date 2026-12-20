@@ -46,7 +46,12 @@ def main():
         if os.name!='nt': raise RuntimeError('Build this Windows release on Windows or use the included GitHub workflow.')
         cmd=[sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onefile','--windowed',
              '--name','SC_Capacitor_Overlay','--icon','sc_capacitor.ico','--hidden-import','win32cred','--hidden-import','win32crypt','--hidden-import','glass_skin','--hidden-import','updater','--collect-submodules','grpc','--hidden-import','google.protobuf.internal.api_implementation','--hidden-import','google._upb._message','--collect-all','pygame','--collect-all','customtkinter']
-        for name in ('sc_capacitor.ico','sc_capacitor_icon.png','glass_cockpit_skin.png','update_config.json'):
+        from importlib.util import find_spec
+        lib = Path(find_spec("webview").origin).parent / "lib"
+        cmd += ["--collect-all", "pythonnet", "--collect-all", "clr_loader",
+                "--add-binary", str(lib / "Microsoft.Web.WebView2.Core.dll") + ";orbit_runtime",
+                "--add-binary", str(lib / "runtimes/win-x64/native/WebView2Loader.dll") + ";orbit_runtime"]
+        for name in ('orbit.html','sc_capacitor.ico','sc_capacitor_icon.png','glass_cockpit_skin.png','update_config.json'):
             cmd+=['--add-data',name+';.']
         cmd += ['--add-data', 'assets/Orbitron.ttf;assets', '--add-data', 'assets/Orbitron-OFL.txt;assets']
         subprocess.run(cmd+['sc_capacitor_ocr.py'],check=True)
@@ -54,6 +59,15 @@ def main():
         if not exe.is_file(): raise RuntimeError('Build did not produce the release executable.')
         if os.environ.get('GITHUB_ACTIONS') == 'true':
             subprocess.run([str(exe.resolve()), '--test-key-storage'],check=True,timeout=60)
+            import tempfile
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
+                env = dict(os.environ, SC_CAPACITOR_DATA_DIR=temp)
+                result = subprocess.run([str(exe.resolve()), '--test-orbit'], env=env, timeout=70)
+                if result.returncode:
+                    log = Path(temp)/'app_log.txt'
+                    if log.exists():
+                        print(log.read_text(encoding='utf-8',errors='replace')[-3000:])
+                    result.check_returncode()
         Path(str(exe)+'.sha256').write_text(sha256_file(exe)+'  '+ASSET+'\n',encoding='ascii')
         build_installer(version)
     Path('release-info.json').write_text(json.dumps({'version':version,'tag':'v'+version}),encoding='utf-8')

@@ -1,11 +1,15 @@
-# SC Capacitor Overlay 1.3.7
+# SC Capacitor Overlay 1.3.8
 
 ## Windows quick start
 
 1. Run the Windows EXE. Open **Telemetry**, enable local telemetry in Star Citizen and connect with your current passphrase. [Telemetry and audio guide](TELEMETRY.md).
 2. The telemetry dashboard shows missile state, ship, flares and noise. RWR works without Tesseract or any screen capture. The previous missile scanner and model have been retired. Your previous training files are left untouched.
 3. Optional laser capacitor monitoring uses Tesseract OCR. Open **Capacitor** and run Calibrate with a full capacitor, select just the numeric readouts, confirm the threshold and place the alert. Existing calibration carries forward. START CAP OCR and STOP CAP OCR affect only capacitor monitoring.
-4. Ctrl+Alt+M toggles capacitor monitoring. Ctrl+Alt+T tests FLARE. Edit bindings in the dashboard after capacitor calibration.
+4. Ctrl+Alt+M toggles capacitor monitoring. Ctrl+Alt+T tests FLARE. Edit bindings on the Capacitor page after calibration.
+
+## Orbit Glass
+
+The Windows x64 app displays its bundled dashboard using Microsoft Edge WebView2. No remote site or local HTTP server is required. If WebView2 fails to start, the classic dashboard opens with the same telemetry and settings. Set `SC_OVERLAY_CLASSIC=1` before launch to select it manually. The central warning is a labeled preview. Actual missile and countermeasure alerts remain separate HUD windows.
 
 ## Development
 

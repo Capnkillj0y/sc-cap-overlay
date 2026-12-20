@@ -89,6 +89,8 @@ class RWR:
 
     def open(self):
         self.app.glass_surface.show("Telemetry")
+        if getattr(self.app, "orbit", None):
+            self.app.orbit.telemetry()
         self.root.deiconify()
         self.root.lift()
         self.key.focus_set()

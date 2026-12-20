@@ -19,7 +19,7 @@ RUN
   python sc_capacitor_ocr.py
 """
 
-__version__ = "1.3.7"  # bump this before publishing each GitHub release
+__version__ = "1.3.8"  # bump this before publishing each GitHub release
 
 import sys
 if __name__ == "__main__" and sys.argv[1:] == ["--test-key-storage"]:
@@ -1976,6 +1976,10 @@ class App:
         self._setup_hotkeys()
         from updater import Updater
         self.updater = Updater(self, sys.modules[__name__])
+        self.orbit = None
+        if os.name == "nt" and os.environ.get("SC_OVERLAY_CLASSIC") != "1":
+            from orbit import Orbit
+            self.orbit = Orbit(self, sys.modules[__name__])
         if _DATA_WARNINGS:
             self.root.after(800, lambda: messagebox.showwarning("Settings import", "\n\n".join(_DATA_WARNINGS), parent=self.root))
 
@@ -2437,6 +2441,8 @@ class App:
 
     # -- lifecycle --------------------------------------------------------
     def on_close(self):
+        if self.orbit:
+            self.orbit.close()
         self.rwr.close()
         if getattr(self, "updater", None):
             self.updater.close()
@@ -2472,6 +2478,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--calibrate", action="store_true", help="Run calibration wizard, then exit")
     parser.add_argument("--run", action="store_true", help="Open the control window and start monitoring immediately")
+    parser.add_argument("--test-orbit", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     try:
@@ -2479,6 +2486,15 @@ if __name__ == "__main__":
             calibrate(None)
         else:
             app = App()
+            if args.test_orbit:
+                def check_orbit():
+                    if app.orbit is None or app.orbit.closed:
+                        raise SystemExit(2)
+                    if app.orbit.painted:
+                        app.on_close()
+                    else:
+                        app.root.after(100, check_orbit)
+                app.root.after(100, check_orbit)
             if args.run:
                 app.root.after(200, app.start_monitoring)
             app.run()

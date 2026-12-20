@@ -11,7 +11,7 @@ from unittest.mock import patch
 @unittest.skipUnless(os.name == 'nt', 'Requires a real Windows window manager')
 class WindowsWindowLifecycleTests(unittest.TestCase):
     def test_startup_minimize_restore_and_calibration_hide(self):
-        with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'SC_CAPACITOR_DATA_DIR':data}):
+        with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'SC_CAPACITOR_DATA_DIR':data, 'SC_OVERLAY_CLASSIC':'1'}):
             import sc_capacitor_ocr as module
             from desktop_window import window_handle
             app=module.App()
