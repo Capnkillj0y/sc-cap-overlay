@@ -1,13 +1,17 @@
 """Local Orbit Glass dashboard. The existing Tk loop owns telemetry, dialogs and HUD."""
 
 import json
-import os
+from collections import deque
+import tempfile
 import sys
 import time
 import tkinter as tk
 from pathlib import Path
 
 from telemetry import STATES
+
+HOST = "orbit.example"
+PAGE = f"https://{HOST}/orbit.html"
 
 MAPPINGS = ("Major steady", "Major flashing", "Minor")
 SOUNDS = ("Lock", "Inbound", "Advisory", "Silent")
@@ -143,9 +147,14 @@ class Orbit:
             font=("Segoe UI", -19, "bold"),
         )
         self.splash.place(x=0, y=0, relwidth=1, relheight=1)
+        self.phase = "initializing WebView2"
+        self.events = deque()
+        self.next_sync = 0.0
+        self.assets = None
         self.deadline = time.monotonic() + 25
         self.panel = tk.Frame(self.root, bg="#041326")
-        self.panel.place(x=-2000, y=0, width=1000, height=680)
+        self.panel.place(x=0, y=30, relwidth=1, relheight=1, height=-30)
+        self.splash.lift()
         self.panel.bind("<Configure>", self.resize)
         self.root.after(50, self.start)
 
@@ -209,25 +218,54 @@ class Orbit:
         web.Settings.IsZoomControlEnabled = False
         web.Settings.AreBrowserAcceleratorKeysEnabled = False
         web.Settings.IsWebMessageEnabled = True
+        from Microsoft.Web.WebView2.Core import CoreWebView2HostResourceAccessKind
+
+        # Expose only the packaged page, never the app or user data directories.
+        self.assets = tempfile.TemporaryDirectory(
+            prefix="orbit-", ignore_cleanup_errors=True
+        )
+        html = Path(self.module.bundled_resource("orbit.html")).read_bytes()
+        (Path(self.assets.name) / "orbit.html").write_bytes(html)
+        web.SetVirtualHostNameToFolderMapping(
+            HOST, self.assets.name, CoreWebView2HostResourceAccessKind.Deny
+        )
         web.NavigationStarting += self.navigation
+        web.NavigationCompleted += self.loaded
         web.NewWindowRequested += self.block_popup
         web.WebMessageReceived += self.receive
         web.ProcessFailed += self.failed
         self.resize()
         controller.IsVisible = True
-        web.NavigateToString(
-            Path(self.module.bundled_resource("orbit.html")).read_text(encoding="utf-8")
-        )
+        self.phase = "loading the bundled page"
+        self.deadline = time.monotonic() + 25
+        web.Navigate(PAGE)
         self.poll()
 
     def navigation(self, sender, event):
-        event.Cancel = self.ready or str(event.Uri) != "about:blank"
+        event.Cancel = self.ready or str(event.Uri) != PAGE
+
+    def loaded(self, sender, event):
+        if event.IsSuccess:
+            if not self.ready:
+                self.phase = "waiting for the page's ready message"
+        elif not self.ready:
+            self.events.append(
+                {
+                    "action": "failure",
+                    "detail": f"Navigation failed ({event.WebErrorStatus})",
+                }
+            )
 
     def block_popup(self, sender, event):
         event.Handled = True
 
     def failed(self, sender, event):
-        self.root.after_idle(self.fallback, RuntimeError("WebView2 process stopped"))
+        self.events.append(
+            {
+                "action": "failure",
+                "detail": f"WebView2 process stopped ({event.ProcessFailedKind})",
+            }
+        )
 
     def resize(self, event=None):
         if self.controller is not None and not self.closed:
@@ -238,17 +276,28 @@ class Orbit:
             )
 
     def receive(self, sender, event):
-        if self.closed or str(event.Source) != "about:blank":
+        if self.closed or str(event.Source) != PAGE:
             return
         try:
             message = json.loads(event.WebMessageAsJson)
             if isinstance(message, dict):
-                self.root.after_idle(self.handle, message)
+                # Defer Tk work until outside the WebView2 callback.
+                self.events.append(message)
         except (ValueError, TypeError):
             return
 
     def handle(self, message):
         if self.closed or self.busy:
+            return
+        if message.get("action") == "failure":
+            self.fallback(RuntimeError(message["detail"]))
+            return
+        if message.get("action") == "scriptError":
+            self.fallback(
+                RuntimeError(
+                    f"Orbit script failed at line {message.get('value')} during {self.phase}"
+                )
+            )
             return
         if message.get("action") == "ready" and not self.ready:
             try:
@@ -257,6 +306,9 @@ class Orbit:
                 self.fallback(exc)
             return
         if not self.ready:
+            return
+        if message.get("action") == "received":
+            self.phase = "rendering dashboard controls"
             return
         if message.get("action") == "painted":
             self.painted = True
@@ -315,6 +367,7 @@ class Orbit:
         grip.bind("<B1-Motion>", surface.drag_motion)
         grip.bind("<ButtonRelease-1>", surface.release)
         self.ready = True
+        self.phase = "waiting for the first telemetry snapshot acknowledgement"
         self.sync()
         if surface.active == "Telemetry":
             self.telemetry()
@@ -333,12 +386,17 @@ class Orbit:
         if self.closed:
             return
         try:
+            while self.events and not self.closed:
+                self.handle(self.events.popleft())
+            if self.closed:
+                return
             if not self.painted and time.monotonic() > self.deadline:
-                raise TimeoutError("Orbit page did not respond")
-            if self.ready:
+                raise TimeoutError(f"Orbit timed out while {self.phase}")
+            if self.ready and time.monotonic() >= self.next_sync:
+                self.next_sync = time.monotonic() + 0.15
                 if self.root.state() == "normal":
                     self.sync()
-            self.root.after(150, self.poll)
+            self.root.after(40, self.poll)
         except Exception as exc:
             self.fallback(exc)
 
@@ -358,6 +416,9 @@ class Orbit:
             if self.controller is not None:
                 self.controller.Close()
         finally:
+            self.events.clear()
+            if self.assets is not None:
+                self.assets.cleanup()
             for name in ("panel", "bar", "grip", "splash"):
                 widget = getattr(self, name, None)
                 if widget is not None:

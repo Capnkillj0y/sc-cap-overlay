@@ -604,6 +604,11 @@
 </style>
 <div id="stage"><main class="five"></main></div>
 <script>
+  window.addEventListener("error", (event) => {
+    window.chrome.webview.postMessage({action:"scriptError",value:event.lineno});
+  });
+</script>
+<script>
   const main = document.querySelector("main"),
     stage = document.querySelector("#stage");
   const navs = [
@@ -934,12 +939,18 @@
     const first = !data;
     data = e.data;
     if (first) {
+      post("received");
       low = data.low;
       tones = data.tones;
       volume = data.volume;
       enabled = data.enabled;
       render();
-      requestAnimationFrame(() => post("painted"));
+      // Background or occluded Windows sessions may suspend animation frames.
+      // Verify actual control layout before acknowledging the first render.
+      const controls = main.querySelectorAll(".pick");
+      if (controls.length !== 3 || ![...controls].every(el => el.getBoundingClientRect().width > 0))
+        throw new Error("Tone controls missing");
+      post("painted");
     } else refresh();
   });
   post("ready");
