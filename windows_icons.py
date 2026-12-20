@@ -7,7 +7,8 @@ import sys
 from ctypes import wintypes as wt
 
 ICON_NAME = "Orbit-Glass.ico"
-LINK_NAME = "SC Capacitor Overlay.lnk"
+LINK_NAME = "RWR-X.lnk"
+LEGACY_LINK = "SC Capacitor Overlay.lnk"
 
 
 def set_window_icons(root, hwnd):
@@ -107,6 +108,8 @@ def refresh_shortcuts(source):
     for folder, relative, pinned in folders:
         try:
             path = Path(shell.SHGetFolderPath(0, folder, None, 0)) / relative / LINK_NAME
+            if not path.is_file():
+                path = path.with_name(LEGACY_LINK)
             if not path.is_file():
                 continue
             link = pythoncom.CoCreateInstance(

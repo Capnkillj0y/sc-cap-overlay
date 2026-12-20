@@ -125,7 +125,7 @@ def snapshot(app, version):
         threshold=text(app.threshold_label),
         position=text(app.position_label),
         updates=text(app.update_status_label),
-        version="SC Capacitor Overlay   /   v" + version.removesuffix(".0"),
+        version="RWR-X · Advanced Combat Warning System   /   v" + version.removesuffix(".0"),
     )
 
 
@@ -138,7 +138,7 @@ class Orbit:
         self.ready = self.closed = self.busy = self.painted = False
         self.splash = tk.Label(
             self.root,
-            text="SC OVERLAY    /    ORBIT GLASS",
+            text="RWR-X    /    ADVANCED COMBAT WARNING SYSTEM",
             bg="#041326",
             fg="#90dbff",
             font=("Segoe UI", -19, "bold"),
@@ -326,7 +326,7 @@ class Orbit:
         bar.place(x=0, y=0, relwidth=1, height=30)
         title = tk.Label(
             bar,
-            text="   SC OVERLAY    /    ORBIT GLASS     " + self.module.__version__.removesuffix(".0"),
+            text="   RWR-X    /    ADVANCED COMBAT WARNING SYSTEM     " + self.module.__version__.removesuffix(".0"),
             font=("Segoe UI", -11),
             bg="#041326",
             fg="#90afca",

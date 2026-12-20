@@ -9,12 +9,12 @@ New-Item -ItemType Directory -Path $legacyDir -Force | Out-Null
 # Python accepts UTF-8 JSON without BOM; use explicit UTF8NoBOM for the fixture.
 [IO.File]::WriteAllText((Join-Path $legacyDir 'config.json'), '{"low_threshold_value":25,"hotkeys_enabled":false,"migration_probe":"preserved"}', [Text.UTF8Encoding]::new($false))
 [IO.File]::WriteAllText((Join-Path $legacyDir 'update_settings.json'), '{"check_on_startup":false}', [Text.UTF8Encoding]::new($false))
-$setup = Start-Process -FilePath (Join-Path $PWD 'dist/SC-Capacitor-Setup.exe') -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$installDir`"",'/TASKS=desktopicon',"/LEGACYDIR=`"$legacyDir`"") -Wait -PassThru
+$setup = Start-Process -FilePath (Join-Path $PWD 'dist/RWR-X-Setup.exe') -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$installDir`"",'/TASKS=desktopicon',"/LEGACYDIR=`"$legacyDir`"") -Wait -PassThru
 if ($setup.ExitCode -ne 0) { throw "Installer failed: $($setup.ExitCode)" }
 $exe = Join-Path $installDir 'SC_Capacitor_Overlay.exe'
 if (!(Test-Path $exe) -or !(Test-Path $regKey)) { throw 'Installed files or Installed Apps entry missing.' }
-$desktopLink = Join-Path ([Environment]::GetFolderPath('Desktop')) 'SC Capacitor Overlay.lnk'
-$startLink = Join-Path ([Environment]::GetFolderPath('Programs')) 'SC Capacitor Overlay.lnk'
+$desktopLink = Join-Path ([Environment]::GetFolderPath('Desktop')) 'RWR-X.lnk'
+$startLink = Join-Path ([Environment]::GetFolderPath('Programs')) 'RWR-X.lnk'
 $orbitIcon = Join-Path $installDir 'Orbit-Glass.ico'
 if ((Get-FileHash $orbitIcon).Hash -ne (Get-FileHash 'sc_capacitor.ico').Hash) { throw 'Unexpected Orbit icon' }
 foreach ($link in @($desktopLink, $startLink)) {
@@ -52,7 +52,7 @@ try {
 }
 # Reinstall must retain settings. Uninstall removes shortcuts/program but keeps data.
 $logsBefore = @(Get-ChildItem (Join-Path $env:TEMP 'Setup Log*.txt') -ErrorAction SilentlyContinue)
-$again = Start-Process -FilePath (Join-Path $PWD 'dist/SC-Capacitor-Setup.exe') -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$installDir`"") -Wait -PassThru
+$again = Start-Process -FilePath (Join-Path $PWD 'dist/RWR-X-Setup.exe') -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=`"$installDir`"") -Wait -PassThru
 if ($again.ExitCode -ne 0) {
   # SetupLogging=yes means Inno already wrote the real reason to its own log
   # (file-in-use, disk space, etc.) -- surface it instead of just the exit

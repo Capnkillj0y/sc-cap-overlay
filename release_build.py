@@ -9,7 +9,7 @@ import subprocess
 import sys
 from updater import ASSET, sha256_file, valid_repo, version_tuple
 
-SETUP_ASSET = 'SC-Capacitor-Setup.exe'
+SETUP_ASSET = 'RWR-X-Setup.exe'
 
 
 def build_installer(version):

@@ -1,20 +1,12 @@
-# Publish SC Capacitor Overlay v1.4.2
+# Publish RWR-X v2.0.0
 
-This version separates missile telemetry from capacitor OCR and retains the installer and central settings storage. The Flight
-icon, rounded window, keyboard fix and automatic updates are included.
+## Build the Windows release
 
-## Update your existing GitHub repository
-
-1. Extract this ZIP outside your repository.
-2. In GitHub Desktop, choose **Repository → Show in Explorer**.
-3. Copy the extracted inner app folder's contents into that repository folder.
-   Replace existing files. Include `.github`, `installer`, `assets`, and `tests`.
-4. In Desktop, enter **Use live telemetry for missile warnings** in Summary.
-5. Click **Commit to main** (or your branch name), then **Push origin**.
-6. On the GitHub website, open **Actions → Build Windows release → Run workflow**.
-7. Wait for a green check. The Windows runner tests the EXE, installer, shortcuts,
-   settings migration, reinstall, and data preservation after uninstall.
-8. Open **Code → Releases → v1.4.2 draft**.
+1. Open **Actions → Build Windows release → Run workflow**.
+2. Choose `test/telemetry-v1.3.0` and check that the selected commit contains RWR-X 2.0.
+3. Start a fresh run. Wait for the Windows tests, EXE, installer and migration checks to finish.
+4. Open **Releases** and review the v2.0.0 draft against [the release notes](releases/v2.0.0.md).
+5. Test the draft before publishing. Keep both the installer and the legacy EXE with their checksums so existing updaters can find the download.
 
 Do not rerun a successful build for the same version while its release exists.
 Use a new version for another release, or delete an unpublished failed draft
@@ -22,24 +14,24 @@ before retrying that version.
 
 ## Test the installer before publishing
 
-1. Download **SC-Capacitor-Setup.exe** from the draft.
+1. Download **RWR-X-Setup.exe** from the draft.
 2. Close every old copy of the app.
 3. Run Setup and choose the program location (the default is recommended).
 4. If your settings still live beside your old EXE, choose that old folder on
    **Keep your existing settings**. Otherwise leave this optional field blank.
 5. Keep **Create a desktop shortcut** checked if you want one, then install.
-6. Launch from the new shortcut. Confirm the Orbit Glass icon and version 1.4.2.
+6. Launch from the new shortcut. Confirm the Orbit Glass icon and version 2.0.
 7. Confirm calibration, hotkeys and preferences survived the import. Test monitoring.
 8. Check minimize/restore, the rounded corners and the UPDATES button.
-9. Open **SC Capacitor Settings Folder** from Start to inspect the data location.
+9. Open **RWR-X Settings Folder** from Start to inspect the data location.
 10. Publish the draft as a normal latest release after testing.
 
 The draft contains FOUR assets:
 
 | File | Purpose |
 | --- | --- |
-| SC-Capacitor-Setup.exe | Recommended download for installing the app |
-| SC-Capacitor-Setup.exe.sha256 | Installer checksum |
+| RWR-X-Setup.exe | Recommended download for installing the app |
+| RWR-X-Setup.exe.sha256 | Installer checksum |
 | SC_Capacitor_Overlay.exe | Required by existing in-app updaters |
 | SC_Capacitor_Overlay.exe.sha256 | Required by existing in-app updaters |
 
@@ -85,7 +77,7 @@ repository name in the app; users do not enter a GitHub link.
 ## Future releases
 
 Change `__version__` near the top of `sc_capacitor_ocr.py` to a new three-part
-version, for example `1.4.2`. Commit, push, run the workflow, test the draft, and
+version, for example `2.0.0`. Commit, push, run the workflow, test the draft, and
 publish. Do not reuse a published version tag.
 
 ## Local builds and troubleshooting

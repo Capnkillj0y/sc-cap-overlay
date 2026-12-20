@@ -1,11 +1,18 @@
-# SC Capacitor Overlay 1.4.2
+# RWR-X 2.0 — Advanced Combat Warning System
+
+RWR-X (formerly SC Overlay) is a Windows companion for Star Citizen fighter pilots. It uses local game telemetry for missile warnings, shield callouts and countermeasure tracking. Voice packs switch automatically between Aegis, Anvil and Kruger ships.
+
+[Release notes](releases/v2.0.0.md) · [Telemetry and audio](TELEMETRY.md) · [Windows releases](GITHUB_WALKTHROUGH.md)
 
 ## Windows quick start
 
-1. Run the Windows EXE. Open **Telemetry**, enable local telemetry in Star Citizen and connect with your current passphrase. [Telemetry and audio guide](TELEMETRY.md).
-2. The telemetry dashboard shows missile state, ship, flares and noise. RWR works without Tesseract or any screen capture. The previous missile scanner and model have been retired. Your previous training files are left untouched.
-3. Optional laser capacitor monitoring uses Tesseract OCR. Open **Capacitor** and run Calibrate with a full capacitor, select just the numeric readouts, confirm the threshold and place the alert. Existing calibration carries forward. START CAP OCR and STOP CAP OCR affect only capacitor monitoring.
-4. Ctrl+Alt+M toggles capacitor monitoring. Ctrl+Alt+T tests FLARE. Edit bindings on the Capacitor page after calibration.
+1. Install **RWR-X-Setup.exe** from the [latest release](https://github.com/Capnkillj0y/sc-cap-overlay/releases/latest). Existing users can use **Settings → Updates**.
+2. Enable local Game Telemetry in Star Citizen. Enter the passphrase on the **Telemetry** tab and connect.
+3. Open **RWR Setup** to preview tones and set warning thresholds. See the release notes for the MISL state interpretation and supported voice alerts.
+
+## Capacitor OCR — Experimental
+
+Optional capacitor monitoring uses Tesseract to read the game screen. Accuracy varies with ship, HUD layout, lighting and resolution. Open **Capacitor** to calibrate at full charge before starting OCR. Telemetry alerts work independently. Existing hotkey bindings remain active.
 
 ## Orbit Glass
 
@@ -15,7 +22,7 @@ The Windows x64 app displays its bundled dashboard using Microsoft Edge WebView2
 
 Use Python 3.12 on Windows. Install requirements with `python -m pip install -r requirements.txt`, then run `python sc_capacitor_ocr.py`. Run tests with `python -m unittest discover -s tests`. See [Windows releases](GITHUB_WALKTHROUGH.md) for installer builds and updates.
 
-## Switching ships
+## Experimental capacitor OCR when switching ships
 
 The alert threshold is remembered as a fraction of a ship's **full**
 capacitor, and the app learns each ship's full value from the HUD itself: a
@@ -41,7 +48,7 @@ at full charge just because the numbers are smaller.
 
 ---
 
-## If something's not reading right
+## Troubleshooting capacitor readings
 
 Open the app and click CALIBRATE again — the box-and-threshold step shows
 you exactly what number(s) it's picking up before you save, so you'll know

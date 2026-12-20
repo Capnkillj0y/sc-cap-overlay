@@ -173,7 +173,7 @@ class Dashboard:
             root.bind("<Map>", self.mapped, add="+")
         self.background = bar = panel(root, BAR, pad=8)
         brand = label(
-            bar, "  ◬   SC OVERLAY    /    FLIGHT SYSTEMS", 15, CYAN, "left", True, True
+            bar, "  ◬   RWR-X    /    ADVANCED COMBAT WARNING SYSTEM", 15, CYAN, "left", True, True
         )
         if self.native_frame:
             for title, command in (
@@ -197,7 +197,7 @@ class Dashboard:
         foot = panel(root, BAR, side="bottom", pad=5)
         label(
             foot,
-            "  SC OVERLAY    /    v" + module.__version__,
+            "  RWR-X    /    v" + module.__version__.removesuffix(".0"),
             12,
             DIM,
             "left",
@@ -224,7 +224,7 @@ class Dashboard:
                 self.icons[name] = (nav_icon(name, DIM), nav_icon(name, CYAN))
                 self.links[name] = button(
                     self.nav,
-                    name,
+                    "CAP OCR · EXP" if name == "Capacitor" else name,
                     lambda n=name: self.show(n),
                     "top",
                     width=164,
@@ -534,12 +534,13 @@ class Dashboard:
         )
         button(box, "RWR setup", lambda: self.show("RWR setup"), color=CYAN)
         button(box, "Telemetry", self.r.open)
-        box = card(self.pages["Overview"], "Capacitor monitoring")
+        box = card(self.pages["Overview"], "Capacitor OCR   /   Experimental")
         line = panel(box, gap=12)
         a.status_dot = label(line, "●  ", 17, CYAN, "left")
         a.status_label = label(line, "Ready", 17, CYAN, "left", True)
         button(box, "Capacitor", lambda: self.show("Capacitor"))
-        box = card(self.pages["Capacitor"], "Weapon capacitor")
+        box = card(self.pages["Capacitor"], "Weapon capacitor OCR   /   EXPERIMENTAL")
+        label(box, "Optional. Readings vary by ship, HUD layout, lighting and resolution.", 13, DIM)
         a.ring = module.RingGauge(box)
         a.ring.pack(pady=10)
         line = panel(box)

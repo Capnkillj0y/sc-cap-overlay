@@ -49,7 +49,7 @@ class HTTPSRedirect(HTTPRedirectHandler):
 def read_url(url, limit, destination=None):
     if not trusted_url(url):
         raise ValueError('Updates must come from GitHub over HTTPS.')
-    request = Request(url, headers={'User-Agent': 'SC-Capacitor-Updater',
+    request = Request(url, headers={'User-Agent': 'RWR-X-Updater',
                                    'Accept': 'application/vnd.github+json' if 'api.github.com/' in url else 'application/octet-stream'})
     opener = build_opener(HTTPSRedirect())
     with opener.open(request, timeout=30) as response:
@@ -203,7 +203,7 @@ def apply_update(manifest_path):
         try: (log_dir/'update-error.txt').write_text(str(exc), encoding='utf-8')
         except OSError: pass
         if os.name == 'nt':
-            ctypes.windll.user32.MessageBoxW(None, f'Update could not finish:\n{exc}\n\nYour existing EXE or its .previous backup remains available.', 'SC Capacitor update', 0x10)
+            ctypes.windll.user32.MessageBoxW(None, f'Update could not finish:\n{exc}\n\nYour existing EXE or its .previous backup remains available.', 'RWR-X update', 0x10)
         return 1
 
 
@@ -293,7 +293,7 @@ class Updater:
                 if not getattr(sys,'frozen',False) or os.name!='nt':
                     messagebox.showinfo('Update available', f"{value['tag']} is available. Source installations update with GitHub Desktop / git pull. In-app installation is for the Windows EXE.", parent=self.root)
                     return
-                if messagebox.askyesno('Update available', f"{value['tag']} is available (current: v{self.module.__version__}).\n\nDownload, install and restart? Your calibration and AI data will be kept.", parent=self.root):
+                if messagebox.askyesno('Update available', f"{value['tag']} is available (current: v{self.module.__version__}).\n\nDownload, install and restart? Your calibration and settings will be kept.", parent=self.root):
                     self.busy = True
                     self.status('Downloading update…')
                     def work():

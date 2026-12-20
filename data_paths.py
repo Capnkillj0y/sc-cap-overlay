@@ -101,6 +101,7 @@ def refresh_installed_version(version):
                             winreg.KEY_READ | winreg.KEY_WRITE | winreg.KEY_WOW64_64KEY) as key:
             installed = winreg.QueryValueEx(key, 'InstallLocation')[0]
             if Path(installed).resolve() == program_dir():
+                winreg.SetValueEx(key, 'DisplayName', 0, winreg.REG_SZ, 'RWR-X')
                 winreg.SetValueEx(key, 'DisplayVersion', 0, winreg.REG_SZ, version)
     except OSError:
         pass  # A portable EXE has no installed-program entry.

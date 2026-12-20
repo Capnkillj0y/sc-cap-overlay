@@ -47,5 +47,9 @@ jobs:
         shell: pwsh
         run: |
           $release = Get-Content release-info.json | ConvertFrom-Json
-          gh release create $release.tag "dist/SC_Capacitor_Overlay.exe" "dist/SC_Capacitor_Overlay.exe.sha256" "dist/SC-Capacitor-Setup.exe" "dist/SC-Capacitor-Setup.exe.sha256" --draft --target "$env:RELEASE_COMMIT" --title "SC Capacitor Overlay $($release.tag)" --notes "Glass Cockpit desktop app. New users: download SC-Capacitor-Setup.exe for guided installation and shortcuts. Existing users: run setup once to install, or keep using in-app updates. Settings are stored together in LocalAppData/SC Capacitor Overlay. The separate SC_Capacitor_Overlay.exe asset is retained for automatic updates."
+          $title = "RWR-X $($release.tag) - Advanced Combat Warning System"
+          if ($release.tag -eq "v2.0.0") { $title = "RWR-X 2.0 - Advanced Combat Warning System" }
+          $notes = @("--notes", "Install RWR-X-Setup.exe or update from Settings.")
+          if (Test-Path "releases/$($release.tag).md") { $notes = @("--notes-file", "releases/$($release.tag).md") }
+          gh release create $release.tag "dist/SC_Capacitor_Overlay.exe" "dist/SC_Capacitor_Overlay.exe.sha256" "dist/RWR-X-Setup.exe" "dist/RWR-X-Setup.exe.sha256" --draft --target "$env:RELEASE_COMMIT" --title "$title" @notes
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed. Use a new version number, or delete an unpublished failed draft before retrying." }

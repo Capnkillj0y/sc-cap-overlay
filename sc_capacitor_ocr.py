@@ -19,7 +19,7 @@ RUN
   python sc_capacitor_ocr.py
 """
 
-__version__ = "1.4.2"  # bump this before publishing each GitHub release
+__version__ = "2.0.0"  # bump this before publishing each GitHub release
 
 import sys
 if sys.platform == "win32" and not getattr(sys, "frozen", False):
@@ -829,7 +829,7 @@ def _calibrate_pick_region(root, img):
     disp_img = img.resize((disp_w, disp_h))
 
     cal_win = tk.Toplevel(root)
-    cal_win.title("Drag a box around the capacitor number(s)")
+    cal_win.title("Experimental capacitor OCR — Select the capacitor numbers")
     cal_win.configure(bg=COLORS["bg"])
     cal_win.grab_set()
 
@@ -916,7 +916,7 @@ def _calibrate_show_results(root, img, region):
     test_crop.save(debug_crop_path)
 
     win = tk.Toplevel(root)
-    win.title("Calibration result")
+    win.title("Experimental capacitor OCR — Calibration result")
     win.configure(bg=COLORS["bg"])
     win.resizable(False, False)
     win.grab_set()
@@ -1948,7 +1948,7 @@ class App:
         self.root = tk.Tk()
         if os.name == 'nt':
             self.root.withdraw()  # Configure custom chrome before the first visible map.
-        self.root.title(f"SC Capacitor Overlay v{__version__.removesuffix('.0')}")
+        self.root.title(f"RWR-X — Advanced Combat Warning System v{__version__.removesuffix('.0')}")
         install_icon(self.root, bundled_resource)
         refresh_installed_version(__version__)
         self.root.geometry("1100x720")
@@ -2513,7 +2513,7 @@ if __name__ == "__main__":
         except Exception:
             log_path = None
         print("\n" + "=" * 60)
-        print("SC Capacitor Overlay hit an error and had to stop:")
+        print("RWR-X hit an error and had to stop:")
         print("=" * 60)
         print(err_text)
         # A windowed build (the normal, shipped exe) has no console and no
@@ -2521,13 +2521,13 @@ if __name__ == "__main__":
         # fail, meaning a crash was completely invisible to anyone actually
         # using the app. A messagebox is the one thing guaranteed to show up.
         summary = friendly_error(e)
-        msg = f"SC Capacitor Overlay hit a problem and had to stop:\n\n{summary}"
+        msg = f"RWR-X hit a problem and had to stop:\n\n{summary}"
         if log_path:
             msg += f"\n\nFull details were saved to:\n{log_path}"
         try:
             r = tk.Tk()
             r.withdraw()
-            messagebox.showerror("SC Capacitor Overlay - error", msg)
+            messagebox.showerror("RWR-X - error", msg)
             r.destroy()
         except Exception:
             pass

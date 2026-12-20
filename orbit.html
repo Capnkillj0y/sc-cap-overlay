@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8" /><meta
   name="viewport"
   content="width=device-width,initial-scale=1"
-/><title>SC Overlay · Orbit Glass</title>
+/><title>RWR-X · Advanced Combat Warning System</title>
 <style>
   * {
     box-sizing: border-box;
@@ -307,7 +307,7 @@
     border-radius: 40px;
     gap: 4px;
   }
-  .five .nav span {
+  .five .nav span:not(.experimental) {
     padding: 10px 15px;
     font-size: 14px;
   }
@@ -515,6 +515,23 @@
     font-size: 14px;
     border-radius: 24px;
   }
+  .experimental {
+    display:inline-block;
+    padding:3px 6px;
+    margin-left:7px;
+    border-radius:6px;
+    background:#ffbf551a;
+    border:1px solid #ffbf5555;
+    color:#ffce85;
+    font:600 10px/1.15 "Segoe UI",sans-serif;
+    letter-spacing:.6px;
+    vertical-align:middle;
+  }
+  .five .nav button.active .experimental {
+    background:#58340c;
+    color:#ffdf9e;
+  }
+  .five .nav button { white-space:nowrap; padding-inline:12px; }
   .five .nav button.active {
     color: #071932;
     background: #bceaff;
@@ -661,8 +678,9 @@
     page = i;
     render();
   };
+  const experimental = '<span class="experimental">EXPERIMENTAL</span>';
   const brand =
-      '<div class="brand"><svg viewBox="0 0 40 40"><path fill="currentColor" d="M20 2L39 37 20 26 1 37 20 2M20 10L10 27 20 21 30 27Z" fill-rule="evenodd"/></svg>SC OVERLAY</div>',
+      '<div class="brand"><svg viewBox="0 0 40 40"><path fill="currentColor" d="M20 2L39 37 20 26 1 37 20 2M20 10L10 27 20 21 30 27Z" fill-rule="evenodd"/></svg>RWR-X</div>',
     live = '<button class="live" onclick="go(4)" id="connection"></button>',
     nav = () =>
       '<div class="nav">' +
@@ -674,7 +692,7 @@
             '" onclick="go(' +
             i +
             ')">' +
-            x +
+            x + (i === 2 ? experimental : "") +
             "</button>",
         )
         .join("") +
@@ -872,13 +890,13 @@
         <div><small>Missile</small><b id="missile"></b></div>
         <div><small>Flare</small><b class="count" id="flare"></b></div>
         <div><small>Noise</small><b class="count" id="noise"></b></div>
-        <div><small>Capacitor</small><b id="cap"></b></div>
+        <div><small>CAP OCR · EXP</small><b id="cap"></b></div>
       </div></section>`;
     const pages = [
       "", "",
-      `<div class=card><h2>Weapon capacitor</h2><small id=status></small><div class=metric id=reading></div><p id=threshold></p>
+      `<div class=card><h2>Weapon capacitor OCR</h2><p>Optional screen reading. Accuracy varies with ship, HUD layout, lighting and resolution. Calibrate at full charge. Telemetry alerts work independently.</p><small id=status></small><div class=metric id=reading></div><p id=threshold></p>
 <div class=row>${action("calibrate", "Calibrate")}${action("monitor", "Start CAP OCR", "id=monitor")}${link(3)}</div></div>`,
-      `<div class=card><h2>Capacitor position</h2><p id=position></p><div class=row>${["High", "Left", "Center", "Right", "Low"].map((name, i) => `<button class=pos onclick="post('position',${i})">${name}</button>`).join("")}</div></div>
+      `<div class=card><h2>Capacitor position ${experimental}</h2><p id=position></p><div class=row>${["High", "Left", "Center", "Right", "Low"].map((name, i) => `<button class=pos onclick="post('position',${i})">${name}</button>`).join("")}</div></div>
 <div class=card><h2>Test on screen</h2><p>Manual tests work offline, regardless of ship power.</p><div class=row>${["FLARE", "FLARE LOW", "FLARE OUT", "NOISE LOW", "NOISE OUT"].map((n, i) => `<button onclick="post('preview',${i})">${n}</button>`).join("")}</div></div>`,
       `<div class=card><h2>Local connection &nbsp; / &nbsp; 127.0.0.1:2942</h2><p id=feed></p>
 <form class=row onsubmit="submitKey(event)" autocomplete=off><input type=password id=pass aria-label="Telemetry passphrase" placeholder="Telemetry passphrase" autocomplete=new-password maxlength=512><button id=connect>Connect</button><button type=button onclick="post('forget')">Forget key</button></form>
@@ -888,7 +906,7 @@
     ];
     return (
       "<section class=page><h1>" +
-      navs[page] +
+      navs[page] + (page === 2 ? experimental : "") +
       "</h1>" +
       pages[page] +
       "</section>"
