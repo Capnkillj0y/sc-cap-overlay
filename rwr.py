@@ -258,7 +258,7 @@ class RWR:
         self.save()
 
     def radar_edge(self, frame):
-        # RADR is an experimental targeting indicator, separate from MISL.
+        # RADR tracks radar state independently of MISL.
         ship = frame[0] if len(frame) >= 8 and frame[5] else None
         if ship != self.radar_ship:
             self.radar_ship = ship

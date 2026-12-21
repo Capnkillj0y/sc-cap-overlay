@@ -1,11 +1,11 @@
-# Publish RWR-X v2.1.0
+# Publish RWR-X v2.1.1
 
 ## Build the Windows release
 
 1. Open **Actions → Build Windows release → Run workflow**.
-2. Choose `test/telemetry-v1.3.0` and check that the selected commit contains RWR-X 2.1.
+2. Choose `test/telemetry-v1.3.0` and check that the selected commit contains RWR-X 2.1.1.
 3. Start a fresh run. Wait for the Windows tests, EXE, installer and migration checks to finish.
-4. Open **Releases** and review the v2.1.0 draft against [the release notes](releases/v2.1.0.md).
+4. Open **Releases** and review the v2.1.1 draft against [the release notes](releases/v2.1.1.md).
 5. Test the draft before publishing. Keep both the installer and the legacy EXE with their checksums so existing updaters can find the download.
 
 Do not rerun a successful build for the same version while its release exists.
@@ -20,7 +20,7 @@ before retrying that version.
 4. If your settings still live beside your old EXE, choose that old folder on
    **Keep your existing settings**. Otherwise leave this optional field blank.
 5. Keep **Create a desktop shortcut** checked if you want one, then install.
-6. Launch from the new shortcut. Confirm the Orbit Glass icon and version 2.1.
+6. Launch from the new shortcut. Confirm the Orbit Glass icon and version 2.1.1.
 7. Confirm calibration, hotkeys and preferences survived the import. Test monitoring.
 8. Check minimize/restore, the rounded corners and the UPDATES button.
 9. Open **RWR-X Settings Folder** from Start to inspect the data location.
@@ -77,7 +77,7 @@ repository name in the app; users do not enter a GitHub link.
 ## Future releases
 
 Change `__version__` near the top of `sc_capacitor_ocr.py` to a new three-part
-version, for example `2.1.0`. Commit, push, run the workflow, test the draft, and
+version, for example `2.1.1`. Commit, push, run the workflow, test the draft, and
 publish. Do not reuse a published version tag.
 
 ## Local builds and troubleshooting
