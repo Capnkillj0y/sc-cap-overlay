@@ -617,9 +617,9 @@ class Dashboard:
         line = panel(radar)
         label(line, "Minimum descent (m/s)  ", 14, INK, "left", True)
         rate = self.r.values["Minimum descent"]
-        button(line, "−", lambda: self.step(rate, -1, 500, 1), "left", CYAN)
+        button(line, "−", lambda: self.step(rate, -1, 2000, 1), "left", CYAN)
         label(line, "", 14, INK, "left", textvariable=rate, width=4)
-        button(line, "+", lambda: self.step(rate, 1, 500, 1), "left", CYAN)
+        button(line, "+", lambda: self.step(rate, 1, 2000, 1), "left", CYAN)
         box = card(self.pages["Settings"], "Application")
         button(box, "Updates", lambda: a.updater.open_settings())
         button(box, "Open data folder", self.r.folder_open)

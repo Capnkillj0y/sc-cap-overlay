@@ -1,4 +1,4 @@
-# RWR-X 2.3.0 • RWR setup
+# RWR-X 2.3.1 • RWR setup
 
 Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open **Telemetry** and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Changing pages leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
@@ -14,7 +14,7 @@ The first reading sets a baseline. Changing ship or threshold, losing telemetry,
 
 ## Pull Up
 
-Set **Altitude** first, then use **Pull Up → Time until Impact Warning** to choose 1–10 seconds. Zero turns Pull Up off (default). Set **Minimum descent rate** to a positive speed from 1 to 500 m/s (default 20). The classic dashboard has these controls under **Settings**.
+Set **Altitude** first, then use **Pull Up → Time until Impact Warning** to choose 1–10 seconds. Zero turns Pull Up off (default). Set **Minimum descent rate** to a positive speed from 1 to 2,000 m/s (default 20). The classic dashboard has these controls under **Settings**.
 
 With valid radar altitude at or below the altitude limit, the warning divides height above terrain by downward speed. At 300 m AGL and −75 m/s, the estimate is four seconds. A five-second setting triggers the warning if the descent meets the minimum rate. It assumes constant vertical speed and flat terrain beneath the ship. It cannot see terrain ahead or predict changes in thrust.
 

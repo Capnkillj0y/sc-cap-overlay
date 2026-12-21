@@ -36,7 +36,7 @@ def dispatch(app, message):
         i, n = value
         if key == "tone" and valid(i, len(MAPPINGS) - 1) and valid(n, 3):
             r.values[MAPPINGS[i]].set(SOUNDS[n])
-        elif (key == "limit" and valid(i, 5) and valid(n, (100, 100, 99, 5000, 10, 500)[i])
+        elif (key == "limit" and valid(i, 5) and valid(n, (100, 100, 99, 5000, 10, 2000)[i])
               and (i != 3 or n % 25 == 0) and (i != 5 or n >= 1)):
             r.values[LIMITS[i]].set(str(n))
         else:
@@ -318,6 +318,9 @@ class Orbit:
         if message.get("action") == "received":
             self.phase = "rendering dashboard controls"
             return
+        if message.get("action") == "notesDisplayed":
+            self.app.updater.notes.displayed()
+            return
         if message.get("action") == "painted":
             self.painted = True
             self.splash.place_forget()
@@ -387,7 +390,13 @@ class Orbit:
     def sync(self):
         value = snapshot(self.app, self.module.__version__)
         if value != self.previous:
-            self.core.PostWebMessageAsJson(json.dumps(value))
+            # Send the changelog only on first render, never on telemetry refresh.
+            payload = value
+            if self.previous is None:
+                notes = self.app.updater.notes
+                payload = dict(value, releaseNotes=notes.text, releaseVersion=notes.version,
+                               showNotes=notes.automatic)
+            self.core.PostWebMessageAsJson(json.dumps(payload))
             self.previous = value
 
     def poll(self):

@@ -36,13 +36,13 @@ class TestOrbit(unittest.TestCase):
         self.r.play_altitude.assert_called_once_with(preview=True)
 
     def test_pull_up(self):
-        for pair in ([4, 11], [4, -1], [4, 1.2], [5, 0], [5, 501], [5, True]):
+        for pair in ([4, 11], [4, -1], [4, 1.2], [5, 0], [5, 2001], [5, True]):
             self.send("limit", pair)
         self.r.save.assert_not_called()
         self.send("limit", [4, 5])
-        self.send("limit", [5, 30])
+        self.send("limit", [5, 2000])
         self.r.values["Pull Up"].set.assert_called_once_with("5")
-        self.r.values["Minimum descent"].set.assert_called_once_with("30")
+        self.r.values["Minimum descent"].set.assert_called_once_with("2000")
         self.send("pullUpPreview")
         self.r.play_altitude.assert_called_once_with(preview=True, pull_up=True)
 

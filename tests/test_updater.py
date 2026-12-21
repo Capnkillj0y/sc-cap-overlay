@@ -1,10 +1,60 @@
 import hashlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest.mock import patch
 import updater as u
+
+
+class ReleaseNotesTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        self.module = SimpleNamespace(__version__='2.3.1', app_dir=lambda: root,
+                                      bundled_resource=lambda name: root / name)
+        (root / 'releases').mkdir()
+        for version in ('2.3.1', '2.3.2'):
+            (root / f'releases/v{version}.md').write_text(f'Changes in {version}')
+        for attr, value in [('frozen', True), ('executable', str(root / 'RWR-X.exe'))]:
+            setting = patch.object(u.sys, attr, value, create=True)
+            setting.start()
+            self.addCleanup(setting.stop)
+
+    def test_upgrade_once_without_repeating_on_rollback(self):
+        fresh = u.ReleaseNotes(self.module)
+        self.assertFalse(fresh.automatic)
+        fresh.displayed()
+        self.module.__version__ = '2.3.2'
+        upgrade = u.ReleaseNotes(self.module)
+        self.assertTrue(upgrade.automatic)
+        self.assertEqual(upgrade.text, 'Changes in 2.3.2')
+        upgrade.displayed()
+        self.assertFalse(u.ReleaseNotes(self.module).automatic)
+        self.module.__version__ = '2.3.1'
+        rollback = u.ReleaseNotes(self.module)
+        self.assertFalse(rollback.automatic)
+        rollback.displayed()
+        self.assertEqual(rollback.marker.read_text(), '2.3.2')
+
+    def test_previous_executable_detects_first_upgrade_only(self):
+        Path(u.sys.executable + '.previous').touch()
+        notes = u.ReleaseNotes(self.module)
+        self.assertTrue(notes.automatic)
+        notes.displayed()
+        self.assertFalse(u.ReleaseNotes(self.module).automatic)
+
+    def test_missing_notes_and_source_runs_leave_marker_alone(self):
+        Path(u.sys.executable + '.previous').touch()
+        for frozen, version in [(True, '2.3.3'), (False, '2.3.1')]:
+            u.sys.frozen = frozen
+            self.module.__version__ = version
+            notes = u.ReleaseNotes(self.module)
+            self.assertFalse(notes.automatic)
+            notes.displayed()
+            self.assertFalse(notes.marker.exists())
 
 
 class UpdateTests(unittest.TestCase):

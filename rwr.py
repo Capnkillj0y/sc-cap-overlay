@@ -155,7 +155,7 @@ class RWR:
             ("Major flashing", ["Inbound", "Lock", "Advisory", "Silent"]),
             ("Major steady", ["Lock", "Inbound", "Advisory", "Silent"]),
             ("Pull Up", [str(i) for i in range(11)]),
-            ("Minimum descent", ["20"] + [str(i) for i in range(1, 501) if i != 20]),
+            ("Minimum descent", ["20"] + [str(i) for i in range(1, 2001) if i != 20]),
             ("Altitude", [str(i) for i in range(0, 5001, 25)]),
             ("Shield critical", ["25"] + [str(i) for i in range(100) if i != 25]),
             ("Flare low", ["5"] + [str(i) for i in range(101) if i != 5]),

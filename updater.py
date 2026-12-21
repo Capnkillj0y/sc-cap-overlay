@@ -207,9 +207,46 @@ def apply_update(manifest_path):
         return 1
 
 
+class ReleaseNotes:
+    """Show the installed build's notes offline once per successful upgrade."""
+
+    def __init__(self, module):
+        self.version = module.__version__
+        self.marker = Path(module.app_dir()) / 'orbit-version.txt'
+        self.automatic = False
+        self.track = False
+        try:
+            path = module.bundled_resource(f'releases/v{self.version}.md')
+            self.text = Path(path).read_text(encoding='utf-8-sig').strip()
+        except (OSError, UnicodeError):
+            self.text = ''
+        if not getattr(sys, 'frozen', False) or not self.text:
+            return
+        try:
+            last = self.marker.read_text(encoding='utf-8').strip()
+            self.automatic = version_tuple(last) < version_tuple(self.version)
+            self.track = self.automatic
+        except (OSError, ValueError):
+            # Earlier updaters already retain this backup after a successful swap.
+            self.automatic = Path(sys.executable + '.previous').is_file()
+            self.track = True
+
+    def displayed(self):
+        if not self.track:
+            return
+        try:
+            temp = self.marker.with_suffix('.tmp')
+            temp.write_text(self.version, encoding='utf-8')
+            os.replace(temp, self.marker)
+            self.track = False
+        except OSError as exc:
+            print('Could not save Orbit version:', type(exc).__name__)
+
+
 class Updater:
     def __init__(self, app, module):
         self.app, self.module, self.root = app, module, app.root
+        self.notes = ReleaseNotes(module)
         self.queue = queue.Queue()
         self.busy, self.closed = False, False
         self.settings_path = Path(module.app_dir())/'update_settings.json'

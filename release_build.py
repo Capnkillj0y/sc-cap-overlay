@@ -52,6 +52,10 @@ def main():
         cmd += ["--collect-all", "pythonnet", "--collect-all", "clr_loader",
                 "--add-binary", str(lib / "Microsoft.Web.WebView2.Core.dll") + ";orbit_runtime",
                 "--add-binary", str(lib / "runtimes/win-x64/native/WebView2Loader.dll") + ";orbit_runtime"]
+        notes = Path('releases') / f'v{version}.md'
+        if not notes.read_text(encoding='utf-8').strip():
+            raise ValueError(f'Empty release notes: {notes}')
+        cmd += ['--add-data', f'{notes.as_posix()};releases']
         for name in ('orbit.html','sc_capacitor.ico','sc_capacitor_icon.png','glass_cockpit_skin.png','update_config.json'):
             cmd+=['--add-data',name+';.']
         cmd += ['--add-data', 'assets/Orbitron.ttf;assets', '--add-data', 'assets/Orbitron-OFL.txt;assets']
