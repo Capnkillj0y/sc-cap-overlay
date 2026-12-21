@@ -34,11 +34,11 @@ class TelemetryOnly(unittest.TestCase):
                 "Flare low",
                 "Noise low",
                 "Shield critical",
-                "Altitude",
+                "Altitude", "Pull Up", "Minimum descent",
             ]
         }
         for control, val in zip(
-            r.values.values(), ["Inbound", "Lock", "5", "1", "25", "0"]
+            r.values.values(), ["Inbound", "Lock", "5", "1", "25", "0", "0", "20"]
         ):
             control.get.return_value = val
         r.vol.get.return_value = 35
@@ -52,12 +52,13 @@ class TelemetryOnly(unittest.TestCase):
         )
         self.ui.update()
 
-    def altitude_frame(self, height, gear=1, landed=False, power=True, ship="AEGS_Gladius", age=0):
+    def altitude_frame(self, height, gear=1, landed=False, power=True, ship="AEGS_Gladius", age=0, vsi=0):
         f = Frame()
         state = f.vehicle.state
         state.class_name = ship
         state.power.powerplants = power
         state.annunciators.misl = 1
+        state.flight.instruments.vertical_speed_indicator = vsi
         state.flight.state.gear = gear
         state.flight.state.is_landed = landed
         if height is not None:
@@ -68,7 +69,88 @@ class TelemetryOnly(unittest.TestCase):
     def test_altitude_sdk_wire(self):
         # Star Citizen SDK 5.0.4 TelemetryStreamResponse, MSL 3655 m, AGL 152.5 m.
         raw = bytes.fromhex("1a261224120c414547535f476c616469757342100a0210011a0a35007064453d008018434a020801")
-        self.assertEqual(decode(raw)[8:], (152.5, True))
+        self.assertEqual(decode(raw)[8:10], (152.5, True))
+
+    def terrain(self):
+        r = self.ui
+        r.values["Altitude"].get.return_value = "500"
+        r.values["Pull Up"].get.return_value = "5"
+        return r
+
+    def test_pull_up_priority_repeat_recovery(self):
+        r = self.terrain()
+        start = time.monotonic()
+        with patch("rwr.time.monotonic", return_value=start) as clock:
+            self.altitude_frame(600, vsi=-200)
+            r.update()
+            r.audio.play_pull_up.assert_not_called()
+            self.altitude_frame(500, vsi=-100)
+            r.update()
+            r.audio.play_altitude.assert_not_called()
+            r.audio.play_pull_up.assert_called_once_with(0.35)
+            for elapsed in (1.95, 2.01):
+                clock.return_value = r.stream.last = start + elapsed
+                r.update()
+                self.assertEqual(r.audio.play_pull_up.call_count, 1 if elapsed < 2 else 2)
+            self.altitude_frame(300, vsi=2)
+            r.update()
+            r.audio.altitude.stop.assert_called_once()
+            self.assertFalse(r.pull_up_next)
+            r.audio.play_altitude.assert_not_called()
+
+    def test_pull_up_escalation(self):
+        r = self.terrain()
+        self.altitude_frame(600, vsi=-50)
+        self.altitude_frame(400, vsi=-50)
+        r.update()
+        r.audio.play_altitude.assert_called_once()
+        r.audio.play_pull_up.assert_not_called()
+        self.altitude_frame(390, vsi=-80)
+        r.update()
+        r.audio.play_pull_up.assert_called_once()
+        self.altitude_frame(250, vsi=-90, gear=2)
+        r.update()
+        r.audio.altitude.stop.assert_called_once()
+
+    def test_pull_up_gates(self):
+        r = self.terrain()
+        for kwargs in (dict(gear=0), dict(gear=3), dict(landed=True), dict(power=False),
+                       dict(age=2)):
+            self.altitude_frame(100, vsi=-100, **kwargs)
+            r.update()
+        for rate in (-19, 0, 50, float("nan"), -float("inf"), -3.4028234663852886e38):
+            self.altitude_frame(25, vsi=rate)
+            r.update()
+        self.altitude_frame(3.4028234663852886e38, vsi=-500)
+        r.update()
+        self.assertIsNone(r.current[8])
+        self.altitude_frame(50, vsi=-25)
+        self.altitude_frame(50, vsi=0)
+        r.update()
+        r.audio.play_altitude.assert_not_called()
+        r.values["Pull Up"].get.return_value = "0"
+        self.altitude_frame(25, vsi=-100)
+        r.update()
+        r.values["Altitude"].get.return_value = "0"
+        r.values["Pull Up"].get.return_value = "5"
+        r.update()
+        r.audio.play_pull_up.assert_not_called()
+
+    def test_pull_up_config_and_stale(self):
+        r = self.terrain()
+        r.values["Pull Up"].get.return_value = "3"
+        r.values["Minimum descent"].get.return_value = "50"
+        for height, vsi in [(200, -55), (100, -49)]:
+            self.altitude_frame(height, vsi=vsi)
+            r.update()
+        r.audio.play_pull_up.assert_not_called()
+        self.altitude_frame(150, vsi=-50)
+        r.update()
+        r.audio.play_pull_up.assert_called_once()
+        r.stream.last = time.monotonic() - 2
+        r.update()
+        r.audio.altitude.stop.assert_called_once()
+        self.assertFalse(r.pull_up_next)
 
     def test_altitude_crossings(self):
         r = self.ui
@@ -113,7 +195,7 @@ class TelemetryOnly(unittest.TestCase):
             self.altitude_frame(80, **kwargs)
             self.altitude_frame(70)
             r.update()
-        for unavailable in (None, 0, -1, float("inf"), float("nan")):
+        for unavailable in (None, 0, -1, 3.4028234663852886e38, float("inf"), float("nan")):
             self.altitude_frame(250)
             self.altitude_frame(unavailable)
             self.altitude_frame(75)

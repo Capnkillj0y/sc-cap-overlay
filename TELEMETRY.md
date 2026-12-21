@@ -1,4 +1,4 @@
-# RWR-X 2.2.0 • RWR setup
+# RWR-X 2.3.0 • RWR setup
 
 Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open **Telemetry** and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Changing pages leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
@@ -11,6 +11,14 @@ In **RWR Setup → Alert thresholds**, select **Altitude** to type a height in m
 The alert uses `vehicle.state.flight.instruments.radar_altitude`, the clearance above terrain directly below the ship. Level flight over rising terrain can trigger it. It cannot see obstacles ahead. With power on, airborne and gear retracted, crossing from above to at or below the limit plays one callout. To rearm, climb above the limit by 10% or 10 m, whichever is greater. For a 500 m alert, climb back to 550 m.
 
 The first reading sets a baseline. Changing ship or threshold, losing telemetry, deploying gear, landing or losing power resets the warning. Missing, nonpositive and invalid readings are ignored. The HUD switch does not affect altitude audio.
+
+## Pull Up
+
+Set **Altitude** first, then use **Pull Up → Time until Impact Warning** to choose 1–10 seconds. Zero turns Pull Up off (default). Set **Minimum descent rate** to a positive speed from 1 to 500 m/s (default 20). The classic dashboard has these controls under **Settings**.
+
+With valid radar altitude at or below the altitude limit, the warning divides height above terrain by downward speed. At 300 m AGL and −75 m/s, the estimate is four seconds. A five-second setting triggers the warning if the descent meets the minimum rate. It assumes constant vertical speed and flat terrain beneath the ship. It cannot see terrain ahead or predict changes in thrust.
+
+“Pull Up, Pull Up” interrupts Altitude and repeats every two seconds while the conditions hold. Recovery, stale data, power loss, landing or lowering the gear stops the warning. The audio preview works offline.
 
 ## Radar Lock
 

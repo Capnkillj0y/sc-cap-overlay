@@ -82,6 +82,11 @@ class Audio:
             self.altitude_clip = mixer.Sound(file=str(Path(__file__).resolve().parent / "assets" / "Altitude.wav"))
         except Exception as exc:
             print("Altitude clip unavailable:", type(exc).__name__)
+        self.pull_up_clip = None
+        try:
+            self.pull_up_clip = mixer.Sound(file=str(Path(__file__).resolve().parent / "assets" / "PullUp.wav"))
+        except Exception as exc:
+            print("Pull Up clip unavailable:", type(exc).__name__)
         self.chirp = None
         try:
             self.chirp = mixer.Sound(file=str(Path(__file__).resolve().parent / "assets" / "Radar-Chirp.wav"))
@@ -102,6 +107,14 @@ class Audio:
         if volume > 0:
             self.altitude.set_volume(volume)
             self.altitude.play(self.altitude_clip, loops=0)
+
+    def play_pull_up(self, volume):
+        if self.pull_up_clip is None:
+            raise RuntimeError("Pull Up clip unavailable")
+        if volume > 0:
+            # Same channel as Altitude so the more urgent warning replaces it.
+            self.altitude.set_volume(volume)
+            self.altitude.play(self.pull_up_clip, loops=0)
 
     def play_radar(self, volume):
         if self.chirp is not None and volume > 0:

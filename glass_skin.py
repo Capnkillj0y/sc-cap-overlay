@@ -502,8 +502,8 @@ class Dashboard:
         self.preview_index = (self.preview_index + 1) % 5
         self.paint_preview()
 
-    def step(self, var, amount, maximum=100):
-        var.set(str(max(0, min(maximum, int(var.get()) + amount))))
+    def step(self, var, amount, maximum=100, minimum=0):
+        var.set(str(max(minimum, min(maximum, int(var.get()) + amount))))
         self.r.save()
 
     def save_volume(self, event=None):
@@ -596,7 +596,7 @@ class Dashboard:
         a.hotkey_edit_btn = button(
             box, "Edit hotkeys", a.open_hotkey_settings, color=CYAN
         )
-        radar = card(self.pages["Settings"], "Radar Lock")
+        radar = card(self.pages["Settings"], "Radar Lock and Pull Up")
         radar_line = panel(radar)
         enabled = tk.BooleanVar(self.root, value=self.r.radar_enabled)
         switch = ctk.CTkSwitch(
@@ -605,6 +605,21 @@ class Dashboard:
         )
         switch.pack(side="left")
         button(radar_line, "Preview", self.r.chirp, "right")
+        line = panel(radar)
+        label(line, "Pull Up  ", 14, INK, "left", True)
+        button(line, "▶", lambda: self.r.play_altitude(preview=True, pull_up=True), "left")
+        label(line, "Time until Impact Warning (s)", 13, DIM, "left")
+        seconds = self.r.values["Pull Up"]
+        button(line, "−", lambda: self.step(seconds, -1, 10), "left", CYAN)
+        label(line, "", 14, INK, "left", textvariable=seconds, width=2)
+        button(line, "+", lambda: self.step(seconds, 1, 10), "left", CYAN)
+        label(line, " 0 = Off  ·  Requires Altitude", 13, DIM, "left")
+        line = panel(radar)
+        label(line, "Minimum descent (m/s)  ", 14, INK, "left", True)
+        rate = self.r.values["Minimum descent"]
+        button(line, "−", lambda: self.step(rate, -1, 500, 1), "left", CYAN)
+        label(line, "", 14, INK, "left", textvariable=rate, width=4)
+        button(line, "+", lambda: self.step(rate, 1, 500, 1), "left", CYAN)
         box = card(self.pages["Settings"], "Application")
         button(box, "Updates", lambda: a.updater.open_settings())
         button(box, "Open data folder", self.r.folder_open)

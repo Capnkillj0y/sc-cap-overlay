@@ -56,7 +56,7 @@ def main():
             cmd+=['--add-data',name+';.']
         cmd += ['--add-data', 'assets/Orbitron.ttf;assets', '--add-data', 'assets/Orbitron-OFL.txt;assets']
         cmd += ['--add-data', 'assets/Radar-Chirp.wav;assets',
-                '--add-data', 'assets/Altitude.wav;assets']
+                '--add-data', 'assets/Altitude.wav;assets', '--add-data', 'assets/PullUp.wav;assets']
         from voice_alerts import voice_assets
         for _, asset in voice_assets():
             cmd += ['--add-data', f'{asset.as_posix()};{asset.parent.as_posix()}']

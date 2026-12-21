@@ -59,6 +59,7 @@ class RWR:
         self.voice = VoiceAlerts()
         self.altitude = AltitudeWarning()
         self.altitude_playing = None
+        self.pull_up_next = 0
         self.radar_enabled = True
         self.radar_ship = None
         self.radar_locked = False
@@ -153,6 +154,8 @@ class RWR:
         for label, choices in [
             ("Major flashing", ["Inbound", "Lock", "Advisory", "Silent"]),
             ("Major steady", ["Lock", "Inbound", "Advisory", "Silent"]),
+            ("Pull Up", [str(i) for i in range(11)]),
+            ("Minimum descent", ["20"] + [str(i) for i in range(1, 501) if i != 20]),
             ("Altitude", [str(i) for i in range(0, 5001, 25)]),
             ("Shield critical", ["25"] + [str(i) for i in range(100) if i != 25]),
             ("Flare low", ["5"] + [str(i) for i in range(101) if i != 5]),
@@ -324,17 +327,51 @@ class RWR:
         except Exception:
             self.note.set("Radar audio unavailable.")
 
-    def play_altitude(self, preview=False):
+    def play_altitude(self, preview=False, pull_up=False):
+        if preview and self.pull_up_next:
+            return
         volume = self.vol.get() / 100
         if not volume:
             return
         try:
             if not self.audio:
                 self.audio = Audio(self.folder)
-            self.audio.play_altitude(volume)
+            if pull_up:
+                self.audio.play_pull_up(volume)
+            else:
+                self.audio.play_altitude(volume)
             self.altitude_playing = None if preview else self.altitude.context
         except Exception:
             self.note.set("Altitude audio unavailable.")
+
+    def check_terrain(self, limit, now):
+        # Use the most recent sample only. A whole burst can arrive in a UI tick.
+        frame = self.current
+        self.altitude.update(frame, limit)
+        context = self.altitude.context
+        seconds = int(self.values["Pull Up"].get())
+        minimum = int(self.values["Minimum descent"].get())
+        vsi = frame[10] if len(frame) > 10 else None
+        urgent = (context is not None and seconds > 0 and frame[8] <= limit
+                  and vsi is not None and vsi <= -minimum and frame[8] / -vsi <= seconds)
+
+        if self.altitude_playing and (self.altitude_playing != context
+                                     or (self.pull_up_next and not urgent)):
+            if self.audio:
+                self.audio.altitude.stop()
+            self.altitude_playing = None
+            self.pull_up_next = 0
+
+        if urgent:
+            self.altitude.pending = False
+            if now >= self.pull_up_next:
+                self.play_altitude(pull_up=True)
+                self.pull_up_next = now + 2
+        else:
+            self.pull_up_next = 0
+            if self.altitude.pending:
+                self.altitude.pending = False
+                self.play_altitude()
 
     def test(self, state):
         if state == "Silent":
@@ -373,6 +410,8 @@ class RWR:
                         pending_radar_ship = None
                     self.voice.update(frame, limits, received, critical)
                 else:
+                    # Keep stale flight instruments out of the per-tick impact check.
+                    self.current = frame[:8]
                     self.altitude.reset()
                     self.voice.reset()
                     pending_radar_ship = None
@@ -471,14 +510,7 @@ class RWR:
                         else "Enter passphrase to connect, or test audio offline."
                     )
                 )
-        self.altitude.update(self.current, altitude_limit)
-        if self.altitude_playing and self.altitude_playing != self.altitude.context:
-            if self.audio:
-                self.audio.altitude.stop()
-            self.altitude_playing = None
-        if self.altitude.pending:
-            self.altitude.pending = False
-            self.play_altitude()
+        self.check_terrain(altitude_limit, now)
         edge = self.radar_edge(self.current)
         if alert != "Silent" or state in ("major_on", "major_flashing"):
             if self.audio and self.audio.radar.get_busy():
@@ -505,6 +537,7 @@ class RWR:
         self.voice.reset()
         self.altitude.reset()
         self.altitude_playing = None
+        self.pull_up_next = 0
         self.radar_ship = None
         self.radar_locked = False
         self.clear_calls()

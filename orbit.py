@@ -15,7 +15,7 @@ PAGE = f"https://{HOST}/orbit.html"
 
 MAPPINGS = ("Major steady", "Major flashing")
 SOUNDS = ("Lock", "Inbound", "Advisory", "Silent")
-LIMITS = ("Flare low", "Noise low", "Shield critical", "Altitude")
+LIMITS = ("Flare low", "Noise low", "Shield critical", "Altitude", "Pull Up", "Minimum descent")
 POSITIONS = ("center-high", "center-left", "center", "center-right", "center-low")
 PREVIEWS = ("FLARE", "FLARE LOW", "FLARE OUT", "NOISE LOW", "NOISE OUT")
 
@@ -36,14 +36,16 @@ def dispatch(app, message):
         i, n = value
         if key == "tone" and valid(i, len(MAPPINGS) - 1) and valid(n, 3):
             r.values[MAPPINGS[i]].set(SOUNDS[n])
-        elif (key == "limit" and valid(i, 3) and valid(n, (100, 100, 99, 5000)[i])
-              and (i != 3 or n % 25 == 0)):
+        elif (key == "limit" and valid(i, 5) and valid(n, (100, 100, 99, 5000, 10, 500)[i])
+              and (i != 3 or n % 25 == 0) and (i != 5 or n >= 1)):
             r.values[LIMITS[i]].set(str(n))
         else:
             return
         r.save()
     elif key == "radar" and type(value) is bool:
         r.set_radar(value)
+    elif key == "pullUpPreview":
+        r.play_altitude(preview=True, pull_up=True)
     elif key == "altitudePreview":
         r.play_altitude(preview=True)
     elif key == "chirp":
@@ -114,7 +116,6 @@ def snapshot(app, version):
         maker=f"{maker or 'Vehicle'}   /   {power}",
         radar=r.current[7].replace("_", " ").upper() if len(r.current) >= 8 else "—",
         radarEnabled=r.radar_enabled,
-        agl=round(r.current[8]) if len(r.current) >= 10 and r.current[8] is not None and ship else None,
         misl=misl.replace("_", " ").upper(),
         connected=bool(r.stream and misl in STATES),
         running=bool(r.stream),
