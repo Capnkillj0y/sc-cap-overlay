@@ -427,7 +427,35 @@ class Dashboard:
             line, "", 15, INK, "left", mono=True, textvariable=shield, width=3
         )
         button(line, "+", lambda: self.step(shield, 1, 99), "left", CYAN)
-        label(line, "Audio only  •  0 disables critical", 13, DIM, "left")
+        altitude = r.values["Altitude"]
+        label(line, "  AGL (m) ", 14, INK, "left", True)
+        entry = tk.Entry(line, width=5, justify="center", bg=SURFACE, fg=INK,
+                         insertbackground=INK, relief="flat", font=("Consolas", -15))
+
+        def display_altitude(*_):
+            entry.delete(0, "end")
+            entry.insert(0, altitude.get())
+
+        def commit_altitude(event):
+            value = entry.get().strip()
+            if value.isdecimal() and len(value) <= 5:
+                altitude.set(str(min(5000, (int(value) + 12) // 25 * 25)))
+                r.save()
+            display_altitude()
+
+        def adjust_altitude(delta):
+            self.step(altitude, delta, 5000)
+            display_altitude()
+
+        button(line, "−", lambda: adjust_altitude(-25), "left", CYAN)
+        entry.pack(side="left")
+        display_altitude()
+        entry.bind("<Return>", commit_altitude)
+        entry.bind("<FocusOut>", commit_altitude)
+        entry.bind("<Escape>", display_altitude)
+        button(line, "+", lambda: adjust_altitude(25), "left", CYAN)
+        button(line, "▶", lambda: r.play_altitude(preview=True), "left")
+        label(line, " 0 = Off", 13, DIM, "left")
         r.counts = {}
         columns = panel(cm)
         for key in ("FLARE", "NOISE"):

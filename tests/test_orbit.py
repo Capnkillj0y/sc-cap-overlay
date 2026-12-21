@@ -11,7 +11,7 @@ class TestOrbit(unittest.TestCase):
         self.r = self.app.rwr
         self.r.values = {n: Mock() for n in MAPPINGS + LIMITS}
         for control, value in zip(
-            self.r.values.values(), ["Lock", "Inbound", "5", "1", "25"]
+            self.r.values.values(), ["Lock", "Inbound", "5", "1", "25", "0"]
         ):
             control.get.return_value = value
         self.r.log.get.return_value = ()
@@ -24,6 +24,16 @@ class TestOrbit(unittest.TestCase):
         self.send("limit", [2, 40])
         self.r.values["Shield critical"].set.assert_called_once_with("40")
         self.r.save.assert_called_once()
+
+    def test_altitude(self):
+        for invalid in (True, -25, 17, 5025):
+            self.send("limit", [3, invalid])
+        self.r.save.assert_not_called()
+        self.send("limit", [3, 5000])
+        self.r.values["Altitude"].set.assert_called_once_with("5000")
+        self.r.save.assert_called_once()
+        self.send("altitudePreview")
+        self.r.play_altitude.assert_called_once_with(preview=True)
 
     def test_mapping(self):
         self.send("tone", [1, 1])
@@ -60,7 +70,7 @@ class TestOrbit(unittest.TestCase):
             True,
         )
         state = snapshot(self.app, "test")
-        self.assertEqual(state["low"], [5, 1, 25])
+        self.assertEqual(state["low"], [5, 1, 25, 0])
         self.assertEqual(state["ship"], "Gladius")
         self.assertEqual(state["counts"], [0, 3])
         self.assertEqual(state["tones"], [0, 1])

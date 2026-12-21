@@ -1,5 +1,6 @@
 """Read-only SC 5.0.4 telemetry. Only decode the fields used by this overlay."""
 
+import math
 import threading
 import time
 from queue import SimpleQueue
@@ -22,6 +23,9 @@ def frame_type():
     # Local projection of api.proto and types.proto. Unknown fields are skipped.
     file = descriptor_pb2.FileDescriptorProto(name="rwr.proto", syntax="proto3")
     for name, fields in (
+        ("FlightState", [("is_landed", 1, "bool"), ("gear", 2, "int")]),
+        ("Instruments", [("radar_altitude", 7, "float")]),
+        ("Flight", [("state", 1, "FlightState"), ("instruments", 3, "Instruments")]),
         ("Power", [("powerplants", 1, "bool")]),
         ("Shields", [("level", 1, "float")]),
         ("Mode", [("mode", 1, "int")]),
@@ -32,6 +36,7 @@ def frame_type():
                 ("class_name", 2, "str"),
                 ("manufacturer", 3, "str"),
                 ("annunciators", 7, "Panel"),
+                ("flight", 8, "Flight"),
                 ("power", 9, "Power"),
                 ("shields", 10, "Shields"),
                 ("master_mode", 12, "Mode"),
@@ -68,6 +73,12 @@ def decode(raw):
     if state.HasField("shields") and state.master_mode.mode != 1:  # NAV
         if 0 <= state.shields.level <= 1:
             shield = state.shields.level
+    flight = state.flight
+    agl = flight.instruments.radar_altitude
+    # Proto3 also returns zero when no terrain reading is available.
+    if not math.isfinite(agl) or agl <= 0:
+        agl = None
+    airborne = not flight.state.is_landed and flight.state.gear == 1  # retracted
     radar = state.annunciators.radr
     code = state.annunciators.misl
     return (
@@ -80,6 +91,7 @@ def decode(raw):
          else state.annunciators.pwr in (1, 3, 4, 5, 6)),
         shield,
         STATES[radar] if 0 <= radar < len(STATES) else "unknown",
+        agl, airborne,
     )
 
 

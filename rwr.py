@@ -10,6 +10,40 @@ from rwr_audio import Audio, install_pack
 from countermeasures import Inventory, level
 
 
+class AltitudeWarning:
+    """Announce one descending AGL crossing, including rising terrain in level flight."""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.context = None
+        self.armed = False
+        self.pending = False
+
+    def update(self, frame, limit):
+        if not limit or len(frame) < 10 or not frame[0] or not frame[5]:
+            self.reset()
+            return
+        height, gear_up_airborne = frame[8:10]
+        if height is None or not gear_up_airborne:
+            self.reset()
+            return
+
+        context = (frame[0], limit)
+        if context != self.context:
+            self.context = context
+            self.armed = height > limit
+            self.pending = False
+        elif height > limit:
+            self.pending = False
+            if height >= limit + max(10, limit * 0.1):
+                self.armed = True
+        elif self.armed:
+            self.armed = False
+            self.pending = True
+
+
 class RWR:
     def __init__(self, app, overlay, folder):
         self.app = app
@@ -23,6 +57,8 @@ class RWR:
         self.inventory = Inventory()
         self.alerts = {}
         self.voice = VoiceAlerts()
+        self.altitude = AltitudeWarning()
+        self.altitude_playing = None
         self.radar_enabled = True
         self.radar_ship = None
         self.radar_locked = False
@@ -117,6 +153,7 @@ class RWR:
         for label, choices in [
             ("Major flashing", ["Inbound", "Lock", "Advisory", "Silent"]),
             ("Major steady", ["Lock", "Inbound", "Advisory", "Silent"]),
+            ("Altitude", [str(i) for i in range(0, 5001, 25)]),
             ("Shield critical", ["25"] + [str(i) for i in range(100) if i != 25]),
             ("Flare low", ["5"] + [str(i) for i in range(101) if i != 5]),
             ("Noise low", ["1", "0"] + [str(i) for i in range(2, 101)]),
@@ -164,6 +201,7 @@ class RWR:
     def reload(self):
         if self.audio:
             self.audio.stop()
+            self.audio.altitude.stop()
             self.audio.voice.stop()
             self.audio.radar.stop()
         self.playing = None
@@ -286,10 +324,23 @@ class RWR:
         except Exception:
             self.note.set("Radar audio unavailable.")
 
+    def play_altitude(self, preview=False):
+        volume = self.vol.get() / 100
+        if not volume:
+            return
+        try:
+            if not self.audio:
+                self.audio = Audio(self.folder)
+            self.audio.play_altitude(volume)
+            self.altitude_playing = None if preview else self.altitude.context
+        except Exception:
+            self.note.set("Altitude audio unavailable.")
+
     def test(self, state):
         if state == "Silent":
             if self.audio:
                 self.audio.radar.stop()
+                self.audio.altitude.stop()
             self.clear_calls()
 
         self.preview = state
@@ -304,22 +355,25 @@ class RWR:
     def update(self):
         now = time.monotonic()
         pending_radar_ship = None
+        altitude_limit = int(self.values["Altitude"].get())
         critical = int(self.values["Shield critical"].get()) / 100
         limits = [int(self.values[k].get()) for k in ("Flare low", "Noise low")]
         if self.stream:
             while not self.stream.events.empty():
                 received, stamp, frame = self.stream.events.get()
-                # Shield recharge changes continuously. Keep disk logs to status changes.
-                if frame[:6] != self.current[:6] or frame[7:] != self.current[7:]:
+                # Shield recharge and altitude change continuously. Keep disk logs to status changes.
+                if frame[:6] != self.current[:6] or frame[7:8] != self.current[7:8]:
                     self.record(stamp, frame[:6] + (("RADR=" + frame[7],) if len(frame) >= 8 else ()))
                 self.current = frame
                 if now - received <= 1:
+                    self.altitude.update(frame, altitude_limit)
                     if self.radar_edge(frame):
                         pending_radar_ship = self.radar_ship
                     if not self.radar_locked or frame[2] in ("major_on", "major_flashing"):
                         pending_radar_ship = None
                     self.voice.update(frame, limits, received, critical)
                 else:
+                    self.altitude.reset()
                     self.voice.reset()
                     pending_radar_ship = None
                     self.radar_edge(("", "", "Offline"))
@@ -417,6 +471,14 @@ class RWR:
                         else "Enter passphrase to connect, or test audio offline."
                     )
                 )
+        self.altitude.update(self.current, altitude_limit)
+        if self.altitude_playing and self.altitude_playing != self.altitude.context:
+            if self.audio:
+                self.audio.altitude.stop()
+            self.altitude_playing = None
+        if self.altitude.pending:
+            self.altitude.pending = False
+            self.play_altitude()
         edge = self.radar_edge(self.current)
         if alert != "Silent" or state in ("major_on", "major_flashing"):
             if self.audio and self.audio.radar.get_busy():
@@ -425,6 +487,7 @@ class RWR:
             self.chirp()
         volume = self.vol.get() / 100
         if self.audio:
+            self.audio.altitude.set_volume(volume)
             self.audio.beep.set_volume(volume)
             self.audio.radar.set_volume(volume)
         self.voice.update(self.current, limits, now, critical)
@@ -440,6 +503,8 @@ class RWR:
     def close(self):
         self.pending = None
         self.voice.reset()
+        self.altitude.reset()
+        self.altitude_playing = None
         self.radar_ship = None
         self.radar_locked = False
         self.clear_calls()
@@ -449,6 +514,7 @@ class RWR:
         if self.audio:
             self.audio.stop()
             self.audio.voice.stop()
+            self.audio.altitude.stop()
             self.audio.radar.stop()
         if self.overlay:
             self.overlay.destroy()

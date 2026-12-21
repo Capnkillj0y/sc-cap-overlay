@@ -34,10 +34,11 @@ class TelemetryOnly(unittest.TestCase):
                 "Flare low",
                 "Noise low",
                 "Shield critical",
+                "Altitude",
             ]
         }
         for control, val in zip(
-            r.values.values(), ["Inbound", "Lock", "5", "1", "25"]
+            r.values.values(), ["Inbound", "Lock", "5", "1", "25", "0"]
         ):
             control.get.return_value = val
         r.vol.get.return_value = 35
@@ -50,6 +51,94 @@ class TelemetryOnly(unittest.TestCase):
             (time.monotonic(), time.time(), ("AEGS_Gladius", "Aegis", state, 22, 3))
         )
         self.ui.update()
+
+    def altitude_frame(self, height, gear=1, landed=False, power=True, ship="AEGS_Gladius", age=0):
+        f = Frame()
+        state = f.vehicle.state
+        state.class_name = ship
+        state.power.powerplants = power
+        state.annunciators.misl = 1
+        state.flight.state.gear = gear
+        state.flight.state.is_landed = landed
+        if height is not None:
+            state.flight.instruments.radar_altitude = height
+        frame = decode(f.SerializeToString())
+        self.ui.stream.events.put((time.monotonic() - age, time.time(), frame))
+
+    def test_altitude_sdk_wire(self):
+        # Star Citizen SDK 5.0.4 TelemetryStreamResponse, MSL 3655 m, AGL 152.5 m.
+        raw = bytes.fromhex("1a261224120c414547535f476c616469757342100a0210011a0a35007064453d008018434a020801")
+        self.assertEqual(decode(raw)[8:], (152.5, True))
+
+    def test_altitude_crossings(self):
+        r = self.ui
+        r.hud_enabled = False
+        r.record = Mock()
+        r.values["Altitude"].get.return_value = "100"
+        for h in (55, 200, 101, 100, 95, 104, 99):
+            self.altitude_frame(h)
+            r.update()
+        r.audio.play_altitude.assert_called_once_with(0.35)
+        r.record.assert_called_once()
+        self.altitude_frame(115)
+        self.altitude_frame(80)
+        r.update()
+        self.assertEqual(r.audio.play_altitude.call_count, 2)
+        self.altitude_frame(75, gear=2)
+        r.update()
+        r.audio.altitude.stop.assert_called_once()
+
+    def test_altitude_maximum_and_rearm(self):
+        r = self.ui
+        r.values["Altitude"].get.return_value = "5000"
+        for height in (5200, 5000, 4800, 5499, 4999, 4900):
+            self.altitude_frame(height)
+            r.update()
+        r.audio.play_altitude.assert_called_once_with(0.35)
+        self.altitude_frame(5500)
+        self.altitude_frame(4999)
+        r.update()
+        self.assertEqual(r.audio.play_altitude.call_count, 2)
+
+    def test_altitude_invalid_and_suppressed(self):
+        r = self.ui
+        self.altitude_frame(500)
+        self.altitude_frame(10)
+        r.update()
+        r.values["Altitude"].get.return_value = "100"
+        for kwargs in (dict(gear=0), dict(gear=2), dict(gear=3), dict(gear=4),
+                       dict(landed=True), dict(power=False), dict(ship="ANVL_Arrow"),
+                       dict(age=2)):
+            self.altitude_frame(200)
+            self.altitude_frame(80, **kwargs)
+            self.altitude_frame(70)
+            r.update()
+        for unavailable in (None, 0, -1, float("inf"), float("nan")):
+            self.altitude_frame(250)
+            self.altitude_frame(unavailable)
+            self.altitude_frame(75)
+            r.update()
+        r.audio.play_altitude.assert_not_called()
+
+    def test_altitude_settings_and_stale_feed(self):
+        r = self.ui
+        r.values["Altitude"].get.return_value = "100"
+        self.altitude_frame(150)
+        r.update()
+        r.values["Altitude"].get.return_value = "200"
+        r.update()
+        self.altitude_frame(300)
+        self.altitude_frame(150)
+        r.stream.last = time.monotonic() - 2
+        r.update()
+        r.audio.play_altitude.assert_not_called()
+        self.assertIsNone(r.altitude.context)
+        r.play_altitude(preview=True)
+        r.update()
+        r.audio.play_altitude.assert_called_once_with(0.35)
+        r.audio.altitude.stop.assert_not_called()
+        r.test("Silent")
+        r.audio.altitude.stop.assert_called_once()
 
     def test_minor_is_silent(self):
         for state in ("minor_on", "minor_flashing"):

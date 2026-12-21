@@ -1,8 +1,16 @@
-# RWR-X 2.1.1 • RWR setup
+# RWR-X 2.2.0 • RWR setup
 
 Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open **Telemetry** and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Changing pages leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
 After the first successful stream, the key is saved in Windows Credential Manager for this Windows user. If that fails, the app saves a user-scoped Windows DPAPI encrypted file in the local data folder. Both methods verify the saved key before reporting success. Disconnect and connect with a new passphrase to replace it. Forget key disconnects and removes the stored credential. Forget it before uninstalling if you want it removed. The overlay checks for StarCitizen.exe every three seconds. A rejected key opens setup for correction. Transport failures retry with a warning after 30 seconds. If the feed stalls, live alerts stop after one second.
+
+## Altitude
+
+In **RWR Setup → Alert thresholds**, select **Altitude** to type a height in meters or use the 25 m steps. The saved range is 25–5,000 m, rounded to the nearest 25 m. Zero turns the warning off (the default). Use the play button to preview “Altitude, altitude” at RWR volume.
+
+The alert uses `vehicle.state.flight.instruments.radar_altitude`, the clearance above terrain directly below the ship. Level flight over rising terrain can trigger it. It cannot see obstacles ahead. With power on, airborne and gear retracted, crossing from above to at or below the limit plays one callout. To rearm, climb above the limit by 10% or 10 m, whichever is greater. For a 500 m alert, climb back to 550 m.
+
+The first reading sets a baseline. Changing ship or threshold, losing telemetry, deploying gear, landing or losing power resets the warning. Missing, nonpositive and invalid readings are ignored. The HUD switch does not affect altitude audio.
 
 ## Radar Lock
 

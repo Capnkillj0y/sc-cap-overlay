@@ -76,6 +76,12 @@ class Audio:
         self.beep = mixer.Channel(0)
         self.voice = mixer.Channel(1)
         self.radar = mixer.Channel(2)
+        self.altitude = mixer.Channel(3)
+        self.altitude_clip = None
+        try:
+            self.altitude_clip = mixer.Sound(file=str(Path(__file__).resolve().parent / "assets" / "Altitude.wav"))
+        except Exception as exc:
+            print("Altitude clip unavailable:", type(exc).__name__)
         self.chirp = None
         try:
             self.chirp = mixer.Sound(file=str(Path(__file__).resolve().parent / "assets" / "Radar-Chirp.wav"))
@@ -89,6 +95,13 @@ class Audio:
             clips = {k: tone(k == "Inbound") for k in ("Lock", "Inbound")}
             self.source = "Built-in RWR"
         self.tones = {key: mixer.Sound(buffer=pcm) for key, pcm in clips.items()}
+
+    def play_altitude(self, volume):
+        if self.altitude_clip is None:
+            raise RuntimeError("Altitude clip unavailable")
+        if volume > 0:
+            self.altitude.set_volume(volume)
+            self.altitude.play(self.altitude_clip, loops=0)
 
     def play_radar(self, volume):
         if self.chirp is not None and volume > 0:

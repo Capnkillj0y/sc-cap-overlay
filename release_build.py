@@ -55,7 +55,8 @@ def main():
         for name in ('orbit.html','sc_capacitor.ico','sc_capacitor_icon.png','glass_cockpit_skin.png','update_config.json'):
             cmd+=['--add-data',name+';.']
         cmd += ['--add-data', 'assets/Orbitron.ttf;assets', '--add-data', 'assets/Orbitron-OFL.txt;assets']
-        cmd += ['--add-data', 'assets/Radar-Chirp.wav;assets']
+        cmd += ['--add-data', 'assets/Radar-Chirp.wav;assets',
+                '--add-data', 'assets/Altitude.wav;assets']
         from voice_alerts import voice_assets
         for _, asset in voice_assets():
             cmd += ['--add-data', f'{asset.as_posix()};{asset.parent.as_posix()}']
