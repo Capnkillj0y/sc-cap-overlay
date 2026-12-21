@@ -10,6 +10,15 @@ from rwr_audio import Audio, install_pack
 from countermeasures import Inventory, level
 
 
+MIN_DESCENT_MPS = 20
+
+
+def terrain_available(frame):
+    # The decoder sets frame[9] only when airborne with gear fully retracted.
+    return (len(frame) >= 10 and bool(frame[0]) and frame[5]
+            and frame[8] is not None and frame[9])
+
+
 class AltitudeWarning:
     """Announce one descending AGL crossing, including rising terrain in level flight."""
 
@@ -22,14 +31,10 @@ class AltitudeWarning:
         self.pending = False
 
     def update(self, frame, limit):
-        if not limit or len(frame) < 10 or not frame[0] or not frame[5]:
+        if not limit or not terrain_available(frame):
             self.reset()
             return
-        height, gear_up_airborne = frame[8:10]
-        if height is None or not gear_up_airborne:
-            self.reset()
-            return
-
+        height = frame[8]
         context = (frame[0], limit)
         if context != self.context:
             self.context = context
@@ -155,7 +160,6 @@ class RWR:
             ("Major flashing", ["Inbound", "Lock", "Advisory", "Silent"]),
             ("Major steady", ["Lock", "Inbound", "Advisory", "Silent"]),
             ("Pull Up", [str(i) for i in range(11)]),
-            ("Minimum descent", ["20"] + [str(i) for i in range(1, 2001) if i != 20]),
             ("Altitude", [str(i) for i in range(0, 5001, 25)]),
             ("Shield critical", ["25"] + [str(i) for i in range(100) if i != 25]),
             ("Flare low", ["5"] + [str(i) for i in range(101) if i != 5]),
@@ -340,7 +344,8 @@ class RWR:
                 self.audio.play_pull_up(volume)
             else:
                 self.audio.play_altitude(volume)
-            self.altitude_playing = None if preview else self.altitude.context
+            context = (self.current[0], None) if pull_up else self.altitude.context
+            self.altitude_playing = None if preview else context
         except Exception:
             self.note.set("Altitude audio unavailable.")
 
@@ -348,15 +353,15 @@ class RWR:
         # Use the most recent sample only. A whole burst can arrive in a UI tick.
         frame = self.current
         self.altitude.update(frame, limit)
-        context = self.altitude.context
         seconds = int(self.values["Pull Up"].get())
-        minimum = int(self.values["Minimum descent"].get())
         vsi = frame[10] if len(frame) > 10 else None
-        urgent = (context is not None and seconds > 0 and frame[8] <= limit
-                  and vsi is not None and vsi <= -minimum and frame[8] / -vsi <= seconds)
+        urgent = (seconds > 0 and terrain_available(frame)
+                  and vsi is not None and vsi <= -MIN_DESCENT_MPS
+                  and frame[8] / -vsi <= seconds)
 
-        if self.altitude_playing and (self.altitude_playing != context
-                                     or (self.pull_up_next and not urgent)):
+        # Changing the ALT setting must not interrupt an active Pull Up.
+        context = (frame[0], None) if urgent else self.altitude.context
+        if self.altitude_playing and self.altitude_playing != context:
             if self.audio:
                 self.audio.altitude.stop()
             self.altitude_playing = None

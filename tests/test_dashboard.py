@@ -19,7 +19,7 @@ class DashboardTests(unittest.TestCase):
 
     def test_saved_preferences_and_limits(self):
         r = self.r
-        r.settings.write_text('{"Major":"Silent","Volume":20,"Spoken":true}')
+        r.settings.write_text('{"Major":"Silent","Volume":20,"Spoken":true,"Minimum descent":"500"}')
         r.load_controls()
         self.assertEqual(r.values["Major steady"].get(), "Silent")
         self.assertEqual(r.values["Major flashing"].get(), "Silent")
@@ -27,9 +27,8 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(r.values["Shield critical"].get(), "25")
         self.assertEqual(r.values["Altitude"].get(), "0")
         self.assertEqual(r.values["Pull Up"].get(), "0")
-        self.assertEqual(r.values["Minimum descent"].get(), "20")
+        self.assertNotIn("Minimum descent", r.values)
         self.view.step(r.values["Pull Up"], 5, 10)
-        self.view.step(r.values["Minimum descent"], 2000, 2000, 1)
         self.view.step(r.values["Altitude"], 5025, 5000)
         self.view.step(r.values["Shield critical"], 15, 99)
         self.view.step(r.values["Flare low"], -6)
@@ -39,7 +38,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(r.values["Shield critical"].get(), "40")
         self.assertEqual(r.values["Altitude"].get(), "5000")
         self.assertEqual(r.values["Pull Up"].get(), "5")
-        self.assertEqual(r.values["Minimum descent"].get(), "2000")
+        self.assertNotIn("Minimum descent", r.settings.read_text())
         self.assertFalse(r.hud_enabled)
         self.assertEqual(r.values["Flare low"].get(), "0")
         self.assertEqual(r.values["Noise low"].get(), "100")

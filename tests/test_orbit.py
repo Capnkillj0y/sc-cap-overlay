@@ -11,7 +11,7 @@ class TestOrbit(unittest.TestCase):
         self.r = self.app.rwr
         self.r.values = {n: Mock() for n in MAPPINGS + LIMITS}
         for control, value in zip(
-            self.r.values.values(), ["Lock", "Inbound", "5", "1", "25", "0", "0", "20"]
+            self.r.values.values(), ["Lock", "Inbound", "5", "1", "25", "0", "0"]
         ):
             control.get.return_value = value
         self.r.log.get.return_value = ()
@@ -36,13 +36,12 @@ class TestOrbit(unittest.TestCase):
         self.r.play_altitude.assert_called_once_with(preview=True)
 
     def test_pull_up(self):
-        for pair in ([4, 11], [4, -1], [4, 1.2], [5, 0], [5, 2001], [5, True]):
+        for pair in ([4, 11], [4, -1], [4, 1.2], [5, 0], [5, 500], [5, True]):
             self.send("limit", pair)
         self.r.save.assert_not_called()
         self.send("limit", [4, 5])
-        self.send("limit", [5, 2000])
         self.r.values["Pull Up"].set.assert_called_once_with("5")
-        self.r.values["Minimum descent"].set.assert_called_once_with("2000")
+        self.r.save.assert_called_once()
         self.send("pullUpPreview")
         self.r.play_altitude.assert_called_once_with(preview=True, pull_up=True)
 
@@ -81,7 +80,7 @@ class TestOrbit(unittest.TestCase):
             True,
         )
         state = snapshot(self.app, "test")
-        self.assertEqual(state["low"], [5, 1, 25, 0, 0, 20])
+        self.assertEqual(state["low"], [5, 1, 25, 0, 0])
         self.assertEqual(state["ship"], "Gladius")
         self.assertEqual(state["counts"], [0, 3])
         self.assertEqual(state["tones"], [0, 1])

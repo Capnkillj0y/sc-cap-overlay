@@ -374,14 +374,6 @@
   .five .terrain {height: 55px}
   .five .terrain small {display:block; text-transform:none; letter-spacing:.2px; margin-top:2px;}
   .five .terrain h3 {margin:0}
-  .pullGroup {
-    margin: 2px -9px 0; padding: 0 8px 4px; border-radius: 15px;
-    background: #80c6ff0a; border: 1px solid #b1dcff1c;
-  }
-  .five .pullGroup .terrain:last-child {height:44px; padding-left:50px;}
-  .five .pullGroup .terrain:last-child h3 {font-size:14px;color:#b6cfe4;font-weight:500}
-  #sinkLimit {font-size:14px; font-variant-numeric:tabular-nums}
-  .terrain small:empty {display:none}
   .terrain input {
     background: transparent; color: #c8e6fb; border: 0; border-radius: 6px;
     width: 72px; height: 32px; padding: 0; text-align: center; cursor: text;
@@ -788,12 +780,11 @@
     '<button class="toggle ' +
     (enabled ? "" : "off") +
     '" onclick="enabled=!enabled;post(&quot;hud&quot;,enabled);render()">HUD warnings <i></i></button>';
-  const terrainText = i => low[i] ? low[i] + (i === 3 ? " m" : " m/s") : "Off";
+  const terrainText = i => low[i] ? low[i] + " m" : "Off";
   function setTerrain(field, i) {
     const raw = field.value.trim();
     if (/^\d+$/.test(raw)) {
-      low[i] = i === 3 ? Math.min(5000, Math.round(Number(raw) / 25) * 25)
-                       : Math.max(1, Math.min(2000, Number(raw)));
+      low[i] = Math.min(5000, Math.round(Number(raw) / 25) * 25);
       post("limit", [i, low[i]]);
     }
     field.value = terrainText(i);
@@ -802,18 +793,16 @@
     const [name, description, preview] = [
       ["Altitude", "Above Ground Level", "altitudePreview"],
       ["Pull Up", "Time until Impact Warning", "pullUpPreview"],
-      ["Minimum descent rate", "", null],
     ][i - 3];
-    const title = i === 3 ? "0 = Off · 25–5,000 m AGL · rounds to nearest 25 m"
-      : i === 4 ? "1–10 seconds · 0 = Off · requires Altitude"
-      : "Minimum downward speed to trigger Pull Up · 1–2,000 m/s";
+    const title = i === 3 ? "0 = Off · 25–5,000 m AGL · rounds to nearest 25 m · Gear up only"
+      : "1–10 seconds · 0 = Off · Gear up · Descent of at least 20 m/s · Independent of ALT";
     return `<div class="cm terrain" title="${title}">
       ${preview ? `<button class=play aria-label="Preview ${name.toLowerCase()}" onclick="post('${preview}')"><svg width="14" height="14" viewBox="0 0 16 16" style="vertical-align:middle"><path d="M2 1L15 8L2 15Z" fill="currentColor"/></svg></button>` : ""}
       <div class=grow><h3>${name}</h3><small>${description}</small></div>
       <div class="step">
         <button aria-label="Decrease ${name.toLowerCase()}" onclick="step(${i},-1)">−</button>
         ${i === 4 ? `<b>${low[i] ? low[i] + " s" : "Off"}</b>` :
-          `<input id="${i === 3 ? 'altLimit' : 'sinkLimit'}" aria-label="${name} threshold" inputmode=numeric
+          `<input id="altLimit" aria-label="${name} threshold" inputmode=numeric
           value="${terrainText(i)}" onfocus="this.value=low[${i}];this.select()" onblur="setTerrain(this,${i})"
           onkeydown="if(event.key==='Escape'){this.value='';this.blur()}else if(event.key==='Enter')this.blur()">`}
         <button aria-label="Increase ${name.toLowerCase()}" onclick="step(${i},1)">+</button>
@@ -940,7 +929,7 @@
     if (!e.target.closest(".pick,.popup")) dismiss();
   });
   function step(i, n) {
-    low[i] = Math.max(i === 5 ? 1 : 0, Math.min([100,100,99,5000,10,2000][i], low[i] + n * (i === 3 ? 25 : 1)));
+    low[i] = Math.max(0, Math.min([100,100,99,5000,10][i], low[i] + n * (i === 3 ? 25 : 1)));
     post("limit", [i, low[i]]);
     render();
   }
@@ -983,8 +972,7 @@
       cm(1) +
       cm(2) +
       terrainRow(3) +
-      '<div class=pullGroup role=group aria-label="Pull Up settings">' +
-      terrainRow(4) + terrainRow(5) + '</div>' +
+      terrainRow(4) +
       "</div></div></section>"
     );
   }

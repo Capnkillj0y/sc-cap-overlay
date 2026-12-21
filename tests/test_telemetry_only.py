@@ -34,11 +34,11 @@ class TelemetryOnly(unittest.TestCase):
                 "Flare low",
                 "Noise low",
                 "Shield critical",
-                "Altitude", "Pull Up", "Minimum descent",
+                "Altitude", "Pull Up",
             ]
         }
         for control, val in zip(
-            r.values.values(), ["Inbound", "Lock", "5", "1", "25", "0", "0", "20"]
+            r.values.values(), ["Inbound", "Lock", "5", "1", "25", "0", "0"]
         ):
             control.get.return_value = val
         r.vol.get.return_value = 35
@@ -81,7 +81,7 @@ class TelemetryOnly(unittest.TestCase):
         r = self.terrain()
         start = time.monotonic()
         with patch("rwr.time.monotonic", return_value=start) as clock:
-            self.altitude_frame(600, vsi=-200)
+            self.altitude_frame(600, vsi=-100)
             r.update()
             r.audio.play_pull_up.assert_not_called()
             self.altitude_frame(500, vsi=-100)
@@ -108,6 +108,8 @@ class TelemetryOnly(unittest.TestCase):
         self.altitude_frame(390, vsi=-80)
         r.update()
         r.audio.play_pull_up.assert_called_once()
+        r.audio.altitude.stop.assert_called_once()  # Pull Up interrupts ALT
+        r.audio.altitude.stop.reset_mock()
         self.altitude_frame(250, vsi=-90, gear=2)
         r.update()
         r.audio.altitude.stop.assert_called_once()
@@ -131,20 +133,46 @@ class TelemetryOnly(unittest.TestCase):
         r.values["Pull Up"].get.return_value = "0"
         self.altitude_frame(25, vsi=-100)
         r.update()
-        r.values["Altitude"].get.return_value = "0"
-        r.values["Pull Up"].get.return_value = "5"
+        r.audio.play_pull_up.assert_not_called()
+
+    def test_pull_up_independent_of_altitude(self):
+        r = self.terrain()
+        r.values["Pull Up"].get.return_value = "10"
+        self.altitude_frame(10001, vsi=-1000)
         r.update()
+        r.audio.play_pull_up.assert_not_called()
+        self.altitude_frame(10000, vsi=-1000)
+        r.update()
+        r.values["Altitude"].get.return_value = "0"
+        r.update()
+        r.audio.play_pull_up.assert_called_once()
+        r.audio.altitude.stop.assert_not_called()
+        self.altitude_frame(9800, vsi=-1000, gear=2)
+        r.update()
+        r.audio.altitude.stop.assert_called_once()
+        self.assertFalse(r.pull_up_next)
+
+    def test_both_callouts_require_retracted_gear(self):
+        r = self.terrain()
+        for gear in (0, 2, 3, 4):
+            self.altitude_frame(700)
+            r.update()
+            self.altitude_frame(200, vsi=-100, gear=gear)
+            r.update()
+            self.altitude_frame(100, gear=1)
+            r.update()
+        r.audio.play_altitude.assert_not_called()
         r.audio.play_pull_up.assert_not_called()
 
     def test_pull_up_config_and_stale(self):
         r = self.terrain()
         r.values["Pull Up"].get.return_value = "3"
-        r.values["Minimum descent"].get.return_value = "50"
-        for height, vsi in [(200, -55), (100, -49)]:
+        r.values["Altitude"].get.return_value = "0"
+        for height, vsi in [(61, -20), (30, -19)]:
             self.altitude_frame(height, vsi=vsi)
             r.update()
         r.audio.play_pull_up.assert_not_called()
-        self.altitude_frame(150, vsi=-50)
+        self.altitude_frame(60, vsi=-20)
         r.update()
         r.audio.play_pull_up.assert_called_once()
         r.stream.last = time.monotonic() - 2
