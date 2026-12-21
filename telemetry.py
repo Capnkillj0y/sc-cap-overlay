@@ -25,7 +25,7 @@ def frame_type():
         ("Power", [("powerplants", 1, "bool")]),
         ("Shields", [("level", 1, "float")]),
         ("Mode", [("mode", 1, "int")]),
-        ("Panel", [("pwr", 1, "int"), ("misl", 10, "int")]),
+        ("Panel", [("pwr", 1, "int"), ("radr", 7, "int"), ("misl", 10, "int")]),
         (
             "State",
             [
@@ -68,6 +68,7 @@ def decode(raw):
     if state.HasField("shields") and state.master_mode.mode != 1:  # NAV
         if 0 <= state.shields.level <= 1:
             shield = state.shields.level
+    radar = state.annunciators.radr
     code = state.annunciators.misl
     return (
         state.class_name,
@@ -78,6 +79,7 @@ def decode(raw):
         (state.power.powerplants if state.HasField("power")
          else state.annunciators.pwr in (1, 3, 4, 5, 6)),
         shield,
+        STATES[radar] if 0 <= radar < len(STATES) else "unknown",
     )
 
 

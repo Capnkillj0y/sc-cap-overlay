@@ -568,6 +568,15 @@ class Dashboard:
         a.hotkey_edit_btn = button(
             box, "Edit hotkeys", a.open_hotkey_settings, color=CYAN
         )
+        radar = card(self.pages["Settings"], "Radar lock chirp   /   Experimental")
+        radar_line = panel(radar)
+        enabled = tk.BooleanVar(self.root, value=self.r.radar_enabled)
+        switch = ctk.CTkSwitch(
+            radar_line, text="Radar chirp", variable=enabled,
+            command=lambda: self.r.set_radar(enabled.get()),
+        )
+        switch.pack(side="left")
+        button(radar_line, "Preview", self.r.chirp, "right")
         box = card(self.pages["Settings"], "Application")
         button(box, "Updates", lambda: a.updater.open_settings())
         button(box, "Open data folder", self.r.folder_open)

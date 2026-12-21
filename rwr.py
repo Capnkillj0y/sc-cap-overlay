@@ -23,6 +23,9 @@ class RWR:
         self.inventory = Inventory()
         self.alerts = {}
         self.voice = VoiceAlerts()
+        self.radar_enabled = True
+        self.radar_ship = None
+        self.radar_locked = False
         self.pending = None
         self.paused = False
         self.needs_key = False
@@ -108,6 +111,7 @@ class RWR:
         if prefs.get("Major") == "Silent":
             prefs.setdefault("Major steady", "Silent")
             prefs.setdefault("Major flashing", "Silent")
+        self.radar_enabled = prefs.get("Radar chirp") is not False
         self.hud_enabled = prefs.get("HUD") is not False
         self.values = {}
         for label, choices in [
@@ -161,6 +165,7 @@ class RWR:
         if self.audio:
             self.audio.stop()
             self.audio.voice.stop()
+            self.audio.radar.stop()
         self.playing = None
         self.audio = None
         try:
@@ -172,6 +177,7 @@ class RWR:
 
     def save(self, event=None):
         data = {k: v.get() for k, v in self.values.items()}
+        data["Radar chirp"] = self.radar_enabled
         data["HUD"] = self.hud_enabled
         data["Volume"] = self.vol.get()
         try:
@@ -245,8 +251,45 @@ class RWR:
 
             self.alerts[key] = (hud, self.root.after(2200, hide))
 
+    def set_radar(self, enabled):
+        self.radar_enabled = enabled
+        if self.audio and not enabled:
+            self.audio.radar.stop()
+        self.save()
+
+    def radar_edge(self, frame):
+        # RADR is an experimental targeting indicator, separate from MISL.
+        ship = frame[0] if len(frame) >= 8 and frame[5] else None
+        if ship != self.radar_ship:
+            self.radar_ship = ship
+            self.radar_locked = False
+            if self.audio:
+                self.audio.radar.stop()
+        if not ship:
+            return False
+        if frame[7] in ("nominal", "off"):
+            if frame[7] == "off" and self.radar_locked and self.audio:
+                self.audio.radar.stop()
+            self.radar_locked = False
+        elif frame[7] in ("minor_on", "major_on") and not self.radar_locked:
+            self.radar_locked = True
+            return self.radar_enabled and frame[2] not in ("major_on", "major_flashing")
+        return False
+
+    def chirp(self):
+        if self.current[2] in ("major_on", "major_flashing") or not self.vol.get():
+            return
+        try:
+            if not self.audio:
+                self.audio = Audio(self.folder)
+            self.audio.play_radar(self.vol.get() / 100)
+        except Exception:
+            self.note.set("Radar audio unavailable.")
+
     def test(self, state):
         if state == "Silent":
+            if self.audio:
+                self.audio.radar.stop()
             self.clear_calls()
 
         self.preview = state
@@ -260,19 +303,26 @@ class RWR:
 
     def update(self):
         now = time.monotonic()
+        pending_radar_ship = None
         critical = int(self.values["Shield critical"].get()) / 100
         limits = [int(self.values[k].get()) for k in ("Flare low", "Noise low")]
         if self.stream:
             while not self.stream.events.empty():
                 received, stamp, frame = self.stream.events.get()
                 # Shield recharge changes continuously. Keep disk logs to status changes.
-                if frame[:6] != self.current[:6]:
-                    self.record(stamp, frame[:6])
+                if frame[:6] != self.current[:6] or frame[7:] != self.current[7:]:
+                    self.record(stamp, frame[:6] + (("RADR=" + frame[7],) if len(frame) >= 8 else ()))
                 self.current = frame
                 if now - received <= 1:
+                    if self.radar_edge(frame):
+                        pending_radar_ship = self.radar_ship
+                    if not self.radar_locked or frame[2] in ("major_on", "major_flashing"):
+                        pending_radar_ship = None
                     self.voice.update(frame, limits, received, critical)
                 else:
                     self.voice.reset()
+                    pending_radar_ship = None
+                    self.radar_edge(("", "", "Offline"))
             self.stream.check_stall(now)
             last = self.stream.last
             if last and now - last > 1 and self.current[2] in STATES + ("unknown",):
@@ -367,9 +417,16 @@ class RWR:
                         else "Enter passphrase to connect, or test audio offline."
                     )
                 )
+        edge = self.radar_edge(self.current)
+        if alert != "Silent" or state in ("major_on", "major_flashing"):
+            if self.audio and self.audio.radar.get_busy():
+                self.audio.radar.stop()
+        elif self.radar_locked and (edge or pending_radar_ship == ship):
+            self.chirp()
         volume = self.vol.get() / 100
         if self.audio:
             self.audio.beep.set_volume(volume)
+            self.audio.radar.set_volume(volume)
         self.voice.update(self.current, limits, now, critical)
         try:
             if self.voice.pending and volume and not self.audio:
@@ -383,6 +440,8 @@ class RWR:
     def close(self):
         self.pending = None
         self.voice.reset()
+        self.radar_ship = None
+        self.radar_locked = False
         self.clear_calls()
         self.inventory = Inventory()
         self.until = 0
@@ -390,6 +449,7 @@ class RWR:
         if self.audio:
             self.audio.stop()
             self.audio.voice.stop()
+            self.audio.radar.stop()
         if self.overlay:
             self.overlay.destroy()
             self.overlay = None

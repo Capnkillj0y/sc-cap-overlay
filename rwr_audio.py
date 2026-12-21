@@ -75,6 +75,12 @@ class Audio:
 
         self.beep = mixer.Channel(0)
         self.voice = mixer.Channel(1)
+        self.radar = mixer.Channel(2)
+        self.chirp = None
+        try:
+            self.chirp = mixer.Sound(file=str(Path(__file__).resolve().parent / "assets" / "Radar-Chirp.wav"))
+        except Exception as exc:
+            print("Radar clip unavailable:", type(exc).__name__)
         self.clips = load_clips(mixer)
         try:
             _, clips = load_pack(Path(folder, "RWR-Tones.zip"))
@@ -83,6 +89,11 @@ class Audio:
             clips = {k: tone(k == "Inbound") for k in ("Lock", "Inbound")}
             self.source = "Built-in RWR"
         self.tones = {key: mixer.Sound(buffer=pcm) for key, pcm in clips.items()}
+
+    def play_radar(self, volume):
+        if self.chirp is not None and volume > 0:
+            self.radar.set_volume(volume)
+            self.radar.play(self.chirp, loops=0)
 
     def stop(self):
         self.beep.fadeout(8)

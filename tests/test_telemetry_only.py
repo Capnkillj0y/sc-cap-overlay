@@ -70,6 +70,54 @@ class TelemetryOnly(unittest.TestCase):
         r.audio.play.assert_called_once_with("Inbound", 0.35)
         self.assertFalse(r.alerts)
 
+    def radar(self, state, missile="nominal", power=True, flush=True):
+        frame = ("AEGS_Gladius", "Aegis", missile, 10, 2, power, 1, state)
+        self.ui.stream.events.put((time.monotonic(), time.time(), frame))
+        if flush:
+            self.ui.update()
+
+    def test_radar_one_shot(self):
+        for code in ("nominal", "minor_on", "major_on", "major_on", "unknown", "minor_on"):
+            self.radar(code)
+        self.ui.audio.play_radar.assert_called_once_with(.35)
+        self.radar("off")
+        self.radar("major_on")
+        self.radar("nominal")
+        self.radar("minor_on", flush=False)
+        self.radar("major_on")
+        self.assertEqual(self.ui.audio.play_radar.call_count, 3)
+        self.ui.audio.play.assert_not_called()
+
+    def test_missile_priority(self):
+        self.radar("minor_on")
+        self.ui.audio.radar.stop.reset_mock()
+        self.radar("major_on", "major_flashing")
+        self.ui.audio.radar.stop.assert_called_once()
+        self.ui.audio.play.assert_called_once_with("Inbound", .35)
+        self.radar("major_on")
+        self.radar("nominal")
+        self.radar("minor_on", "major_on")
+        self.radar("major_on")
+        self.ui.audio.play_radar.assert_called_once()
+
+    def test_radar_power_and_switch(self):
+        self.radar("minor_on", power=False)
+        self.ui.set_radar(False)
+        self.radar("major_on")
+        self.ui.set_radar(True)
+        self.radar("major_on")
+        self.ui.audio.play_radar.assert_not_called()
+        self.radar("nominal")
+        self.radar("minor_on")
+        self.ui.audio.play_radar.assert_called_once()
+
+    def test_radar_wire(self):
+        f = Frame()
+        f.vehicle.state.annunciators.radr = 4
+        f.vehicle.state.annunciators.misl = 1
+        result = decode(f.SerializeToString())
+        self.assertEqual((result[2], result[7]), ("nominal", "minor_on"))
+
     def test_transition(self):
         r = self.ui
         self.send("major_on")

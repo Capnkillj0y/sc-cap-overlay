@@ -41,6 +41,10 @@ def dispatch(app, message):
         else:
             return
         r.save()
+    elif key == "radar" and type(value) is bool:
+        r.set_radar(value)
+    elif key == "chirp":
+        r.chirp()
     elif key == "volume" and valid(value, 100):
         r.vol.set(value)
         r.save()
@@ -105,6 +109,8 @@ def snapshot(app, version):
     return dict(
         ship=ship.partition("_")[2].replace("_", " ") or ship or "No ship",
         maker=f"{maker or 'Vehicle'}   /   {power}",
+        radar=r.current[7].replace("_", " ").upper() if len(r.current) >= 8 else "—",
+        radarEnabled=r.radar_enabled,
         misl=misl.replace("_", " ").upper(),
         connected=bool(r.stream and misl in STATES),
         running=bool(r.stream),

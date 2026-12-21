@@ -1,8 +1,8 @@
-# RWR-X 2.0 — Advanced Combat Warning System
+# RWR-X 2.1 — Advanced Combat Warning System
 
 RWR-X (formerly SC Overlay) is a Windows companion for Star Citizen fighter pilots. It uses local game telemetry for missile warnings, shield callouts and countermeasure tracking. Voice packs switch automatically between Aegis, Anvil and Kruger ships.
 
-[Release notes](releases/v2.0.0.md) · [Telemetry and audio](TELEMETRY.md) · [Windows releases](GITHUB_WALKTHROUGH.md)
+[Release notes](releases/v2.1.0.md) · [Telemetry and audio](TELEMETRY.md) · [Windows releases](GITHUB_WALKTHROUGH.md)
 
 ## Windows quick start
 

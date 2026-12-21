@@ -1,8 +1,16 @@
-# RWR-X 2.0 • RWR setup
+# RWR-X 2.1 • RWR setup
 
 Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open **Telemetry** and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Changing pages leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
 After the first successful stream, the key is saved in Windows Credential Manager for this Windows user. If that fails, the app saves a user-scoped Windows DPAPI encrypted file in the local data folder. Both methods verify the saved key before reporting success. Disconnect and connect with a new passphrase to replace it. Forget key disconnects and removes the stored credential. Forget it before uninstalling if you want it removed. The overlay checks for StarCitizen.exe every three seconds. A rejected key opens setup for correction. Transport failures retry with a warning after 30 seconds. If the feed stalls, live alerts stop after one second.
+
+## Experimental radar chirp
+
+The Radar Lock switch in RWR Setup controls the recorded Airborne Contact sound. Use the play button to preview it at the RWR volume. The classic fallback has these controls under Settings. Overview shows the raw RADR state.
+
+On powered ships, the first RADR minor_on or major_on plays once. A transition from minor_on to major_on does not retrigger it. Nominal or off rearms detection. Missile warnings interrupt the chirp and suppress new chirps during that lock. The telemetry history records RADR changes separately from MISL.
+
+This is an interpretation of the radar annunciator. It cannot identify a targeting ship, distinguish friendly from hostile targeting or rule out radar damage.
 
 ## Missile settings
 
