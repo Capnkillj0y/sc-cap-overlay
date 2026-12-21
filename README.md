@@ -17,7 +17,7 @@ No screen calibration or OCR is needed for combat warnings.
 
 ## What you’ll hear and see
 
-The **RWR sounds** come from the **F/A-18 Super Hornet**. Use the play buttons in **RWR Setup** to preview them before flying.
+The **F/A-18 Super Hornet** audio is used for the radar chirp and the missile warning tones in the RWR sound pack. Without the pack, RWR-X generates the missile tones. Use the play buttons in **RWR Setup** to preview them before flying.
 
 **Radar Lock** is a standard feature in v2.1.1. With ship power on, you’ll hear one chirp when the radar indicator first enters Minor On or Major On. Going from Minor to Major stays quiet. The next chirp is armed when the indicator returns to Nominal or Off. Missile tones take priority.
 
@@ -34,7 +34,7 @@ RWR-X interprets the game’s radar and missile indicators. A radar chirp alone 
 
 ### Ship voices and thresholds
 
-RWR-X automatically selects **Aegis, Anvil or Kruger** audio for shield and countermeasure callouts. Other manufacturers keep the standard tones and HUD warnings without borrowing another ship’s voice.
+Shield, flare and noise callouts use separate **ship-specific voices**. RWR-X automatically selects the **Aegis, Anvil or Kruger** voice pack based on your ship. Other manufacturers keep the standard tones and HUD warnings without borrowing another ship’s voice.
 
 - The first reading sets a baseline. Voice alerts play on subsequent drops. Switching ships clears pending speech.
 - Under **RWR Setup → Alert thresholds**, set either ammo limit to zero for depleted warnings only. Powering down clears countermeasure warnings while keeping counts visible.
