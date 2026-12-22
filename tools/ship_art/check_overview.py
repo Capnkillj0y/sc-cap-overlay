@@ -43,6 +43,29 @@ def exercise(tab, folder, captures):
     }""")
     tab.evaluate("go(1)")
     rows = tab.locator(".cm h3").all_text_contents()
+    flare, noise = (tab.locator(".cm").filter(has=tab.get_by_role("heading", name=name, exact=True))
+                    for name in ("FLARE", "NOISE"))
+    for counts in (["—", "—"], [22, 3], [0, 0]):
+        tab.evaluate("counts => update({data:{counts}})", counts)
+        for row, name, limit in ((flare, "FLARE", "5"), (noise, "NOISE", "1")):
+            assert row.locator("h3").inner_text() == name
+            assert row.locator("small").inner_text().lower() == "low at"
+            assert row.locator("b").inner_text() == limit
+            assert row.evaluate("el => Array.from(el.children, n => n.tagName)") == ["H3", "SMALL", "DIV"]
+    flare.locator("button").last.click()
+    assert flare.locator("b").inner_text() == "6"
+    assert tab.evaluate("sent.at(-1).value") == [0, 6]
+    flare.locator("button").first.click()
+    assert flare.locator("b").inner_text() == "5"
+    noise.locator("button").last.click()
+    assert noise.locator("b").inner_text() == "2"
+    assert tab.evaluate("sent.at(-1).value") == [1, 2]
+    noise.locator("button").first.click()
+    assert noise.locator("b").inner_text() == "1"
+    tab.evaluate("go(0)")
+    assert tab.locator("#flare").inner_text() == "0"
+    assert tab.locator("#noise").inner_text() == "0"
+    tab.evaluate("go(1)")
     assert rows[rows.index("Altitude") - 1] == "Boost Low"
     boost = tab.locator(".cm").filter(has_text="Boost Low")
     assert boost.locator("b").inner_text() == "25%"

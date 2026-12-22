@@ -43,7 +43,6 @@ class TelemetryOnly(unittest.TestCase):
             control.get.return_value = val
         r.vol.get.return_value = 35
         r.audio.source = "Recorded"
-        r.counts = {"FLARE": Mock(), "NOISE": Mock()}
         r.stream = Mock(last=time.monotonic(), events=SimpleQueue())
 
     def test_repeated_ticks_reuse_levels_and_update_on_change(self):
@@ -52,13 +51,15 @@ class TelemetryOnly(unittest.TestCase):
         r.update()
         for channel in (r.audio.altitude, r.audio.beep, r.audio.radar):
             channel.set_volume.assert_called_once_with(0.35)
-        r.counts["FLARE"].config.assert_called_once()
+        r.app.cm_readout.config.assert_called_once_with(text="FLARE   22       NOISE   3")
         r.vol.get.return_value = 0
         r.values["Flare low"].get.return_value = "25"
         r.current = (*r.current[:5], True)
         r.update()
         r.audio.beep.set_volume.assert_called_with(0)
-        self.assertIn("LOW", r.counts["FLARE"].config.call_args.kwargs["text"])
+        self.assertEqual(r.inventory.previous["FLARE"], "LOW")
+        self.assertIn("FLARE", r.alerts)
+        r.app.cm_readout.config.assert_called_once()
 
     def test_history_read_once_per_batch(self):
         r = self.ui

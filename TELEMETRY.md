@@ -1,4 +1,4 @@
-# RWR-X 2.6.0 • RWR setup
+# RWR-X 2.6.1 • RWR setup
 
 Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open **Telemetry** and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Changing pages leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
@@ -55,7 +55,7 @@ Imported RWR-Tones.zip packs take priority and remain in the local data folder. 
 
 ## Countermeasures
 
-Remaining charges are summed across each pod type. A missing type displays a dash. Defaults are FLARE LOW at 5 and NOISE LOW at 1. Set either threshold to zero for OUT only. A reported zero triggers OUT. The HUD flashes for 2.2 seconds on entering a warning band, including initial readings. Replenishing above a limit resets LOW. See the ship voice rules below. Powering down clears both warnings and leaves counts visible. On power-up, the current counts are checked again. The overlay uses vehicle.state.power.powerplants, falling back to the PWR annunciator if the power block is missing. Unknown power suppresses automatic warnings. Alerts run independently of capacitor OCR.
+Remaining charges are summed across each pod type. Overview displays a dash for an unavailable count. Alert thresholds shows only the configured limits. Defaults are FLARE LOW at 5 and NOISE LOW at 1. Set either threshold to zero for OUT only. A reported zero triggers OUT. The HUD flashes for 2.2 seconds on entering a warning band, including initial readings. Replenishing above a limit resets LOW. See the ship voice rules below. Powering down clears both warnings and leaves counts visible. On power-up, the current counts are checked again. The overlay uses vehicle.state.power.powerplants, falling back to the PWR annunciator if the power block is missing. Unknown power suppresses automatic warnings. Alerts run independently of capacitor OCR.
 
 
 ## Ship-specific audio cues

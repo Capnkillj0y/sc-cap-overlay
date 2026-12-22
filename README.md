@@ -1,10 +1,10 @@
 # RWR-X — Advanced Combat Warning System
 
-**Star Citizen · Windows x64 · v2.6.0**
+**Star Citizen · Windows x64 · v2.6.1**
 
 RWR-X gives fighter pilots audible radar, missile, shield and boost warnings, plus live flare and noise counts. It reads Star Citizen’s local telemetry and keeps monitoring while you switch tabs. Previously called SC Overlay.
 
-[Download the Windows installer](https://github.com/Capnkillj0y/sc-cap-overlay/releases/latest/download/RWR-X-Setup.exe) · [Release notes](releases/v2.6.0.md) · [Telemetry and audio guide](TELEMETRY.md)
+[Download the Windows installer](https://github.com/Capnkillj0y/sc-cap-overlay/releases/latest/download/RWR-X-Setup.exe) · [Release notes](releases/v2.6.1.md) · [Telemetry and audio guide](TELEMETRY.md)
 
 ## Get started
 

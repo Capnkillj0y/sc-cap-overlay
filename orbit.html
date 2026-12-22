@@ -218,10 +218,6 @@
     min-width: 24px;
     text-align: center;
   }
-  .cm strong {
-    font-size: 32px;
-    letter-spacing: -1.5px;
-  }
   .cm {
     gap: 12px;
   }
@@ -382,12 +378,10 @@
   }
   .five h1,
   .five h2,
-  .five h3,
-  .five .cm strong {
+  .five h3 {
     font-weight: 550;
   }
-  .five h1,
-  .five .cm strong {
+  .five h1 {
     color: #e5f3ff;
   }
   .five h2 {
@@ -792,7 +786,7 @@
   const cm = (i, name) =>
     '<div class="cm"><h3>' +
     name +
-    (i >= 2 ? '</h3><small>Audio only</small>' : '</h3><strong>—</strong><small>Low at</small>') +
+    (i >= 2 ? '</h3><small>Audio only</small>' : '</h3><small>Low at</small>') +
     '<div class="step"><button onclick="step(' +
     i +
     ',-1)">−</button><b>' +
@@ -1054,9 +1048,6 @@
       el("missile").className = !data.connected ? "inactive" : /MAJOR|MINOR/.test(data.misl) ? "alert" : "";
       if(data.note==="Monitoring active across all pages.") text("note","");
     }
-    document
-      .querySelectorAll(".cm strong")
-      .forEach((n, i) => (n.textContent = data.counts[i]));
     if (el("radarToggle")) {
       el("radarToggle").classList.toggle("off", !data.radarEnabled);
       el("radarToggle").setAttribute("aria-pressed", String(data.radarEnabled));

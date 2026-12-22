@@ -7,7 +7,7 @@ import time
 import tkinter as tk
 from telemetry import Stream, STATES, action
 from rwr_audio import Audio, install_pack
-from countermeasures import Inventory, level
+from countermeasures import Inventory
 
 
 MIN_DESCENT_MPS = 20
@@ -75,7 +75,6 @@ class RWR:
         self.last_ok = 0
         self.hud_enabled = True
         self._recent_log = ""
-        self._count_text = {}
         self.settings = self.folder / "rwr.json"
 
     def watch_game(self):
@@ -458,12 +457,6 @@ class RWR:
         calls = self.inventory.update(active_ship, counts, limits)
         if calls:
             self.notify(calls)
-        for key, num, limit in zip(("FLARE", "NOISE"), counts, limits):
-            band = level(num, limit) if powered else None
-            text = f"{key}  {num if num is not None else '—'}  {band or ''}"
-            if self._count_text.get(key) != text:
-                self.counts[key].config(text=text)
-                self._count_text[key] = text
         label = (
             "CONNECTED"
             if state in STATES

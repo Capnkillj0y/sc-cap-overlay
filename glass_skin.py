@@ -465,15 +465,12 @@ class Dashboard:
         button(line, "+", lambda: adjust_altitude(25), "left", CYAN)
         button(line, "▶", lambda: r.play_altitude(preview=True), "left")
         label(line, " 0 = Off", 13, DIM, "left")
-        r.counts = {}
         columns = panel(cm)
         for key in ("FLARE", "NOISE"):
             if key == "NOISE":
                 tk.Frame(columns, bg=EDGE, width=1).pack(side="left", fill="y", padx=14)
             col = panel(columns, side="left", fill="both", expand=True)
-            r.counts[key] = label(
-                col, key + "  —", 16, INK, "left", True, True, width=14
-            )
+            label(col, key, 16, INK, "left", True, True)
             var = r.values[key.title() + " low"]
             button(col, "+", lambda v=var: self.step(v, 1), "right", CYAN)
             label(col, "", 15, INK, "right", mono=True, textvariable=var, width=3)
