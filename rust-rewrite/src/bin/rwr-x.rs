@@ -33,6 +33,7 @@ fn main() {
     };
     if let Err(error) = desktop::run(smoke, installed_smoke, health) {
         if smoke {
+            desktop::smoke_log(&format!("Startup failed: {error}"));
             std::process::exit(1);
         }
         eprintln!("RWR-X preview startup failed: {error}");

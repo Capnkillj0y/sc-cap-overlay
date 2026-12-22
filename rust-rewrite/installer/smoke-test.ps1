@@ -58,7 +58,14 @@ foreach ($link in @($desktop,$start)) {
   if ($shortcut.WorkingDirectory -ne $install) { throw "Incorrect shortcut working directory: $link" }
 }
 # Real installed startup, but diagnostic mode suppresses telemetry and update network calls.
-if ((Invoke-Process $exe @('--installed-smoke') 60) -ne 0) { throw 'Installed preview first-paint/HUD smoke failed' }
+$env:RWR_SMOKE_LOG = Join-Path $env:RUNNER_TEMP 'rwr-installed-smoke.log'
+Remove-Item $env:RWR_SMOKE_LOG -ErrorAction SilentlyContinue
+try {
+  if ((Invoke-Process $exe @('--installed-smoke') 60) -ne 0) { throw 'Installed preview first-paint/HUD smoke failed' }
+} finally {
+  if (Test-Path $env:RWR_SMOKE_LOG) { Get-Content $env:RWR_SMOKE_LOG | Write-Host }
+  Remove-Item Env:RWR_SMOKE_LOG -ErrorAction SilentlyContinue
+}
 $settings = Join-Path $data 'rwr.json'
 $config = Join-Path $data 'config.json'
 Assert-Hash $settings $oldHashes[$legacySettings]

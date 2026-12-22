@@ -61,12 +61,16 @@ jobs:
         shell: pwsh
         run: |
           $stage = Join-Path $PWD "target/preview"
+          $env:RWR_SMOKE_LOG = Join-Path $env:RUNNER_TEMP 'rwr-preview-smoke.log'
+          Remove-Item $env:RWR_SMOKE_LOG -ErrorAction SilentlyContinue
           $process = Start-Process -FilePath "$stage/RWR-X-3-Preview.exe" -ArgumentList "--smoke" -WorkingDirectory $stage -PassThru
           try {
             if (-not $process.WaitForExit(60000)) { throw "Orbit preview did not acknowledge first paint." }
             if ($process.ExitCode -ne 0) { throw "Orbit preview exit code $($process.ExitCode)." }
           } finally {
             if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
+            if (Test-Path $env:RWR_SMOKE_LOG) { Get-Content $env:RWR_SMOKE_LOG }
+            Remove-Item Env:RWR_SMOKE_LOG -ErrorAction SilentlyContinue
           }
       - name: Build isolated Windows preview installer
         shell: pwsh

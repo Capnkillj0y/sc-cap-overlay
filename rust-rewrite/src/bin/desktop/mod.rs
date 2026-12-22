@@ -23,18 +23,39 @@ use wry::{
     WebContext, WebViewBuilder,
 };
 
+// Only enabled by the explicit CI smoke mode; never log telemetry or IPC payloads.
+pub fn smoke_log(message: &str) {
+    use std::io::Write;
+    if let Some(path) = std::env::var_os("RWR_SMOKE_LOG") {
+        if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+            let _ = writeln!(file, "{message}");
+        }
+    }
+}
 const PAGE: &str = "http://rwr.localhost/orbit.html";
 fn valid_page(url: &str) -> bool {
     url == PAGE || url == "rwr://localhost/orbit.html"
 }
 const CSP:&str="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'";
 const BRIDGE: &str = r#"
+(() => {
+let readyTimer;
+const send = message => window.chrome.webview.postMessage(JSON.stringify(message));
 Object.defineProperty(window,'rwrBridge',{value:{
-  postMessage: message => window.ipc.postMessage(JSON.stringify(message)),
+  postMessage: message => {
+    if (message.action === 'ready' && !readyTimer)
+      readyTimer = setInterval(() => send({action:'ready'}), 500);
+    send(message);
+  },
   addEventListener: (type,callback) => {
-    if(type==='message') window.__rwrReceive = data => callback({data});
+    if(type==='message') window.__rwrReceive = data => {
+      clearInterval(readyTimer);
+      readyTimer = undefined;
+      callback({data});
+    };
   }
 },writable:false,configurable:false});
+})();
 "#;
 fn reply(status: StatusCode, mime: &str, data: Cow<'static, [u8]>) -> Response<Cow<'static, [u8]>> {
     Response::builder()
@@ -65,6 +86,7 @@ pub fn run(
     installed_smoke: bool,
     health: Option<std::path::PathBuf>,
 ) -> AudioResult<()> {
+    if smoke { smoke_log("Starting Windows preview"); }
     platform::app_identity()?;
     let instance = platform::Instance::acquire()?;
     let scratch = if smoke && !installed_smoke {
@@ -81,6 +103,7 @@ pub fn run(
     if !smoke {
         native_update::cleanup();
     }
+    if smoke { smoke_log("Resources initialized"); }
     let event_loop = EventLoopBuilder::<UiEvent>::with_user_event().build();
     let icon = Icon::from_path(root.join("sc_capacitor.ico"), None).ok();
     let window = WindowBuilder::new()
@@ -90,12 +113,14 @@ pub fn run(
         .with_window_icon(icon.clone())
         .with_taskbar_icon(icon)
         .build(&event_loop)?;
+    if smoke { smoke_log("Main window created"); }
     let view: worker::Shared = Arc::new(Mutex::new(worker::View::default()));
     let mut hud = native_hud::NativeHud::open().ok();
     if smoke {
         hud.as_mut()
             .ok_or("Native HUD initialization failed")?
             .smoke_check()?;
+        smoke_log("Native HUD smoke passed");
     }
     if let Ok(mut v) = view.lock() {
         v.hud_available = hud.is_some();
@@ -123,12 +148,19 @@ pub fn run(
             }
         });
     };
-    let html = rwr_x_core::preview_ui::html();
+    // Put the bridge in the local document before its first inline script.
+    // WebView2 initialization scripts can race the document on older Wry versions.
+    let html = rwr_x_core::preview_ui::html().replacen(
+        "<script>", &format!("<script>{BRIDGE}</script><script>"), 1,
+    );
     let mut context = WebContext::new(Some(data.join("webview")));
+    if smoke { smoke_log("Creating WebView"); }
     let webview = WebViewBuilder::with_web_context(&mut context)
         .with_background_color((4, 19, 38, 255))
-        .with_initialization_script(BRIDGE)
         .with_custom_protocol("rwr".into(), move |_, request| {
+            if smoke && request.uri().path() == "/orbit.html" {
+                smoke_log("Orbit HTML requested");
+            }
             if request.method() != wry::http::Method::GET {
                 return reply(
                     StatusCode::METHOD_NOT_ALLOWED,
@@ -163,18 +195,25 @@ pub fn run(
                 }
             }
         })
-        .with_navigation_handler(|url| valid_page(&url))
+        .with_navigation_handler(move |url| {
+            let allowed = valid_page(&url);
+            if smoke { smoke_log(&format!("Navigation accepted: {allowed} ({url})")); }
+            allowed
+        })
         .with_new_window_req_handler(|_| false)
         .with_download_started_handler(|_, _| false)
         .with_devtools(false)
         .with_ipc_handler(move |request| {
             // Wry gives us the sender origin. No arbitrary UI navigation or IPC from third-party pages.
-            if valid_page(&request.uri().to_string()) && request.body().len() <= 4096 {
+            let allowed = valid_page(&request.uri().to_string()) && request.body().len() <= 4096;
+            if smoke && !allowed { smoke_log(&format!("IPC rejected: {}", request.uri())); }
+            if allowed {
                 let _ = proxy.send_event(UiEvent::Message(request.body().clone()));
             }
         })
         .with_url("rwr://localhost/orbit.html")
         .build(&window)?;
+    if smoke { smoke_log("WebView created"); }
     let (tx, rx) = mpsc::channel(64);
     let mut worker = Some(worker::spawn(
         root,
@@ -187,6 +226,10 @@ pub fn run(
         },
     ));
     let mut ready = false;
+    let mut received = false;
+    let mut painted = false;
+    let startup_deadline = Instant::now() + Duration::from_secs(45);
+    let mut next_snapshot_retry = Instant::now();
     let mut previous: Option<Arc<Value>> = None;
     let mut previous_status = String::new();
     let mut last_hud = None;
@@ -207,6 +250,7 @@ pub fn run(
                 .ok()
                 .and_then(|s| semver::Version::parse(s.trim()).ok())
                 .is_some_and(|v| v < semver::Version::parse(version).unwrap()));
+    if smoke { smoke_log("Entering event loop"); }
     event_loop.run(move |event, _, control| {
         let _guard = (&instance, &scratch);
         match event {
@@ -216,8 +260,15 @@ pub fn run(
                 };
                 match msg.get("action").and_then(Value::as_str).unwrap_or("") {
                     "ready" => {
-                        ready = true;
-                        previous = None;
+                        if !ready {
+                            if smoke { smoke_log("UI ready"); }
+                            ready = true;
+                            previous = None;
+                        }
+                    }
+                    "received" => {
+                        received = true;
+                        if smoke { smoke_log("UI received snapshot"); }
                     }
                     "import" => {
                         if let Some(path) = rfd::FileDialog::new()
@@ -233,11 +284,16 @@ pub fn run(
                             .spawn();
                     }
                     "painted" if smoke => {
+                        smoke_log("UI first paint verified");
                         let _ = tx.try_send(worker::Command::Exit);
                         *control = ControlFlow::Exit;
                     }
-                    "scriptError" if smoke || health.is_some() => std::process::exit(2),
+                    "scriptError" if smoke || health.is_some() => {
+                        if smoke { smoke_log(&format!("UI script error at line {:?}", msg.get("value").and_then(Value::as_u64))); }
+                        std::process::exit(2)
+                    },
                     "painted" => {
+                        painted = true;
                         if let Some(ref stage) = health {
                             if native_update::health_marker(stage).is_err() { std::process::exit(1); }
                         }
@@ -251,7 +307,7 @@ pub fn run(
                             busy = true; update_status = "Checking for Rust preview updates…".into(); check();
                         }
                     }
-                    "received" | "scriptError" => {}
+                    "scriptError" => {}
                     _ => {
                         let _ = tx.try_send(worker::Command::Ui(msg));
                     }
@@ -320,21 +376,33 @@ pub fn run(
                 // naturally, and visible HUDs retain the heartbeat watchdog.
                 let offer_deadline=(offered.is_some()||staged.is_some()).then_some(next_offer_check);
                 let hud_deadline=(active.is_some()&&hud.is_some()).then_some(next_hud_check);
-                *control=[auto_at,offer_deadline,hud_deadline].into_iter().flatten().min()
+                let now = Instant::now();
+                if smoke && now >= startup_deadline {
+                    smoke_log(&format!("Startup deadline: ready={ready}, received={received}, snapshot={}", current.is_some()));
+                    std::process::exit(3);
+                }
+                // A bounded startup watchdog keeps the event loop responsive to the
+                // initial WebView handshake without restoring idle polling afterward.
+                let startup_tick = (!painted && now < startup_deadline)
+                    .then_some(now + Duration::from_millis(250));
+                *control=[auto_at,offer_deadline,hud_deadline,startup_tick].into_iter().flatten().min()
                     .map(ControlFlow::WaitUntil).unwrap_or(ControlFlow::Wait);
                 if !ready { return; }
                 if let Some(current)=current {
                     let fresh=previous.as_ref().is_none_or(|p|!Arc::ptr_eq(p,&current));
-                    if fresh || previous_status!=update_status {
-                        let mut payload=if fresh { (*current).clone() } else { serde_json::json!({}) };
+                    let retry_initial = !received && Instant::now() >= next_snapshot_retry;
+                    if fresh || previous_status!=update_status || retry_initial {
+                        let mut payload=if fresh || retry_initial { (*current).clone() } else { serde_json::json!({}) };
                         payload["updates"]=serde_json::json!(update_status);
-                        if previous.is_none() {
+                        if previous.is_none() || retry_initial {
                             payload["releaseNotes"]=serde_json::json!(notes);
                             payload["releaseVersion"]=serde_json::json!(version);
                             payload["showNotes"]=serde_json::json!(show_notes);
                         }
                         // Serialize only when visible data or the status changed.
-                        if webview.evaluate_script(&format!("window.__rwrReceive({payload});")).is_ok() {
+                        if !received { next_snapshot_retry = Instant::now() + Duration::from_millis(500); }
+                        if smoke && previous.is_none() { smoke_log("Sending first dashboard snapshot"); }
+                        if webview.evaluate_script(&format!("if (window.__rwrReceive) window.__rwrReceive({payload});")).is_ok() {
                             previous=Some(current);
                             previous_status.clone_from(&update_status);
                         } else {
