@@ -1,8 +1,14 @@
-# RWR-X 2.3.3 • RWR setup
+# RWR-X 2.4.0 • RWR setup
 
 Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open **Telemetry** and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Changing pages leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
 After the first successful stream, the key is saved in Windows Credential Manager for this Windows user. If that fails, the app saves a user-scoped Windows DPAPI encrypted file in the local data folder. Both methods verify the saved key before reporting success. Disconnect and connect with a new passphrase to replace it. Forget key disconnects and removes the stored credential. Forget it before uninstalling if you want it removed. The overlay checks for StarCitizen.exe every three seconds. A rejected key opens setup for correction. Transport failures retry with a warning after 30 seconds. If the feed stalls, live alerts stop after one second.
+
+## Orbit Glass Overview
+
+The Overview matches the raw vehicle class from Star Citizen to a FleetYards ship ID, ignoring case and retaining variant suffixes. Changing ships updates the name and artwork automatically. On foot, when the feed drops, or when a class is unrecognized, the previous image clears. An unknown vehicle still shows its telemetry name and readings.
+
+The ship images are static WebP renders made from FleetYards textured models. The app reads them from bundled manufacturer archives, keeps only the images you have used in its temporary WebView folder, and removes that folder when the dashboard closes. It sends no telemetry to FleetYards. Paints reflect the source models and may differ from your in-game livery.
 
 ## Altitude
 

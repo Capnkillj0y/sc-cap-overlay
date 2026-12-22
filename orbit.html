@@ -633,11 +633,18 @@
   .five header, .five section { width: min(100%,1480px); }
   .five .overview {
     height:100%;display:flex;align-items:center;flex-direction:column;
-    justify-content:space-between;padding:clamp(48px,8%,102px) 40px 32px;
+    justify-content:space-between;padding:calc(var(--orbit-height)*.145 - 76px) 40px 32px;
   }
-  .overview .identity {text-align:center}
-  .overview #maker {letter-spacing:2.3px;color:#acd9f5}
-  .overview #ship {margin:10px 0 0;max-width:960px;font-size:58px;letter-spacing:-2px;font-weight:500}
+  main.five:has(.overview) {background:#001029 url("planet.png") center 55% / cover no-repeat}
+  .overview .identity {text-align:center;max-width:100%}
+  .overview .shipArt {
+    display:block; margin:13px auto 0; height:calc(var(--orbit-height)*.225);
+    max-width:100%; object-fit:contain;
+    filter:drop-shadow(0 5px 8px #000b) drop-shadow(0 0 8px #399dff44);
+  }
+  .overview .shipArt[hidden] {display:none}
+  .overview #maker {letter-spacing:2.3px;color:#89ceff;font-size:13px}
+  .overview #ship {margin:4px 0 0;max-width:960px;font-size:52px;line-height:1.1;letter-spacing:-2px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .readings {
     display:grid;grid-template-columns:1.35fr 1.45fr 1fr 1fr 1.35fr;
     width:min(100%,960px);padding:20px 0;border-radius:22px;
@@ -934,7 +941,7 @@
     render();
   }
   function header() {
-    return (
+    const backdrop = page === 0 ? "" : (
       '<div style="position:absolute;inset:0">' +
       seq(
         550,
@@ -949,7 +956,10 @@
           (((i * i * 17) % 367) / 6) +
           '%"></i>',
       ) +
-      "</div><div class=planet></div><header>" +
+      "</div><div class=planet></div>"
+    );
+    return (
+      backdrop + "<header>" +
       brand +
       nav() +
       "<div class=grow></div>" +
@@ -991,7 +1001,7 @@
   const link = (i) => `<button onclick="go(${i})">${navs[i]}</button>`;
   function tools() {
     if(page === 0) return `<section class="overview">
-      <div class="identity"><small id="maker"></small><h1 id="ship"></h1></div>
+      <div class="identity"><small id="maker"></small><h1 id="ship"></h1><img class="shipArt" id="shipArt" alt="" hidden></div>
       <div class="readings">
         <div><small>Radar</small><b id="radar"></b></div>
         <div><small>Missile</small><b id="missile"></b></div>
@@ -1054,7 +1064,7 @@
       "updates",
       "version",
     ])
-      text(id, data[id]);
+      text(id, id === "ship" && page === 0 ? data.shipLabel || data.ship : data[id]);
     text("misl", "MISL   •   " + data.misl);
     text(
       "connection",
@@ -1062,6 +1072,21 @@
     );
     el("connection").classList.toggle("offline", !data.connected);
     if (page === 0) {
+      const heading = el("ship");
+      heading.style.fontSize = heading.textContent.length > 27 ? "40px" : "";
+      const art = el("shipArt");
+      const src = data.shipArt || "";
+      if ((art.dataset.src || "") !== src) {
+        art.hidden = true;
+        art.dataset.src = src;
+        art.removeAttribute("src");
+        if (src) {
+          art.src = src;
+          art.decode().then(() => {
+            if (art.dataset.src === src && art.isConnected) art.hidden = false;
+          }).catch(() => {}); // Missing artwork leaves the readings and name visible.
+        }
+      }
       text("flare",data.counts[0]);
       text("noise",data.counts[1]);
       text("cap", data.monitoring ? data.reading : data.status);
@@ -1098,6 +1123,7 @@
     const scale = Math.min(innerWidth / 1160, innerHeight / 750);
     main.style.width = Math.ceil(innerWidth / scale) + "px";
     main.style.height = Math.ceil(innerHeight / scale) + "px";
+    main.style.setProperty("--orbit-height", main.style.height);
     main.style.transform = "scale(" + scale + ")";
   }
   onresize = fit;

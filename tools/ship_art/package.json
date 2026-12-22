@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "scripts": {"bundle": "esbuild scene.js --bundle --outfile=scene.bundle.js"},
+  "dependencies": {"three": "0.171.0", "esbuild": "0.28.2"}
+}

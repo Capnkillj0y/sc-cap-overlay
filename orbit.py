@@ -9,6 +9,7 @@ import tkinter as tk
 from pathlib import Path
 
 from telemetry import STATES
+from ship_art import PACK, ShipArt
 
 HOST = "orbit.example"
 PAGE = f"https://{HOST}/orbit.html"
@@ -228,12 +229,15 @@ class Orbit:
         web.Settings.IsWebMessageEnabled = True
         from Microsoft.Web.WebView2.Core import CoreWebView2HostResourceAccessKind
 
-        # Expose only the packaged page, never the app or user data directories.
+        # Expose only the page and selected assets, never the app or user data directories.
         self.assets = tempfile.TemporaryDirectory(
             prefix="orbit-", ignore_cleanup_errors=True
         )
         html = Path(self.module.bundled_resource("orbit.html")).read_bytes()
         (Path(self.assets.name) / "orbit.html").write_bytes(html)
+        planet = Path(self.module.bundled_resource("assets/orbit-planet.png"))
+        (Path(self.assets.name) / "planet.png").write_bytes(planet.read_bytes())
+        self.ship_art = ShipArt(self.module.bundled_resource(PACK), self.assets.name)
         web.SetVirtualHostNameToFolderMapping(
             HOST, self.assets.name, CoreWebView2HostResourceAccessKind.Deny
         )
@@ -389,6 +393,8 @@ class Orbit:
 
     def sync(self):
         value = snapshot(self.app, self.module.__version__)
+        value["shipArt"] = self.ship_art.select(self.app.rwr.current[0])
+        value["shipLabel"] = self.ship_art.display_name
         if value != self.previous:
             # Send the changelog only on first render, never on telemetry refresh.
             payload = value

@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+from ship_art import PACK
 from updater import ASSET, sha256_file, valid_repo, version_tuple
 
 SETUP_ASSET = 'RWR-X-Setup.exe'
@@ -39,6 +40,11 @@ def main():
     os.chdir(root)
     version=re.search(r'^__version__ = "([^"]+)"',Path('sc_capacitor_ocr.py').read_text(encoding='utf-8'),re.M).group(1)
     version_tuple(version)
+    packs = sorted(Path(PACK).glob('*.zip'))
+    if not packs:
+        raise FileNotFoundError('Missing ship artwork archives')
+    if not Path('assets/orbit-planet.png').is_file():
+        raise FileNotFoundError('Missing Overview planet')
     if args.repository:
         if not valid_repo(args.repository): raise ValueError('Use owner/repository.')
         Path('update_config.json').write_text(json.dumps({'repository':args.repository,'check_on_startup':True},indent=2),encoding='utf-8')
@@ -58,6 +64,9 @@ def main():
         cmd += ['--add-data', f'{notes.as_posix()};releases']
         for name in ('orbit.html','sc_capacitor.ico','sc_capacitor_icon.png','glass_cockpit_skin.png','update_config.json'):
             cmd+=['--add-data',name+';.']
+        for pack in packs:
+            cmd += ['--add-data', f'{pack.as_posix()};{PACK}']
+        cmd += ['--add-data', 'assets/orbit-planet.png;assets']
         cmd += ['--add-data', 'assets/Orbitron.ttf;assets', '--add-data', 'assets/Orbitron-OFL.txt;assets']
         cmd += ['--add-data', 'assets/Radar-Chirp.wav;assets',
                 '--add-data', 'assets/Altitude.wav;assets', '--add-data', 'assets/PullUp.wav;assets']

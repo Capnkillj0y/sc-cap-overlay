@@ -1,0 +1,1147 @@
+{
+  "aegs_avenger_stalker": {
+    "name": "Avenger Stalker",
+    "source": "3D",
+    "sha256": "efb2e8b4b70f7b25a4bdae686795844a0db7a8151d331c031e36e79e672e8a58"
+  },
+  "aegs_avenger_titan": {
+    "name": "Avenger Titan",
+    "source": "3D",
+    "sha256": "31b2d362643d48c62d317168b7faa44656ab07c1c336ea106e5639631f3359f8"
+  },
+  "aegs_avenger_titan_renegade": {
+    "name": "Avenger Titan Renegade",
+    "source": "3D",
+    "sha256": "2aff923bab364c8a970cf4a56217833e16a77f383b980bdc89c5f1a7f20ad66c"
+  },
+  "aegs_avenger_warlock": {
+    "name": "Avenger Warlock",
+    "source": "3D",
+    "sha256": "73969fd95469e1ef21d4821c88c4745e017a6b46103fa053df00fc3d887570c6"
+  },
+  "aegs_eclipse": {
+    "name": "Eclipse",
+    "source": "3D",
+    "sha256": "293fd829925f754c6228be6f909d387824b06972788b92c1d13079291b767a77"
+  },
+  "aegs_gladius": {
+    "name": "Gladius",
+    "source": "3D",
+    "sha256": "8267b5d3f97ffa0843a8e96d15fdcfb4e270e22b792367c18ce938e25636a965"
+  },
+  "aegs_gladius_pir": {
+    "name": "Gladius Pirate Edition",
+    "source": "3D",
+    "sha256": "a81a0c455963691c6ffbd7ead5b5f7a045157960656762817fa375fc2837bbdf"
+  },
+  "aegs_gladius_valiant": {
+    "name": "Gladius Valiant",
+    "source": "3D",
+    "sha256": "a81a0c455963691c6ffbd7ead5b5f7a045157960656762817fa375fc2837bbdf"
+  },
+  "aegs_hammerhead_gs": {
+    "name": "Hammerhead",
+    "source": "3D",
+    "sha256": "7b04443f2888883f46219bd635c5268e8f5893e645ce361ec7dcfdaca27b9e12"
+  },
+  "aegs_idris_m_pu": {
+    "name": "Idris-M",
+    "source": "3D",
+    "sha256": "de10f77de9c27736865422475a4d9bb756be0a916f9be1702af5bc4854b11470"
+  },
+  "aegs_idris_p": {
+    "name": "Idris-P",
+    "source": "3D",
+    "sha256": "50f7681f2d6fc544751bd1fb43928bf88d2f5b554c2f74377a6956b371aec839"
+  },
+  "aegs_javelin": {
+    "name": "Javelin",
+    "source": "3D",
+    "sha256": "68ce455bab0428f6f90a560eda39a431fad86fba55c7be18e608957ee2a955f6"
+  },
+  "aegs_reclaimer": {
+    "name": "Reclaimer",
+    "source": "3D",
+    "sha256": "f67b893c72495d7113c22e35db758db8f63759c52be39a6d3b4a3916ff87c238"
+  },
+  "aegs_redeemer": {
+    "name": "Redeemer",
+    "source": "3D",
+    "sha256": "954ad798f599e5451acee4d1b4d762f6061b0da69f89536c2d73bc0f26cd2a48"
+  },
+  "aegs_retaliator": {
+    "name": "Retaliator",
+    "source": "3D",
+    "sha256": "b85159dbacfd8908d0c0a3dc9e8665aeadc4ff600e61f95c10f1b334db08251c"
+  },
+  "aegs_sabre": {
+    "name": "Sabre",
+    "source": "3D",
+    "sha256": "63846b5968f8ac12220466a7abe57986837a10ac1d5cceb07d1ba59718bc8def"
+  },
+  "aegs_sabre_comet": {
+    "name": "Sabre Comet",
+    "source": "3D",
+    "sha256": "fb55354bf8e1fcb8e51f48c9331c9bb703f3bc3653c1fc27301e84dcd9e1ac28"
+  },
+  "aegs_sabre_firebird": {
+    "name": "Sabre Firebird",
+    "source": "3D",
+    "sha256": "1ed4c4f0ad6a7c9a3d65016157c859c8e1d9a33b6dc5f64018ac48b85ce7ec38"
+  },
+  "aegs_sabre_peregrine": {
+    "name": "Sabre Peregrine",
+    "source": "3D",
+    "sha256": "0e5ab9a3c595fce059e818b75b1c2f4810a34775588e11467ca308a274265639"
+  },
+  "aegs_sabre_raven": {
+    "name": "Sabre Raven",
+    "source": "3D",
+    "sha256": "b523655b3013baee6f3481c5b42aa8b8cdab40201b091a622ee3142d57fea002"
+  },
+  "aegs_sabre_raven_ex": {
+    "name": "Sabre Raven EX",
+    "source": "3D",
+    "sha256": "2c129f1efd0f35196bf29ec9e44120e77af2008307e7e1a06b7a49afef90f3d2"
+  },
+  "aegs_tiburon": {
+    "name": "Tiburon",
+    "source": "3D",
+    "sha256": "b62137d161b060f743d1c344f47226e17642ae9b15d4593f24a863ce5c98f631"
+  },
+  "aegs_vanguard": {
+    "name": "Vanguard Warden",
+    "source": "3D",
+    "sha256": "23a5cd6e7911141ed794d569726312b70a122489a83b6c686392343ad48f99ad"
+  },
+  "aegs_vanguard_harbinger": {
+    "name": "Vanguard Harbinger",
+    "source": "3D",
+    "sha256": "7c5ad5ce09d09621c5c9ccc8594f61f23afebd28d691a7303a45d8e3b4171d49"
+  },
+  "aegs_vanguard_hoplite": {
+    "name": "Vanguard Hoplite",
+    "source": "3D",
+    "sha256": "e6e8d55803c00dfc0c0cfc82e2f480ef8653b13d09fbe866550dd13db45f14f6"
+  },
+  "aegs_vanguard_sentinel": {
+    "name": "Vanguard Sentinel",
+    "source": "3D",
+    "sha256": "963ce8ab923cf33670e3c2d953badcf5ce1aaaa79be68dc193124e3cda4ed9fe"
+  },
+  "anvl_arrow": {
+    "name": "Arrow",
+    "source": "3D",
+    "sha256": "4c2dd8b6a62828d09e918f218c9e9d68ae7cb0046b118202a585d61a3b665d68"
+  },
+  "anvl_asgard": {
+    "name": "Asgard",
+    "source": "3D",
+    "sha256": "d784733e6a93ae9b42faa124499c2dd4ca1402f4fa1cca1e142c0802c2d9b8c0"
+  },
+  "anvl_auxilia": {
+    "name": "HM6 Auxilia",
+    "source": "3D",
+    "sha256": "72bbde04f7d3bd3d5390afdafa96ace6d6df38e861ca250b9d142b9f4432760d"
+  },
+  "anvl_ballista": {
+    "name": "HM6 Ballista",
+    "source": "3D",
+    "sha256": "9c8d94e0bed1e8b2e03440fc9571c99f3a7242a26f8e10b250c8c0afb256da0b"
+  },
+  "anvl_c8_pisces": {
+    "name": "C8 Pisces",
+    "source": "3D",
+    "sha256": "915c03179e733582a57d1d9f16e7a180401af27c4871240075faba2d5e3a2252"
+  },
+  "anvl_c8r_pisces": {
+    "name": "C8R Pisces",
+    "source": "3D",
+    "sha256": "e33877ab5c895d4e4d7e80a778d52cd259aecfdbe7339ee0eaa36c3252b543bb"
+  },
+  "anvl_c8x_pisces_expedition": {
+    "name": "C8X Pisces Expedition",
+    "source": "3D",
+    "sha256": "9e66ac47661b6b349544d0e3b1977ea4d0c21963000abc3bda3a419f98632bd9"
+  },
+  "anvl_carrack": {
+    "name": "Carrack",
+    "source": "3D",
+    "sha256": "243dff9fceb112a95e3bc5fe77f5d546a41528acbb66adb300300ceb31f03fa5"
+  },
+  "anvl_centurion": {
+    "name": "HM6 Centurion",
+    "source": "3D",
+    "sha256": "aa32fbcc1bf60c0fd4e56a312657f9744f80133d26fe4be2e6b0f7871fff5ab6"
+  },
+  "anvl_gladiator": {
+    "name": "Gladiator",
+    "source": "3D",
+    "sha256": "bb72e7c59b1b590040158bd70d722b186a77887fe012259d2db2935cd866a246"
+  },
+  "anvl_hawk": {
+    "name": "Hawk",
+    "source": "3D",
+    "sha256": "fc322ce4e845d59ff81e534fb5789eec50e1dad065ccd44c3185291cfc07c58a"
+  },
+  "anvl_hornet_f7a_mk1": {
+    "name": "F7A Hornet Mk I",
+    "source": "3D",
+    "sha256": "f4acb4b75e8181563f32a3ffa4572b2b32ae4aabe6f46137de63ef07c4f9f9b0"
+  },
+  "anvl_hornet_f7a_mk2": {
+    "name": "F7A Hornet Mk II",
+    "source": "3D",
+    "sha256": "6e5231a9b75724cefba3bd6ee8c8d365ead68b624df2e0c00d43ad744da99228"
+  },
+  "anvl_hornet_f7c": {
+    "name": "F7C Hornet Mk I",
+    "source": "3D",
+    "sha256": "b7c3b959a5e1d87ce616ef2cbd8ada5cdbb3d842296e6ae7515a5b4dd2385d48"
+  },
+  "anvl_hornet_f7c_mk2": {
+    "name": "F7C Hornet Mk II",
+    "source": "3D",
+    "sha256": "cef9d554bac39401249008d413cf90bef805e0cd9a95ab0763feae34e97dcb2e"
+  },
+  "anvl_hornet_f7c_wildfire": {
+    "name": "F7C Hornet Wildfire Mk I",
+    "source": "3D",
+    "sha256": "3c416e0fd4985829c3805a13a1f75736a0e55bb6f51871ba016fd8c1a4966c00"
+  },
+  "anvl_hornet_f7cm": {
+    "name": "F7C-M Super Hornet Mk I",
+    "source": "3D",
+    "sha256": "9646d366737f0f64964b3451eafddb3e34ae8b54570f2d88e25ff2a658aa8bc2"
+  },
+  "anvl_hornet_f7cm_heartseeker": {
+    "name": "F7C-M Super Hornet Heartseeker Mk I",
+    "source": "3D",
+    "sha256": "cf03ffb272a216f4269b71ebd04849a191068daff8373cce662b898796f43cc8"
+  },
+  "anvl_hornet_f7cm_mk2": {
+    "name": "F7C-M Super Hornet Mk II",
+    "source": "3D",
+    "sha256": "03dcab158e5601eb1c2d574f52e5f74a78a8134a0677fd33ab43265a236c0623"
+  },
+  "anvl_hornet_f7cr": {
+    "name": "F7C-R Hornet Tracker Mk I",
+    "source": "3D",
+    "sha256": "0be43ac57cc3d0e393680bef14e3a6d36302e3d481b4d8f51b7d5015ad3d3c2d"
+  },
+  "anvl_hornet_f7cr_mk2": {
+    "name": "F7C-R Hornet Tracker Mk II",
+    "source": "3D",
+    "sha256": "425fc8f757483f8f68553322728348fe7ebb7e35d535c9b1e5e073e4f52fbb52"
+  },
+  "anvl_hornet_f7cs": {
+    "name": "F7C-S Hornet Ghost Mk I",
+    "source": "3D",
+    "sha256": "2728dc3834256971d193fba7a0e4fbeb1945e26e5c7133cd0509271e45e51455"
+  },
+  "anvl_hornet_f7cs_mk2": {
+    "name": "F7C-S Hornet Ghost Mk II",
+    "source": "3D",
+    "sha256": "ea71b5060fd9243f2b14f3780961df3393087d9241ca51e47c3e07706a5ff235"
+  },
+  "anvl_hurricane": {
+    "name": "Hurricane",
+    "source": "3D",
+    "sha256": "436bae1d9f8b18def098aa706618a31e0adfb3ec064e210a0b6c4d8a4e09fa79"
+  },
+  "anvl_liberator": {
+    "name": "Liberator",
+    "source": "3D",
+    "sha256": "072a47f5cb7e5316cbc691fb064804b05da39f69ab8d87a6fc92b5a035154b21"
+  },
+  "anvl_lightning_f8c": {
+    "name": "F8C Lightning",
+    "source": "3D",
+    "sha256": "1f121ff6974ecf51458e4d2ff7b5286a01387bcf06be3e683d8df7a642509f3a"
+  },
+  "anvl_lightning_f8c_exec": {
+    "name": "F8C Lightning Executive Edition",
+    "source": "3D",
+    "sha256": "78445afbea24ef373ad10a3479641a556356af0720db874d5c2b64eedc4685d0"
+  },
+  "anvl_paladin": {
+    "name": "Paladin",
+    "source": "3D",
+    "sha256": "7d9e6ef657d72d31c1aa30b6bfb1f3fe3f8c1fa084965cfc3e808ea8e259818d"
+  },
+  "anvl_spartan": {
+    "name": "HM6 Spartan",
+    "source": "3D",
+    "sha256": "ef1609e133e954a101e015f3f6c88b7f4eee321d1b41b5ba4120594a3bdca777"
+  },
+  "anvl_terrapin": {
+    "name": "Terrapin",
+    "source": "3D",
+    "sha256": "119324b5d7483acb67c98813ce598e25d4ea59b9b04fc4aeec6996938669e083"
+  },
+  "anvl_terrapin_medic": {
+    "name": "Terrapin Medic",
+    "source": "3D",
+    "sha256": "388fc61117bfe8154a8dd7701ef2ddcda0733d7a411590bb7d5e7a4130511ca3"
+  },
+  "anvl_valkyrie": {
+    "name": "Valkyrie",
+    "source": "3D",
+    "sha256": "df8e64e6f4544fc71a2b362e39b457f57c399d420892a8ccb6caa2ce10d2d943"
+  },
+  "argo_atls": {
+    "name": "ATLS",
+    "source": "3D",
+    "sha256": "b18fec7ef5e20fe4b6b3ce072124c6489ccc38090235aee106c1f3ce8d2a0315"
+  },
+  "argo_atls_geo": {
+    "name": "ATLS GEO",
+    "source": "3D",
+    "sha256": "847c75bc945a485492809f3b9ced09587c5d478c9d4a74de350e96260a6a7516"
+  },
+  "argo_atls_geo_ikti_ntls": {
+    "name": "ATLS IKTI Akuma",
+    "source": "3D",
+    "sha256": "fb8a403c78eeba433be26e2c2b88eece2443198f9b840e996492628721c22fa0"
+  },
+  "argo_csv_cargo": {
+    "name": "CSV-SM",
+    "source": "3D",
+    "sha256": "b8aa148694c8efb3db553085f87a7bb401e4555dc5a172019ca8c8c1aca729c8"
+  },
+  "argo_mole": {
+    "name": "MOLE",
+    "source": "3D",
+    "sha256": "2fd5123be955173699fd1e0538461a9389d9c779c9a1b72257ab557980276797"
+  },
+  "argo_moth": {
+    "name": "MOTH",
+    "source": "3D",
+    "sha256": "b658c936a5ab75a87d5af1302081dabc9ddb2f570fd96ae29fc02382f01beafc"
+  },
+  "argo_mpuv_1t": {
+    "name": "MPUV",
+    "source": "3D",
+    "sha256": "7e76d4b227dbc8994e8a52120a5396615a40d85a3c8ca84983fb838e46253f5a"
+  },
+  "argo_raft": {
+    "name": "RAFT",
+    "source": "3D",
+    "sha256": "6b205e3d0b570383282a150cc5997df7a9ab539ff14f794d665b635c776a3cde"
+  },
+  "argo_srv": {
+    "name": "SRV",
+    "source": "3D",
+    "sha256": "d5b8882a56570943e677c8519565a733c74edf476d51259fb5a5eaca3638ca7d"
+  },
+  "banu_defender": {
+    "name": "Defender",
+    "source": "3D",
+    "sha256": "930990caef235a64260777f37e1394093fd08f3cfdd143005c1ca5d5dcefa695"
+  },
+  "cnou_hoverquad": {
+    "name": "HoverQuad",
+    "source": "3D",
+    "sha256": "332a7a2017378b7a3d12ebe81350d30996fd87684ee6f9386341e6424e82fdfb"
+  },
+  "cnou_mustang_alpha": {
+    "name": "Mustang Alpha",
+    "source": "3D",
+    "sha256": "8dca72ea285acbf6e1f503e8cfec9a617be18fc232be58ff1038b34035202326"
+  },
+  "cnou_mustang_beta": {
+    "name": "Mustang Beta",
+    "source": "3D",
+    "sha256": "2169b38a540eaea68882cec6b98cccc3ffa4e971886796c7df59d6820ba8d9fe"
+  },
+  "cnou_mustang_delta": {
+    "name": "Mustang Delta",
+    "source": "3D",
+    "sha256": "3d5c467b7e90853eb02214be8eb247086cdf679c9e89b4676424cdf898e848c8"
+  },
+  "cnou_mustang_gamma": {
+    "name": "Mustang Gamma",
+    "source": "3D",
+    "sha256": "b3f3fb57605bd992c630f392de45c2d98c4aaaf3a452082b788e76cd073cf1a9"
+  },
+  "cnou_mustang_omega": {
+    "name": "Mustang Omega",
+    "source": "3D",
+    "sha256": "2c96d4db245adaec2061bdaa18e7f586b73b465fbada99447e7df7d09d2b2be0"
+  },
+  "cnou_nomad": {
+    "name": "Nomad",
+    "source": "3D",
+    "sha256": "1db6b72af06273ddead4a57492e999afc1f722262905e430d23bc656d934243d"
+  },
+  "crus_intrepid": {
+    "name": "Intrepid",
+    "source": "3D",
+    "sha256": "1bb925e00c973520d08fc5a179d3cbdac90ce8f2311bf7459dcb602e433a7ffc"
+  },
+  "crus_spirit_a1": {
+    "name": "A1 Spirit",
+    "source": "3D",
+    "sha256": "facbb6c392162bf0925ece64a2d1cc421fc5de34028319eecdcfb4b4ccb3cec7"
+  },
+  "crus_spirit_c1": {
+    "name": "C1 Spirit",
+    "source": "3D",
+    "sha256": "39d0c7f70de9797660a106b5b314e68ca7690de343d9d43cc8863f1017371921"
+  },
+  "crus_star_runner": {
+    "name": "Mercury Star Runner",
+    "source": "3D",
+    "sha256": "247ae1ede741a7c717aba954fec7689dea47fdff976b00078b9b8dd09f12d60d"
+  },
+  "crus_starfighter_inferno": {
+    "name": "Ares Inferno",
+    "source": "3D",
+    "sha256": "cd7327f7fa79ce6d24a81856156c74b4c5d88223bc5b22b1b1a02ece9bcf70a0"
+  },
+  "crus_starfighter_ion": {
+    "name": "Ares Ion",
+    "source": "3D",
+    "sha256": "c4f83c79ce2f1c96b447d1df394b35fe37e7be4ccfccaf2757133a14ad280aee"
+  },
+  "crus_starlifter_a2": {
+    "name": "A2 Hercules",
+    "source": "3D",
+    "sha256": "c4aebfb0e9415fe9a5c4e13b50e9a140a75527764c6bef84d1565fddf2286ec6"
+  },
+  "crus_starlifter_c2": {
+    "name": "C2 Hercules",
+    "source": "3D",
+    "sha256": "e62a684dcec4dfbe0a0b7474eccdcc8b2383d0bfe854f7ae879bfcb4ef425596"
+  },
+  "crus_starlifter_m2": {
+    "name": "M2 Hercules",
+    "source": "3D",
+    "sha256": "c102ad1847b9bbf2cd4831864677728ce6ca09bbd303643d6939a5e5f0ce6f89"
+  },
+  "drak_buccaneer": {
+    "name": "Buccaneer",
+    "source": "3D",
+    "sha256": "2d497f2253b46b3b713227d7816f7e040f7a1ae0556612b3ddabaeacb9247ff4"
+  },
+  "drak_caterpillar": {
+    "name": "Caterpillar",
+    "source": "3D",
+    "sha256": "efb45ea6eb75852faab216dfae5726396a55b8ef28f284170c3f5f257fd6991f"
+  },
+  "drak_clipper": {
+    "name": "Clipper",
+    "source": "3D",
+    "sha256": "0b0c9e14f21029c4e89407a8f73e8f8b315039cf12aa3f24995aa0a5557442b5"
+  },
+  "drak_corsair": {
+    "name": "Corsair",
+    "source": "3D",
+    "sha256": "3fa3babe0eec8cfe96f4573b343976f9baf0a51d52e321624cad7c5930c9656b"
+  },
+  "drak_cutlass_black": {
+    "name": "Cutlass Black",
+    "source": "3D",
+    "sha256": "0f0feca88e11944ace90b25b62b053f469fceddbfc9fd66dd337e99c246ddd5a"
+  },
+  "drak_cutlass_blue": {
+    "name": "Cutlass Blue",
+    "source": "3D",
+    "sha256": "07a234e322d7e2c4a5627bdc3a166aab42e3f3f5e01e50c4ac83eeabf2cab08f"
+  },
+  "drak_cutlass_red": {
+    "name": "Cutlass Red",
+    "source": "3D",
+    "sha256": "81b0d937743821cc136769cf44962038aa764d70618470190b9664600b80cd05"
+  },
+  "drak_cutlass_steel": {
+    "name": "Cutlass Steel",
+    "source": "3D",
+    "sha256": "127f121a0810d981a853e327a0ecac2af0e667b5a9dc328f30198898bccd5eab"
+  },
+  "drak_cutter": {
+    "name": "Cutter",
+    "source": "3D",
+    "sha256": "1f00b35fbe0d941eecaadfdab32a139c1a5c7dbf171bff5bd2587130bb9c1058"
+  },
+  "drak_cutter_rambler": {
+    "name": "Cutter Rambler",
+    "source": "3D",
+    "sha256": "29109846baa494dd28d0eda993f389d9334ae982cd7d91a5ab19a6b564f2e722"
+  },
+  "drak_cutter_scout": {
+    "name": "Cutter Scout",
+    "source": "3D",
+    "sha256": "152e78c2f08bc86d1198261afdb29b2ef24ca2c819dc636dd98f83191a2d3145"
+  },
+  "drak_dragonfly": {
+    "name": "Dragonfly Black",
+    "source": "3D",
+    "sha256": "b8fc90d9e658653c128c9e9ac1f40262e9fc0043ac3006e2fa99fddc32a58e0b"
+  },
+  "drak_dragonfly_pink": {
+    "name": "Dragonfly Starkitten Edition",
+    "source": "3D",
+    "sha256": "c466281944711def17a0bfe89cdb3cdc5f7fb8f23ee05f2ee53c947e17cfb037"
+  },
+  "drak_dragonfly_yellow": {
+    "name": "Dragonfly Yellowjacket",
+    "source": "3D",
+    "sha256": "5c486eeb1b7fafc9f61e813b8b78569296de5c36d7ae3d67fedbf836ff68bafe"
+  },
+  "drak_golem": {
+    "name": "Golem",
+    "source": "3D",
+    "sha256": "83fe8e157bf86c64dd3c0879f128bc9138242eb7b97db33c25833096d6ef3e47"
+  },
+  "drak_golem_ox": {
+    "name": "Golem OX",
+    "source": "3D",
+    "sha256": "8c67bb3ad44d3825150ce1aabaade3b887de4ea0a57c3d4a7d152471cd7a38ed"
+  },
+  "drak_herald": {
+    "name": "Herald",
+    "source": "3D",
+    "sha256": "fdcbd1edb183755f6c352dc67642e636f38a37f8e4594b431ca6cbd178ba838a"
+  },
+  "drak_ironclad": {
+    "name": "Ironclad",
+    "source": "3D",
+    "sha256": "81cfba027fccce6a9d0cfc0d915f5b02809f1274c01e531b650913412c76b75a"
+  },
+  "drak_ironclad_assault": {
+    "name": "Ironclad Assault",
+    "source": "3D",
+    "sha256": "50ce55fd0a5fbf58d66d44ecbe2e059e8baaa33a80cc4b208a1561870de62666"
+  },
+  "drak_marauder": {
+    "name": "Marauder",
+    "source": "3D",
+    "sha256": "14800a160f3a46341da1bb37405b3b117ebb9a0cfaa5789e90ce535cc626246c"
+  },
+  "drak_mule": {
+    "name": "Mule",
+    "source": "3D",
+    "sha256": "25a0701477c4665a5391336d7903cee5a82aabe79883c3e5497570a3cfd3efd1"
+  },
+  "drak_pitbull": {
+    "name": "Pitbull",
+    "source": "3D",
+    "sha256": "f507a89f89147b41520426ae43988dffa455b4a4aac61152a9bd779309bda744"
+  },
+  "drak_vulture": {
+    "name": "Vulture",
+    "source": "3D",
+    "sha256": "d9252d799d74f886ee422c4afb741a1a6ad9ebdbd43e94360ef9a9eec7d0f91a"
+  },
+  "espr_prowler": {
+    "name": "Prowler",
+    "source": "3D",
+    "sha256": "5a1d9d33859f36bd73a0694e410ca64119b3141b7add8e7bf439bdf75456492b"
+  },
+  "espr_prowler_utility": {
+    "name": "Prowler Utility",
+    "source": "3D",
+    "sha256": "2bdf89d3896b4c8a88379521e1b014df4a26cef1abddab711ec6b7f401a97470"
+  },
+  "espr_talon": {
+    "name": "Talon",
+    "source": "3D",
+    "sha256": "ef5c09653efbf1efc7aab57638b9136aac50ea96d217d5a6387c3cd8a0087e90"
+  },
+  "espr_talon_shrike": {
+    "name": "Talon Shrike",
+    "source": "3D",
+    "sha256": "cc7e379c4b1175ac00c4484ae86d075bc0e8117cc30fc7dff572e4443898baf2"
+  },
+  "gama_hyun": {
+    "name": "Hy\u016bn",
+    "source": "3D",
+    "sha256": "1f1128ff4a207c3d3a52c9aad3b58d98434a01ffb6af2920c86dc92340a0220c"
+  },
+  "gama_railen": {
+    "name": "Railen",
+    "source": "3D",
+    "sha256": "6e559dc378b54d82361fbcf4ac6d1496ca117fcbc60c30a0ac2465972784454c"
+  },
+  "gama_syulen": {
+    "name": "Syulen",
+    "source": "3D",
+    "sha256": "26f35e1141590e5bcbd7da6572626d810f408d1fa9193fc50db6a754f1fa1bff"
+  },
+  "gama_tyilui": {
+    "name": "Tyilui",
+    "source": "3D",
+    "sha256": "af81e174ab70339afb8415c94eea3750a124f686fcd8a3ddaa84e96d635b159d"
+  },
+  "glsn_basher": {
+    "name": "Basher",
+    "source": "3D",
+    "sha256": "9d1e5eeff584fa3cc9921162524dc6693d6268f5756a622d1ead4d3a98c91c5c"
+  },
+  "glsn_shiv": {
+    "name": "Shiv",
+    "source": "3D",
+    "sha256": "58695d22c6928b0950db83f2503a87981d068cce56d0b8c4282ebc365968c05a"
+  },
+  "grin_mdc": {
+    "name": "MDC",
+    "source": "3D",
+    "sha256": "64e9e269f7d79ba9f23694d02ac0f1319f701d650bbbd8cead6288dee8d1013f"
+  },
+  "grin_mfc": {
+    "name": "MFC",
+    "source": "3D",
+    "sha256": "aa1fd1bec5431294a565d6a133f67857d526c40acac09c9c164ee372112676bf"
+  },
+  "grin_mtc": {
+    "name": "MTC",
+    "source": "3D",
+    "sha256": "92135a629360057749847da987fdae6680e4ccadf1260ffcc0d64c0f81a84a96"
+  },
+  "grin_ptv": {
+    "name": "PTV",
+    "source": "3D",
+    "sha256": "2a493ac33bac000c63f99c4a2e7e4394e67725b41e3761ed79132632b3664b96"
+  },
+  "grin_roc": {
+    "name": "ROC",
+    "source": "3D",
+    "sha256": "107bb1aca15467cae5805858b197d822f15d4a5fbfcd068b619aa450ac6b1fae"
+  },
+  "grin_roc_ds": {
+    "name": "ROC-DS",
+    "source": "3D",
+    "sha256": "d91e65711d7057878de2cded64d8b370339d5aab35758c7d0087d63628fd4823"
+  },
+  "grin_stv": {
+    "name": "STV",
+    "source": "3D",
+    "sha256": "e6cf6676d8f381b5128095a2223b7c058a843b9eff4bc302163127b4accb3f0e"
+  },
+  "grin_utv": {
+    "name": "UTV",
+    "source": "3D",
+    "sha256": "95f78836e2e83d670db4fc38558dbabec3e9312daa537d5dfbd56db7f9df7259"
+  },
+  "krig_l21_wolf": {
+    "name": "L-21 Wolf",
+    "source": "3D",
+    "sha256": "5134763a5954b90fc4f722642c7da8b0491f6092d23be123ec50b8a071d6f98b"
+  },
+  "krig_l22_alphawolf": {
+    "name": "L-22 Alpha Wolf",
+    "source": "3D",
+    "sha256": "ed5a566c4c41d94ee6c3fc2b3627f1894b2081332afcae4e6b38fb86ba7c589c"
+  },
+  "krig_p52_merlin": {
+    "name": "P-52 Merlin",
+    "source": "3D",
+    "sha256": "6993d8992675e7128de714fb671bd4037ca145587568cd27a94051ad81297881"
+  },
+  "krig_p72_archimedes": {
+    "name": "P-72 Archimedes",
+    "source": "3D",
+    "sha256": "ab9fde512457a2b4f1e2d005a2e06fa5f8c9d3052c91f17091fbe430396720ec"
+  },
+  "krig_s65_stingray": {
+    "name": "S-65 Stingray",
+    "source": "3D",
+    "sha256": "3028fff37016a86c763657a967c462ceb8b00e878526c18780a85ddcea70c738"
+  },
+  "misc_fortune": {
+    "name": "Fortune",
+    "source": "3D",
+    "sha256": "344ea543e00300c4a12b6492349b47fecd756c4a870f21d5f851bb6a61084e81"
+  },
+  "misc_freelancer": {
+    "name": "Freelancer",
+    "source": "3D",
+    "sha256": "bd3e6ece250268c61f6b9a437a5e79290835d07c471c471760339c076c2a4597"
+  },
+  "misc_freelancer_dur": {
+    "name": "Freelancer DUR",
+    "source": "3D",
+    "sha256": "a036e2569891eb01a2d4c36e8f01916dc0c5f5a85a3cfbb8111212ccd648e3e3"
+  },
+  "misc_freelancer_max": {
+    "name": "Freelancer MAX",
+    "source": "3D",
+    "sha256": "660919579a96991bcef97eb8560fdfa0c5a3446d6a185fb2f3280d81e37255e2"
+  },
+  "misc_freelancer_mis": {
+    "name": "Freelancer MIS",
+    "source": "3D",
+    "sha256": "b781f08a945fad0e35f2e30066a8e3a572baefee5a509feb5152f9fa1949578c"
+  },
+  "misc_fury": {
+    "name": "Fury",
+    "source": "3D",
+    "sha256": "853b5b2cabd3d42e9648bab8d6c04bf6cc4a487ba57ef4569016dcd39b98cb34"
+  },
+  "misc_fury_lx": {
+    "name": "Fury LX",
+    "source": "3D",
+    "sha256": "229265b49a0331004a0d30c7961a34f4cd5df16205f5b8112ff1fb582d2552cb"
+  },
+  "misc_fury_miru": {
+    "name": "Fury MX",
+    "source": "3D",
+    "sha256": "9cecb4fc267dd7e46337e0a620877e199fae038acaf1b8645a4b60e92b3342c8"
+  },
+  "misc_hull_a": {
+    "name": "Hull A",
+    "source": "3D",
+    "sha256": "60cfadcf641c69e85dc78309add1f65d56d90bebbcef2a4d073053c878e792fe"
+  },
+  "misc_hull_b": {
+    "name": "Hull B",
+    "source": "3D",
+    "sha256": "bf2272b98c0321a530a748968af28d0ee918cf9b5f7dc3c349a9da51cab4dda4"
+  },
+  "misc_hull_c": {
+    "name": "Hull C",
+    "source": "3D",
+    "sha256": "cf1d9218d794292c99b2d0945d38667cc67048293ceac820dfdd931dcb5abe5b"
+  },
+  "misc_prospector": {
+    "name": "Prospector",
+    "source": "3D",
+    "sha256": "ff3d8d3614985d29854e64ab894f882bb37bbc88c9f2bef9c956d97ed7bf55e8"
+  },
+  "misc_raptor": {
+    "name": "RAPTOR",
+    "source": "3D",
+    "sha256": "e2c3be632f5f41bf206bf85319213dcffd71c30dc54a4be0571c26992f41ff5f"
+  },
+  "misc_raptor_cargo": {
+    "name": "PELICAN",
+    "source": "3D",
+    "sha256": "55454350bbfbb7dffbb8d5abc2b49100903182d3a1315c50441e33bdc7142a82"
+  },
+  "misc_razor": {
+    "name": "Razor",
+    "source": "3D",
+    "sha256": "18a4b92d166158dc3c07a456b87d295926c39867e25f31e6cef10d73775a4ad6"
+  },
+  "misc_razor_ex": {
+    "name": "Razor EX",
+    "source": "3D",
+    "sha256": "cf94cc3861028a1b4926a86a3117310d7a8b9d5f138d95fa205ec5d937bdef6d"
+  },
+  "misc_razor_lx": {
+    "name": "Razor LX",
+    "source": "3D",
+    "sha256": "9fc894de025f156e5ba4671be796ba19bab97e870a18f59ea742e6e43f77e8aa"
+  },
+  "misc_reliant": {
+    "name": "Reliant Kore",
+    "source": "3D",
+    "sha256": "cbc7657a9d000a6d93930f4999748f692e0ab79b73dfe7a90eaa5cbae74382e5"
+  },
+  "misc_reliant_mako": {
+    "name": "Reliant Mako",
+    "source": "3D",
+    "sha256": "b1182de4ff7bb9aadef59cc0f507b5f073d0ff1fad00bae7343c50aff00415b7"
+  },
+  "misc_reliant_sen": {
+    "name": "Reliant Sen",
+    "source": "3D",
+    "sha256": "d04dcc9ae65fea7c6107930c2c5bdc3b1c0883cb00d09cf4e2195704c8392ae2"
+  },
+  "misc_reliant_tana": {
+    "name": "Reliant Tana",
+    "source": "3D",
+    "sha256": "2615381cd306bdd1d4f0e5da263f98f6fae5bd0f8a98b07188cafe2122854d5b"
+  },
+  "misc_starfarer": {
+    "name": "Starfarer",
+    "source": "3D",
+    "sha256": "0c7646404f96b466fe10bc710ea079be4b11cc3c13d403bc4f293fec0ee92b89"
+  },
+  "misc_starfarer_gemini": {
+    "name": "Starfarer Gemini",
+    "source": "3D",
+    "sha256": "7113b0dd9c28a79e664b8f83d0ece6382fde6475c19ca38f53aa6c6fb48e0fff"
+  },
+  "misc_starlancer_max": {
+    "name": "Starlancer MAX",
+    "source": "3D",
+    "sha256": "db803c0c4f46937ddfae0a2de4d71ce655f643773684bbbe3ebd4610a4f9b836"
+  },
+  "misc_starlancer_tac": {
+    "name": "Starlancer TAC",
+    "source": "3D",
+    "sha256": "4712609983b88939a5eaf24f2bb5e5eab378b07b0d712022bd23fda0610ac0cb"
+  },
+  "misc_starlite": {
+    "name": "Starlite",
+    "source": "3D",
+    "sha256": "3c9af88ec1a7135cae6223ac4ee5580b17ed75ae4a39fd6641ae0560ccbb9a1a"
+  },
+  "mrai_guardian": {
+    "name": "Guardian",
+    "source": "3D",
+    "sha256": "606cc3daa57b6a057832019d9ce9eab7cf8a00ee872077456fb4489727faee59"
+  },
+  "mrai_guardian_mx": {
+    "name": "Guardian MX",
+    "source": "3D",
+    "sha256": "b45ffd3275a6d287339162c756965f687f9a887ecc5a1423817808c6d69375bc"
+  },
+  "mrai_guardian_qi": {
+    "name": "Guardian QI",
+    "source": "3D",
+    "sha256": "b5171cc54d162284c33013e3078ac94f7bf3c30a2433d4152982c5a0b6ea37db"
+  },
+  "mrai_pulse": {
+    "name": "Pulse",
+    "source": "3D",
+    "sha256": "56bad2da2a52815581c87b83692b5d941f4a07b829d7313d04d0def70a06a38b"
+  },
+  "mrai_pulse_lx": {
+    "name": "Pulse LX",
+    "source": "3D",
+    "sha256": "eaccce5c9c85c7de60c91a2745a75b099360dc4cca8e7d7b10cc5c9482296a86"
+  },
+  "orig_100i": {
+    "name": "100i",
+    "source": "3D",
+    "sha256": "ea9ec00c4409b34a698c0c6ce3f2cefc3d115ec47ec3843fe3d3fd0f0b9912d3"
+  },
+  "orig_125a": {
+    "name": "125a",
+    "source": "3D",
+    "sha256": "96b8c0617f10a5daacae65b1c0490f1f38e835404c38e950df6f3c1fc2a48206"
+  },
+  "orig_135c": {
+    "name": "135c",
+    "source": "3D",
+    "sha256": "4f434be4f3bf42c2093d820c0ff7b1c421891c5448cb62e89b51a05693e80fe1"
+  },
+  "orig_300i": {
+    "name": "300i",
+    "source": "3D",
+    "sha256": "a42e524032c9e2050247531c63606899658896c0cbc017c5aa6d1fddda6da1e5"
+  },
+  "orig_315p": {
+    "name": "315p",
+    "source": "3D",
+    "sha256": "21f80fc477586c94a572bcc1ab7feb9675c00f1fee45fbf8461b29ce070fa6f5"
+  },
+  "orig_325a": {
+    "name": "325a",
+    "source": "3D",
+    "sha256": "1838ca3e8e67c1bfb8b4ca1dfb18f380556e3cd79481908c6b86305b8931682c"
+  },
+  "orig_350r": {
+    "name": "350r",
+    "source": "3D",
+    "sha256": "984119a1c37cb771bdd54369413bed6ce4cab634dd759fa64bb7a8bc90f9ca3f"
+  },
+  "orig_400i": {
+    "name": "400i",
+    "source": "3D",
+    "sha256": "602d58a3ba8ab56db1eee646c3a78d34e407d1c46ecfecc7c337cd9178059820"
+  },
+  "orig_600i": {
+    "name": "600i Explorer",
+    "source": "3D",
+    "sha256": "5f382fd8fbe15bec2c0943245946e85887f00315217560e71c60593ef92343dc"
+  },
+  "orig_600i_executive_edition": {
+    "name": "600i Executive-Edition",
+    "source": "3D",
+    "sha256": "d2a9bb1b665f64928e2e8892876ca544047974b31bfd45c179923147db2c383a"
+  },
+  "orig_600i_touring": {
+    "name": "600i Touring",
+    "source": "3D",
+    "sha256": "f4ab72ce092f24e5b08836ee0d6c05a57721f7520e59ac8684d07ea3b67b0c22"
+  },
+  "orig_85x": {
+    "name": "85X",
+    "source": "3D",
+    "sha256": "a39c9074316089fe5fc56229a53b21ada9b833403c04b09dd282a96915e450d3"
+  },
+  "orig_890jump": {
+    "name": "890 Jump",
+    "source": "3D",
+    "sha256": "5145a6b90e50e8b4f6a2e6444d7b1d05df9fa0f97da22b853869b594a4caa0c5"
+  },
+  "orig_m50": {
+    "name": "M50",
+    "source": "3D",
+    "sha256": "2e3b1496044a137a5cc82d839f6419df53f253ed8d888e7aca6595abbfc99071"
+  },
+  "orig_m60": {
+    "name": "M60",
+    "source": "3D",
+    "sha256": "f007fea2ed0781de44b50f293887a3fc40fa6df132e9cca5b68384a8364edae0"
+  },
+  "orig_m80": {
+    "name": "M80",
+    "source": "3D",
+    "sha256": "b928bbd8ddfdabfe23043690d5fda50646f1d4cb2bcfa8231b42d369fd2df758"
+  },
+  "orig_x1": {
+    "name": "X1",
+    "source": "3D",
+    "sha256": "6fffd49c796e08842030e01fa5a9ed85752b65fc965553f9f04e9c666264d2cf"
+  },
+  "orig_x1_force": {
+    "name": "X1 Force",
+    "source": "3D",
+    "sha256": "c6d06e39bb0cc74a5b4194fec104060bec7ff135b8bb8d1c3e138334c6ac65ba"
+  },
+  "orig_x1_velocity": {
+    "name": "X1 Velocity",
+    "source": "3D",
+    "sha256": "82a22dbf662c6de86253dbf740aea0dc3ac4c9fe3f137c8498a571208690fad5"
+  },
+  "rsi_apollo_medivac": {
+    "name": "Apollo Medivac",
+    "source": "3D",
+    "sha256": "3d30dbba90194e176f3876e0fb3f6ca17b60398bf182e347868683a7b80937a8"
+  },
+  "rsi_apollo_triage": {
+    "name": "Apollo Triage",
+    "source": "3D",
+    "sha256": "dab64c82c73880cd1a96850b2bfc5eb78824ff957602ac8d17ce281a3bccf905"
+  },
+  "rsi_aurora_gs_cl": {
+    "name": "Aurora Mk I CL",
+    "source": "3D",
+    "sha256": "ddb6e893a9edcffb0981d3b95c8b3a49baacf396aa40683ec316031078c3c1b5"
+  },
+  "rsi_aurora_gs_es": {
+    "name": "Aurora Mk I ES",
+    "source": "3D",
+    "sha256": "654e8e7f912e8c27c6a02fc5e8c001dc47d4c2235387a3276095cf23a99c6f3a"
+  },
+  "rsi_aurora_gs_ln": {
+    "name": "Aurora Mk I LN",
+    "source": "3D",
+    "sha256": "9cd5316bf3784289b382ea5251f14794270aa0f88f081f7550a0c02ac4ec0639"
+  },
+  "rsi_aurora_gs_lx": {
+    "name": "Aurora Mk I LX",
+    "source": "3D",
+    "sha256": "a2a1dd15f1464ab977e409f8d4cef4c469cb07ceba796e4134f10449abf82f5e"
+  },
+  "rsi_aurora_gs_mr": {
+    "name": "Aurora Mk I MR",
+    "source": "3D",
+    "sha256": "aec638c1404b10327a5599d337cd77e382534af9ac6ed9dee488c477973f5f60"
+  },
+  "rsi_aurora_gs_se": {
+    "name": "Aurora Mk I SE",
+    "source": "3D",
+    "sha256": "6990ef46132ca23957f403f5ead615c4a37fb51d7fe847612fabaf2e3fdf96d4"
+  },
+  "rsi_aurora_mk2": {
+    "name": "Aurora Mk II",
+    "source": "3D",
+    "sha256": "6d6da264203cb43ce8046091b34d98dad0c5a20380a700a71dd7223a0819c4d8"
+  },
+  "rsi_bengal_pu_ai_uee": {
+    "name": "Bengal",
+    "source": "3D",
+    "sha256": "207fa6c809e88ba47ccdce241485426601c1136d87db068569f5709989f41f84"
+  },
+  "rsi_constellation_andromeda_gs": {
+    "name": "Constellation Mk IV Andromeda",
+    "source": "3D",
+    "sha256": "ddaa3fa7564617836dad5a13d4a07474cf370ffe76eb963f77ad46b384e2d5e3"
+  },
+  "rsi_constellation_aquila_gs": {
+    "name": "Constellation Mk IV Aquila",
+    "source": "3D",
+    "sha256": "03d936653a9a542039d12bcee305e55d9b4fdce5fb5e3e969c1aaceae99ce760"
+  },
+  "rsi_constellation_mk5_centaurus": {
+    "name": "Constellation Mk V Centaurus",
+    "source": "3D",
+    "sha256": "de8ca462853f449a76084e1b708279fb0e3dc4509be5f2a90535a15b9327dec2"
+  },
+  "rsi_constellation_phoenix_gs": {
+    "name": "Constellation Mk IV Phoenix",
+    "source": "3D",
+    "sha256": "0a2aad6f50730b40e82115e36c8b76ef873b2e1bd27963bb1eaa54c7aa12da33"
+  },
+  "rsi_constellation_taurus_gs": {
+    "name": "Constellation Mk IV Taurus",
+    "source": "3D",
+    "sha256": "0b4444bde45351d00b7f3efd51534c39a4fe3a899a426fcc32dad8f6d9a14365"
+  },
+  "rsi_galaxy": {
+    "name": "Galaxy",
+    "source": "3D",
+    "sha256": "4fa7bdf71353e9cdd90df86cc88c179ba35d2e38504615c9d984552f9860164d"
+  },
+  "rsi_hermes": {
+    "name": "Hermes",
+    "source": "3D",
+    "sha256": "27f6ae2011329956e8471d58088cbcb31c572b58164b62500bd23ff798a2a26d"
+  },
+  "rsi_lynx": {
+    "name": "Lynx",
+    "source": "3D",
+    "sha256": "d32a7917b31d92af88fdd04b6fd50bb1c2d8f73675871056b55d5afc961768a5"
+  },
+  "rsi_mantis": {
+    "name": "Mantis",
+    "source": "3D",
+    "sha256": "2484cece2b557a7e60b48ae35b43facf2f5b822c9d151dad1c2882cf15f55672"
+  },
+  "rsi_meteor": {
+    "name": "Meteor",
+    "source": "3D",
+    "sha256": "ad963b077341217b8ed728a640cddbd8de9b473cdc70bc77cbb55a578ca09c7a"
+  },
+  "rsi_perseus": {
+    "name": "Perseus",
+    "source": "3D",
+    "sha256": "336046d257747c74c4c58ed65fcf0eefa71fddd8317f851416b6e51fe14bb011"
+  },
+  "rsi_polaris": {
+    "name": "Polaris",
+    "source": "3D",
+    "sha256": "a58d2cb01670c94ec9b485fb729259351ab02567aa87899bdd1fc25bc41caddb"
+  },
+  "rsi_salvation": {
+    "name": "Salvation",
+    "source": "3D",
+    "sha256": "f0cffb6f1ae4e1ce9c90ea061faaa833c352b185a8d92a549553b3682fc45532"
+  },
+  "rsi_scorpius": {
+    "name": "Scorpius",
+    "source": "3D",
+    "sha256": "7172edad43fd94adcab0900787caabea9fc0e10f3f047a63f34665ffdcf83379"
+  },
+  "rsi_scorpius_antares": {
+    "name": "Scorpius Antares",
+    "source": "3D",
+    "sha256": "a09cf22fe76bf5124c7d8d585f1bb73aaf8cb09f989b886250a5a3bf990107de"
+  },
+  "rsi_skylark": {
+    "name": "Skylark",
+    "source": "3D",
+    "sha256": "083251679392d605f14e5965633986a984f06cd0ea84648d0e5ae6de7332d93a"
+  },
+  "rsi_ursa_medivac": {
+    "name": "Ursa Medivac",
+    "source": "3D",
+    "sha256": "7e61a42ca20d0012261e61fbd5dee6ede354c0bc26b792838ba9c5027f099a2e"
+  },
+  "rsi_ursa_rover": {
+    "name": "Ursa",
+    "source": "3D",
+    "sha256": "a63e63e21e89bf84c676bc7336db3516ca38bbe59881d7617a86a0e09e3d5f0c"
+  },
+  "rsi_ursa_rover_emerald": {
+    "name": "Ursa Fortuna",
+    "source": "3D",
+    "sha256": "a5bf4cd0a16beb695849af0ee339501ecbb03f466c2c61c0158c17985d14781a"
+  },
+  "rsi_zeus_cl": {
+    "name": "Zeus Mk II CL",
+    "source": "3D",
+    "sha256": "ba2e8dc15db1929363867453008978d1b167fa87df33e02742ee28ba366438b6"
+  },
+  "rsi_zeus_es": {
+    "name": "Zeus Mk II ES",
+    "source": "3D",
+    "sha256": "c76c40674cc6decd5f9cca69fb9816bf1491d0a78a114693748e9d00f9856261"
+  },
+  "tmbl_cyclone": {
+    "name": "Cyclone",
+    "source": "3D",
+    "sha256": "48012890ac3c768082e360103d1ebb3c5a0f0ff2dfc25c95a4790d42edc706af"
+  },
+  "tmbl_cyclone_aa": {
+    "name": "Cyclone AA",
+    "source": "3D",
+    "sha256": "9e4d6d84361edb8bbf4962eef77c9f60b8bea74a989189daa1c995ad8536e679"
+  },
+  "tmbl_cyclone_mt": {
+    "name": "Cyclone MT",
+    "source": "3D",
+    "sha256": "1ff4c8f6777a51076bc98b87062ba9226eb575b651801e90d3822365e821b67d"
+  },
+  "tmbl_cyclone_rc": {
+    "name": "Cyclone RC",
+    "source": "3D",
+    "sha256": "4a293009c5041a5abe459a3a19ca994dbb020500d4ab118deba6479aa261945c"
+  },
+  "tmbl_cyclone_rn": {
+    "name": "Cyclone RN",
+    "source": "3D",
+    "sha256": "891f3753603238877def935224faa7fd00f3a4d05646ea11bb3e12e76454ff02"
+  },
+  "tmbl_cyclone_tr": {
+    "name": "Cyclone TR",
+    "source": "3D",
+    "sha256": "f5bb654b4100e0ccd983b416779465396c547bef3ecdbef4f8839c17cebc587c"
+  },
+  "tmbl_nova": {
+    "name": "Nova",
+    "source": "3D",
+    "sha256": "ecd0ad0a2054a1e35a1ad5b91c4dd3004802a9188a9d3b1f35364ea7b8d2e15e"
+  },
+  "tmbl_storm": {
+    "name": "Storm",
+    "source": "3D",
+    "sha256": "cbae7c198cc6ceda8539fbec7ee30df23b43a8696ee029a41f5e4e775332272b"
+  },
+  "tmbl_storm_aa": {
+    "name": "Storm AA",
+    "source": "3D",
+    "sha256": "f02a79ddc1a40ae3ad4395238cea9b5e031722769bfc1a0d6df3956a3f007150"
+  },
+  "vncl_blade": {
+    "name": "Blade",
+    "source": "3D",
+    "sha256": "6d7e8cf9f75281410bf1775be250bd8253cbdd2c28285f7d51c415e8c2462572"
+  },
+  "vncl_glaive": {
+    "name": "Glaive",
+    "source": "3D",
+    "sha256": "124b8343123a5caea3caf56d01bf62e99e55792c0759a1f121ad42c3dfd1940a"
+  },
+  "vncl_mauler": {
+    "name": "Mauler Destroyer",
+    "source": "3D",
+    "sha256": "f9f0160960380a8b86c5917627675c087c82f4430dac3b342335b5baf5d1755e"
+  },
+  "vncl_scythe": {
+    "name": "Scythe",
+    "source": "3D",
+    "sha256": "cda9fec7925d6862f83bc64f633dc1f12c71afb02e8aa5996d898d8c3ec934da"
+  },
+  "vncl_stinger": {
+    "name": "Stinger",
+    "source": "3D",
+    "sha256": "4404bac10c9a1e8d770c3338701e423b3ed43ec3ebea997dad11f7dd19e9f135"
+  },
+  "xian_nox": {
+    "name": "Nox",
+    "source": "3D",
+    "sha256": "28867c4b61fe8c72e6e53c35c59050377050ad183581d1739c9f604d7df0809f"
+  },
+  "xian_nox_kue": {
+    "name": "Nox Kue",
+    "source": "3D",
+    "sha256": "33c961d2c24a8c6b0f4f97aa43ab72702dcd3011ab57d8902aa8fd8cc56f90be"
+  },
+  "xian_scout": {
+    "name": "Khartu-al",
+    "source": "3D",
+    "sha256": "edcb78fa8bbd0ece8093c2d1c1d8e69f8d72866679ad0a088bdb4db4a1710e9e"
+  },
+  "xnaa_santokyai": {
+    "name": "San'tok.y\u0101i",
+    "source": "3D",
+    "sha256": "9bbfa0887377f0cd4e92534d9ff9d94ec17f7a61593eb13c8d48e7b050ce5b1d"
+  }
+}
