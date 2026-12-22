@@ -289,12 +289,7 @@
     --mut: #a6c5df;
     --r: 13px;
     --big: 24px;
-    background: radial-gradient(
-      ellipse at 60% 20%,
-      #114b81,
-      #062344 52%,
-      #020d1b 88%
-    );
+    background: #001029 url("planet.png") center 55% / cover no-repeat;
   }
   .five header {
     position: relative;
@@ -316,9 +311,12 @@
     background: #bceaff;
     border-radius: 24px;
   }
+  .five .card, .five .readings {
+    backdrop-filter: blur(22px);
+    background: linear-gradient(125deg, #193e6070, #081a3075);
+    border: 1px solid #b3ddff33;
+  }
   .five .card {
-    backdrop-filter: blur(28px);
-    background: linear-gradient(145deg, #112d4b88, #01132b66);
     box-shadow:
       inset 0 1px #ffffff0e,
       0 12px 48px #00081640;
@@ -343,28 +341,8 @@
   .five .live {
     color: #92f1dd;
   }
-  .planet {
-    position: absolute;
-    left: -32%;
-    width: 164%;
-    height: 190%;
-    border-radius: 50%;
-    transform: rotate(-11deg);
-    background:
-      radial-gradient(ellipse at 54% 0, #348ad360, transparent 28%), #031022;
-    box-shadow:
-      0 -2px 3px white,
-      0 -6px 12px #309dff,
-      0 -22px 60px #2676ee,
-      0 -60px 120px #86d6ff3b,
-      inset 0 9px 18px #86d6ff,
-      inset 0 32px 68px #145ab9;
-  }
   .five section {
     position: relative;
-  }
-  .five .planet {
-    top: 48%;
   }
   .five .warn {
     margin-top: 36px;
@@ -571,7 +549,6 @@
   .page .card {
     margin-top: 24px;
     padding: 24px;
-    background: #061b30ad;
   }
   .page h2,
   .page p {
@@ -635,7 +612,7 @@
     height:100%;display:flex;align-items:center;flex-direction:column;
     justify-content:space-between;padding:calc(var(--orbit-height)*.145 - 76px) 40px 32px;
   }
-  main.five:has(.overview) {background:#001029 url("planet.png") center 55% / cover no-repeat}
+
   .overview .identity {text-align:center;max-width:100%}
   .overview .shipArt {
     display:block; margin:13px auto 0; height:calc(var(--orbit-height)*.225);
@@ -648,8 +625,6 @@
   .readings {
     display:grid;grid-template-columns:1.35fr 1.45fr 1fr 1fr 1.35fr;
     width:min(100%,960px);padding:20px 0;border-radius:22px;
-    background:linear-gradient(125deg,#193e6070,#081a3075);
-    border:1px solid #b3ddff33;backdrop-filter:blur(22px);
   }
   .readings div {display:grid;gap:8px;text-align:center;align-items:center;grid-template-rows:16px 30px}
   .readings div+div {border-left:1px solid #a1d3fe33}
@@ -659,7 +634,6 @@
   .readings #missile.alert {color:#ff877f}
   .readings #missile.inactive {color:var(--mut)}
   .overview + #info {justify-content:center}
-  .planet {pointer-events:none}
   .five header {grid-row:1}
   .five section {grid-row:2;min-height:0}
   #info {grid-row:3}
@@ -940,26 +914,6 @@
     post("limit", [i, low[i]]);
     render();
   }
-  // Keep the star field mounted while the controls change.
-  main.innerHTML = (
-      '<div style="position:absolute;inset:0">' +
-      seq(
-        550,
-        (i) =>
-          '<i style="position:absolute;border-radius:50%;background:white;opacity:' +
-          (0.16 + ((i * 23) % 63) / 100) +
-          ";width:" +
-          (i % 5 ? 1 : 2) +
-          "px;aspect-ratio:1;left:" +
-          (((i * 167) % 1160) / 11.6) +
-          "%;top:" +
-          (((i * i * 17) % 367) / 6) +
-          '%"></i>',
-      ) +
-      "</div><div class=planet></div><div id=controls style='display:contents'></div>"
-    );
-  const controlsRoot = document.getElementById("controls");
-  const [stars, planet] = main.children;
   function header() {
     return (
       "<header>" +
@@ -1043,8 +997,7 @@
   }
   function render() {
     dismiss();
-    stars.hidden = planet.hidden = page === 0;
-    controlsRoot.innerHTML =
+    main.innerHTML =
       header() +
       (page === 1 ? receiver() : tools()) +
       "<div id=info><span id=note></span><span id=updates></span></div>";

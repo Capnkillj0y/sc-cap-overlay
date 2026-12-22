@@ -26,13 +26,38 @@ class WindowRegionTests(unittest.TestCase):
 class ManagedFrameTests(unittest.TestCase):
     def frame(self):
         frame=desktop.ManagedWindowFrame.__new__(desktop.ManagedWindowFrame)
-        frame.root=object();frame.handles=set();frame.callback=object();frame.subclass_id=123
+        frame._clip=None
+        frame.root=Mock();frame.handles=set();frame.callback=object();frame.subclass_id=123
         frame.get_long=Mock(return_value=0x80)
         frame.set_long=Mock()
         frame.user32=SimpleNamespace(SetWindowPos=Mock(return_value=1))
         frame.comctl32=SimpleNamespace(SetWindowSubclass=Mock(return_value=1),
             RemoveWindowSubclass=Mock(),DefSubclassProc=Mock(return_value=42))
         return frame
+    @patch.object(desktop, "window_handle", return_value=99)
+    @patch.object(desktop, "clear_region", return_value=True)
+    @patch.object(desktop, "set_rounded_region", return_value=True)
+    def test_corners_resize_maximize_and_restore(self, rounded, clear, handle):
+        frame = self.frame()
+        frame.handles.add(99)
+        frame.root.winfo_width.return_value = 990
+        frame.root.winfo_height.return_value = 650
+        frame.root.winfo_ismapped.return_value = False
+        frame.update_corners(False)
+        rounded.assert_not_called()
+        frame.root.winfo_ismapped.return_value = True
+        frame.update_corners(False)
+        frame.update_corners(False)
+        rounded.assert_called_once_with(99, (0, 0, 991, 651), 10)
+        frame.root.winfo_width.return_value = 1220
+        frame.update_corners(False)
+        rounded.assert_called_with(99, (0, 0, 1221, 651), 10)
+        frame.update_corners(True)
+        frame.update_corners(True)
+        clear.assert_called_once_with(99)
+        frame.update_corners(False)
+        self.assertEqual(rounded.call_count, 3)
+
     def test_attach_is_idempotent_and_keeps_taskbar_styles(self):
         frame=self.frame()
         with patch.object(desktop,'window_handle',return_value=99):

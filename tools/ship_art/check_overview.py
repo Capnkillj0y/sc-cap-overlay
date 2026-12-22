@@ -89,16 +89,22 @@ def exercise(tab, folder, captures):
     assert tab.locator('#log').inner_text() == 'First event'
     tab.evaluate("update({data:{log:'New event'}})")
     assert tab.locator('#log').inner_text() == 'New event'
-    tab.evaluate("go(1); window.firstStar = document.querySelector('main i'); go(2)")
-    assert tab.evaluate("firstStar && firstStar.isConnected")
     tab.evaluate("go(0)")
     image.wait_for(state='visible', timeout=5000)
     count = len(requests)
     for _ in range(35):
         select('AEGS_Gladius')
     assert count == len(requests)
+    def backdrop():
+        return tab.locator('main').evaluate('el => getComputedStyle(el).background')
+    overview = backdrop()
+    assert 'planet.png' in overview
     for page in [1,2,3,4,5,0]:
         tab.evaluate('n => go(n)', page)
+        assert backdrop() == overview
+        assert not tab.locator('main .planet, main i[style]').count()
+        if captures:
+            tab.screenshot(path=captures / f'tab-{page}.png')
     image.wait_for(state='visible', timeout=5000)
     report = json.loads((HERE / 'coverage.json').read_text(encoding='utf-8'))
     for key in report:

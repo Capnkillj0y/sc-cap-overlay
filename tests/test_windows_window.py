@@ -62,6 +62,19 @@ class WindowsWindowLifecycleTests(unittest.TestCase):
                 self.assertTrue(user.IsWindowVisible(hwnd))
                 from types import SimpleNamespace
                 surface=app.glass_surface
+                # Check the real outer window, including its non-client edges.
+                user.GetWindowRgnBox.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+                user.GetWindowRgnBox.restype = ctypes.c_int
+                bounds = wintypes.RECT()
+                def check_corners():
+                    self.assertEqual(user.GetWindowRgnBox(hwnd, ctypes.byref(bounds)), 3)
+                    self.assertLessEqual(abs(bounds.right - app.root.winfo_width()), 1)
+                    self.assertLessEqual(abs(bounds.bottom - app.root.winfo_height()), 1)
+                check_corners()
+                surface.maximize();pump()
+                self.assertEqual(user.GetWindowRgnBox(hwnd, ctypes.byref(bounds)), 0)
+                surface.maximize();pump()
+                check_corners()
                 background=surface.background
                 surface.drag=(15,15)
                 for x,y in ((100,100),(-100,100),(100,-20),(240,160)):

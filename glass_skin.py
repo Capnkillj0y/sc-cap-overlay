@@ -171,6 +171,7 @@ class Dashboard:
 
             self.native_frame = ManagedWindowFrame(root)
             root.bind("<Map>", self.mapped, add="+")
+            root.bind("<Configure>", self.configure_frame, add="+")
         self.background = bar = panel(root, BAR, pad=8)
         brand = label(
             bar, "  ◬   RWR-X    /    ADVANCED COMBAT WARNING SYSTEM", 15, CYAN, "left", True, True
@@ -622,6 +623,11 @@ class Dashboard:
     def mapped(self, event):
         if event.widget == self.root:
             self.native_frame.attach()
+            self.configure_frame(event)
+
+    def configure_frame(self, event=None):
+        if self.native_frame and (event is None or event.widget == self.root):
+            self.native_frame.update_corners(self.maximized)
 
     def begin_resize(self, e):
         self.resize = (
@@ -671,6 +677,7 @@ class Dashboard:
                 f"{self.root.winfo_screenwidth()}x{self.root.winfo_screenheight()-48}+0+0"
             )
             self.maximized = True
+        self.root.after_idle(self.configure_frame)
 
 
 def build(app, module):
