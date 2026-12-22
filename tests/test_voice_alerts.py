@@ -11,7 +11,7 @@ class TestVoice(unittest.TestCase):
         self.v = VoiceAlerts()
         self.audio = Mock()
         self.audio.clips = {("aegis", name): name for name in CLIPS}
-        for pack in ("anvil", "kruger"):
+        for pack in ("anvil", "kruger", "origin", "drake"):
             self.audio.clips.update({(pack, name): pack.title() + " " + name for name in CLIPS})
         self.audio.voice.get_busy.return_value = False
         self.frame = Frame()
@@ -53,8 +53,8 @@ class TestVoice(unittest.TestCase):
         for ship, power, reserve in [
             ("AEGS_Gladius", True, 1), ("AEGS_Gladius", False, 0),
             ("AEGS_Gladius", True, 0), ("AEGS_Gladius", True, 1),
-            ("ANVL_Arrow", True, .1), ("DRAK_Cutlass", True, .9),
-            ("DRAK_Cutlass", True, .1),
+            ("ANVL_Arrow", True, .1), ("MISC_Freelancer", True, .9),
+            ("MISC_Freelancer", True, .1),
         ]:
             self.state.class_name = ship
             self.state.power.powerplants = power
@@ -144,8 +144,8 @@ class TestVoice(unittest.TestCase):
         self.noise.amount = 1
         self.send(0.1)
         self.audio.voice.get_busy.return_value = True
-        self.state.class_name = "DRAK_Cutlass_Black"
-        self.state.manufacturer = "Drake Interplanetary"
+        self.state.class_name = "MISC_Freelancer"
+        self.state.manufacturer = "MISC"
         self.send(1)
         self.audio.voice.stop.assert_called_once()
         self.assertFalse(self.v.pending)
@@ -162,6 +162,14 @@ class TestVoice(unittest.TestCase):
             ("Arrow", "Anvil Aerospace", "Anvil"),
             ("KRIG_L21_Wolf", "", "Kruger"),
             ("Wolf", "Kruger Intergalactic", "Kruger"),
+            ("ORIG_300i", "Drake Interplanetary", "Origin"),
+            ("600i", "Origin Jumpworks", "Origin"),
+            ("DRAK_Cutlass_Black", "Origin Jumpworks", "Drake"),
+            ("Corsair", "Drake Interplanetary", "Drake"),
+            ("GLSN_Shiv", "", "Drake"),
+            ("GLSN_Basher", "Anvil Aerospace", "Drake"),
+            ("Shiv", "Grey’s Market", "Drake"),
+            ("Basher", "Greys Market", "Drake"),
         ]:
             with self.subTest(ship=ship):
                 self.audio.voice.reset_mock()
@@ -211,7 +219,8 @@ class TestVoice(unittest.TestCase):
 
     def test_assets(self):
         assets = dict(voice_assets())
-        self.assertEqual(len(assets), 21)
+        self.assertEqual(len(assets), 35)
+        self.assertEqual(len(list(voice_assets())), 35)
         for relative in assets.values():
             path = Path(__file__).resolve().parents[1] / relative
             self.assertGreater(path.stat().st_size, 0)

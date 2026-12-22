@@ -5,7 +5,10 @@ from pathlib import Path
 CRITICAL = 0.25
 RECOVERY = 0.05
 BOOST_RECOVERY = 0.15
-PACKS = {"AEGS": "aegis", "ANVL": "anvil", "KRIG": "kruger"}
+PACKS = {
+    "AEGS": "aegis", "ANVL": "anvil", "KRIG": "kruger",
+    "ORIG": "origin", "DRAK": "drake", "GLSN": "drake",
+}
 CLIPS = {
     "SHIELD DOWN": "shield_down.mp3",
     "SHIELD CRITICAL": "shield_critical.mp3",
@@ -23,6 +26,8 @@ def voice_pack(ship, maker):
     if separator and prefix in PACKS:
         return PACKS[prefix]
     name = maker.strip().casefold().split()
+    if "".join(c for c in maker.casefold() if c.isalpha()) in ("greysmarket", "greymarket"):
+        return "drake"
     if name and name[0] in PACKS.values():
         return name[0]
     return None
@@ -156,9 +161,12 @@ class VoiceAlerts:
 
 
 def voice_assets():
-    for pack in PACKS.values():
+    for pack in dict.fromkeys(PACKS.values()):
         for cue, filename in CLIPS.items():
-            yield (pack, cue), Path("assets", pack, filename)
+            path = Path("assets", pack, filename)
+            if pack in ("origin", "drake"):
+                path = path.with_suffix(".wav")
+            yield (pack, cue), path
 
 
 def load_clips(mixer):

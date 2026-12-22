@@ -1,10 +1,10 @@
 # RWR-X — Advanced Combat Warning System
 
-**Star Citizen · Windows x64 · v2.5.1**
+**Star Citizen · Windows x64 · v2.6.0**
 
 RWR-X gives fighter pilots audible radar, missile, shield and boost warnings, plus live flare and noise counts. It reads Star Citizen’s local telemetry and keeps monitoring while you switch tabs. Previously called SC Overlay.
 
-[Download the Windows installer](https://github.com/Capnkillj0y/sc-cap-overlay/releases/latest/download/RWR-X-Setup.exe) · [Release notes](releases/v2.5.1.md) · [Telemetry and audio guide](TELEMETRY.md)
+[Download the Windows installer](https://github.com/Capnkillj0y/sc-cap-overlay/releases/latest/download/RWR-X-Setup.exe) · [Release notes](releases/v2.6.0.md) · [Telemetry and audio guide](TELEMETRY.md)
 
 ## Get started
 
@@ -35,7 +35,7 @@ RWR-X interprets the game’s radar and missile indicators. A radar chirp alone 
 
 ### Ship voices and thresholds
 
-Boost, shield, flare and noise callouts use separate **ship-specific voices**. RWR-X automatically selects the **Aegis, Anvil or Kruger** voice pack based on your ship. Other manufacturers keep the standard tones and HUD warnings without borrowing another ship’s voice.
+Boost, shield, flare and noise callouts use separate **ship-specific voices**. RWR-X automatically selects the **Aegis, Anvil, Kruger, Origin or Drake** voice pack based on your ship. Grey’s Market ships use Drake’s voice. Other manufacturers keep the standard tones and HUD warnings without borrowing another ship’s voice.
 
 - The first reading sets a baseline. Voice alerts play on subsequent drops. Switching ships clears pending speech.
 - Under **RWR Setup → Alert thresholds**, set either ammo limit to zero for depleted warnings only. Powering down clears countermeasure warnings while keeping counts visible.
