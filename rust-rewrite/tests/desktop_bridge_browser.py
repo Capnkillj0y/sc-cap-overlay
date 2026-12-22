@@ -27,7 +27,7 @@ def run(chromium):
             tab=browser.new_page(viewport={"width":1160,"height":750})
             errors=[]
             tab.on("pageerror",lambda e:errors.append(str(e)))
-            tab.add_init_script("window.sent=[]; window.ipc={postMessage:raw=>sent.push(JSON.parse(raw))};"+bridge)
+            tab.add_init_script("window.sent=[]; window.chrome=window.chrome||{}; window.chrome.webview={postMessage:raw=>sent.push(JSON.parse(raw))};"+bridge)
             def serve(route):
                 url=route.request.url
                 if url=="http://rwr.localhost/orbit.html":
@@ -51,6 +51,8 @@ def run(chromium):
             assert tab.evaluate("sent.at(-1)")=={"action":"limit","value":[0,11]}
             tab.evaluate("go(0)")
             assert tab.locator("#flare").inner_text()=="48"
+            assert tab.locator(".readings > div > small").all_text_contents()==["Radar","Missile","Flare","Noise"]
+            assert tab.evaluate("Array.from(document.querySelectorAll('.readings > div')).every((el, _, tiles) => Math.abs(el.getBoundingClientRect().top - tiles[0].getBoundingClientRect().top) < 1)")
             tab.evaluate("window.__rwrReceive({updates:'Checking for updates'})")
             assert tab.locator("#flare").inner_text()=="48"
             assert tab.locator("#updates").inner_text()=="Checking for updates"
@@ -61,6 +63,7 @@ def run(chromium):
             tab.get_by_role("button",name="FLARE LOW",exact=True).click()
             assert tab.evaluate("sent.at(-1)")=={"action":"preview","value":1}
             tab.evaluate("go(5)")
+            assert tab.get_by_text("Awaiting telemetry implementation from CIG.",exact=True).is_visible()
             tab.get_by_role("button",name="Updates",exact=True).click()
             assert tab.evaluate("sent.at(-1).action")=="updates"
             assert not errors,errors

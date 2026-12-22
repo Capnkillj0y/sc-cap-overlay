@@ -31,6 +31,7 @@ writable. The old EXE is retained as a .previous file and restored if the
 updated app fails its first-paint check. GitHub releases must include the EXE
 and its matching .sha256 file; workflow artifacts alone are not releases.
 
+Weapon capacitor monitoring is awaiting telemetry implementation from CIG.
 Capacitor OCR and screen capture are deliberately left in the Python version.
 Uninstall through Windows Installed Apps. This removes the installed executable,
 shortcuts and previous EXE backup, leaving preview settings and saved credentials

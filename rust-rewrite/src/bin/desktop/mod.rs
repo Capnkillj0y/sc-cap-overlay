@@ -150,7 +150,7 @@ pub fn run(
     };
     // Put the bridge in the local document before its first inline script.
     // WebView2 initialization scripts can race the document on older Wry versions.
-    let html = rwr_x_core::preview_ui::html().replacen(
+    let html = (if smoke { rwr_x_core::preview_ui::smoke_html() } else { rwr_x_core::preview_ui::html() }).replacen(
         "<script>", &format!("<script>{BRIDGE}</script><script>"), 1,
     );
     let mut context = WebContext::new(Some(data.join("webview")));
