@@ -1,8 +1,9 @@
 import unittest
-from unittest.mock import Mock
+import json
+from unittest.mock import Mock, patch
 from pathlib import Path
 from PIL import Image
-from orbit import dispatch, snapshot, MAPPINGS, LIMITS
+from orbit import Orbit, dispatch, snapshot, MAPPINGS, LIMITS
 
 
 class TestOrbit(unittest.TestCase):
@@ -14,7 +15,7 @@ class TestOrbit(unittest.TestCase):
             self.r.values.values(), ["Lock", "Inbound", "5", "1", "25", "0", "0"]
         ):
             control.get.return_value = value
-        self.r.log.get.return_value = ()
+        self.r.recent_log = ""
         self.r.hud_enabled = True
 
     def send(self, key, value=None):
@@ -88,6 +89,24 @@ class TestOrbit(unittest.TestCase):
         self.r.key.get.assert_not_called()
         self.r.current = ("", "", "Offline")
         self.assertEqual(snapshot(self.app, "test")["counts"], ["—", "—"])
+
+    @patch("orbit.snapshot")
+    def test_only_changes_cross_the_bridge(self, snapshot):
+        orbit = Orbit.__new__(Orbit)
+        orbit.app = self.app
+        orbit.module = Mock(__version__="test")
+        orbit.previous = None
+        orbit.core = Mock()
+        orbit.ship_art = Mock(display_name="Gladius")
+        orbit.ship_art.select.return_value = "ship.webp"
+        self.r.current = ("AEGS_Gladius", "Aegis", "nominal")
+        self.app.updater.notes = Mock(text="Notes", version="test", automatic=True)
+        snapshot.side_effect = [dict(reading=n, log="history") for n in ("8", "8", "7")]
+        for _ in range(3):
+            orbit.sync()
+        first, second = orbit.core.PostWebMessageAsJson.call_args_list
+        self.assertEqual(json.loads(first.args[0])["log"], "history")
+        self.assertEqual(json.loads(second.args[0]), {"reading": "7"})
 
     def test_icons(self):
         with Image.open(

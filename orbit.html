@@ -940,8 +940,8 @@
     post("limit", [i, low[i]]);
     render();
   }
-  function header() {
-    const backdrop = page === 0 ? "" : (
+  // Keep the star field mounted while the controls change.
+  main.innerHTML = (
       '<div style="position:absolute;inset:0">' +
       seq(
         550,
@@ -956,10 +956,13 @@
           (((i * i * 17) % 367) / 6) +
           '%"></i>',
       ) +
-      "</div><div class=planet></div>"
+      "</div><div class=planet></div><div id=controls style='display:contents'></div>"
     );
+  const controlsRoot = document.getElementById("controls");
+  const [stars, planet] = main.children;
+  function header() {
     return (
-      backdrop + "<header>" +
+      "<header>" +
       brand +
       nav() +
       "<div class=grow></div>" +
@@ -1039,7 +1042,9 @@
     field.value = "";
   }
   function render() {
-    main.innerHTML =
+    dismiss();
+    stars.hidden = planet.hidden = page === 0;
+    controlsRoot.innerHTML =
       header() +
       (page === 1 ? receiver() : tools()) +
       "<div id=info><span id=note></span><span id=updates></span></div>";
@@ -1135,7 +1140,7 @@
       return;
     }
     const first = !data;
-    data = e.data;
+    data = first ? e.data : Object.assign(data, e.data);
     if (first) {
       post("received");
       low = data.low;

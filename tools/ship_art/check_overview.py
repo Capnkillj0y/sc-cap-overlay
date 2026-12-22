@@ -81,6 +81,18 @@ def exercise(tab, folder, captures):
     select('FAKE_TestShip')
     assert title.inner_text() == 'TestShip'
     select('AEGS_Gladius')
+    tab.evaluate("update({data:{counts:[9,1], log:'First event'}})")
+    assert tab.locator('#flare').inner_text() == '9'
+    assert title.inner_text() == art.display_name
+    assert image.is_visible()
+    tab.evaluate("go(4); update({data:{reading:'12'}})")
+    assert tab.locator('#log').inner_text() == 'First event'
+    tab.evaluate("update({data:{log:'New event'}})")
+    assert tab.locator('#log').inner_text() == 'New event'
+    tab.evaluate("go(1); window.firstStar = document.querySelector('main i'); go(2)")
+    assert tab.evaluate("firstStar && firstStar.isConnected")
+    tab.evaluate("go(0)")
+    image.wait_for(state='visible', timeout=5000)
     count = len(requests)
     for _ in range(35):
         select('AEGS_Gladius')

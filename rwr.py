@@ -74,6 +74,8 @@ class RWR:
         self.game_open = False
         self.last_ok = 0
         self.hud_enabled = True
+        self._recent_log = ""
+        self._count_text = {}
         self.settings = self.folder / "rwr.json"
 
     def watch_game(self):
@@ -230,6 +232,12 @@ class RWR:
         except OSError:
             self.note.set("Unable to save preferences")
 
+    @property
+    def recent_log(self):
+        if self._recent_log is None:
+            self._recent_log = "\n".join(self.log.get(0, 49))
+        return self._recent_log
+
     def record(self, stamp, frame):
         line = (
             datetime.datetime.fromtimestamp(stamp).isoformat(timespec="milliseconds")
@@ -238,6 +246,7 @@ class RWR:
         )
         self.log.insert(0, line)
         self.log.delete(150, "end")
+        self._recent_log = None
         path = self.folder / "rwr.log"
         try:
             if path.exists() and path.stat().st_size > 1000000:
@@ -450,8 +459,9 @@ class RWR:
         for key, num, limit in zip(("FLARE", "NOISE"), counts, limits):
             band = level(num, limit) if powered else None
             text = f"{key}  {num if num is not None else '—'}  {band or ''}"
-            if self.counts[key].cget("text") != text:
+            if self._count_text.get(key) != text:
                 self.counts[key].config(text=text)
+                self._count_text[key] = text
         label = (
             "CONNECTED"
             if state in STATES
@@ -523,10 +533,11 @@ class RWR:
         elif self.radar_locked and (edge or pending_radar_ship == ship):
             self.chirp()
         volume = self.vol.get() / 100
-        if self.audio:
+        if self.audio and self.audio.live_volume != volume:
             self.audio.altitude.set_volume(volume)
             self.audio.beep.set_volume(volume)
             self.audio.radar.set_volume(volume)
+            self.audio.live_volume = volume
         self.voice.update(self.current, limits, now, critical)
         try:
             if self.voice.pending and volume and not self.audio:

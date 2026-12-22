@@ -129,7 +129,7 @@ def snapshot(app, version):
         note=r.note.get(),
         keyStatus=text(r.key_status),
         feed=text(app.feed_readout),
-        log="\n".join(r.log.get(0, 49)),
+        log=r.recent_log,
         status=text(app.status_label),
         monitoring=app.monitor_thread is not None,
         calibrated=app.toggle_btn.cget("state") != "disabled",
@@ -397,11 +397,13 @@ class Orbit:
         value["shipLabel"] = self.ship_art.display_name
         if value != self.previous:
             # Send the changelog only on first render, never on telemetry refresh.
-            payload = value
             if self.previous is None:
                 notes = self.app.updater.notes
                 payload = dict(value, releaseNotes=notes.text, releaseVersion=notes.version,
                                showNotes=notes.automatic)
+            else:
+                # A changing capacitor reading shouldn't resend the entire telemetry log.
+                payload = {k: v for k, v in value.items() if self.previous.get(k) != v}
             self.core.PostWebMessageAsJson(json.dumps(payload))
             self.previous = value
 

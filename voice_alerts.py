@@ -96,14 +96,19 @@ class VoiceAlerts:
         if not self.ship or not volume:
             self.pending.clear()
             self.playing = None
-        if audio and self.playing is None and audio.voice.get_busy():
-            audio.voice.stop()
         if not audio:
             return
-        audio.voice.set_volume(volume)
         busy = audio.voice.get_busy()
+        if busy and self.playing is None:
+            audio.voice.stop()
+            busy = False
         if not busy:
             self.playing = None
+            if not self.pending:
+                return
+        audio.voice.set_volume(volume)
+        if not self.pending:
+            return
         for cue in CLIPS:  # priority order
             key = cue.split()[0]
             pending, stamp = self.pending.get(key, (None, None))

@@ -19,11 +19,11 @@ RUN
   python sc_capacitor_ocr.py
 """
 
-__version__ = "2.4.0"  # bump this before publishing each GitHub release
+__version__ = "2.4.1"  # bump this before publishing each GitHub release
 
 import sys
 if sys.platform == "win32" and not getattr(sys, "frozen", False):
-    import orbit_sta  # Frozen builds initialize COM in the early runtime hook.
+    import orbit_sta  # noqa: F401 - Frozen builds initialize COM in the early runtime hook.
 
 if __name__ == "__main__" and sys.argv[1:] == ["--test-key-storage"]:
     import game_link
@@ -67,9 +67,7 @@ if os.name == "nt":
 from collections import deque
 
 import numpy as np
-import mss
 from PIL import Image, ImageOps, ImageTk, ImageEnhance, ImageFilter, ImageDraw
-import pytesseract
 import tkinter as tk
 from tkinter import messagebox, colorchooser
 
@@ -108,9 +106,6 @@ if sys.stdout is None or sys.stderr is None:
     _log = open(os.path.join(app_dir(), "app_log.txt"), "a", buffering=1)
     sys.stdout = _log
     sys.stderr = _log
-
-# If Tesseract isn't on PATH, set the path here (uncomment and edit):
-# pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
 # ---------------------------------------------------------------------------
 # Win32 click-through helpers
@@ -359,12 +354,6 @@ class RoundedButton(tk.Canvas):
 
     def _draw(self, color):
         self.delete("all")
-        # inset by 1px so the outline stroke (centered on the path) doesn't
-        # get clipped by the canvas edge -- the shape touching the boundary
-        # exactly means half the stroke width falls outside and is cut off
-        inset = 1
-        raw = _rounded_points(self.w - inset * 2, self.h - inset * 2, max(1, self.radius - inset))
-        pts = [v + inset for v in raw]
         # Rasterized gradient and rounded edge give every button a glass surface.
         scale = 2
         w, h = self.w * scale, self.h * scale
@@ -600,32 +589,6 @@ class HotkeyCapture(tk.Frame):
         return self.spec
 
 
-class RoundedPanel(tk.Canvas):
-    """Rounded container with a normal Frame inside it.
-
-    Tkinter Frames are always square.  Drawing the shell on a Canvas gives the
-    controller the large rounded cards from the Clean Tactical concept while
-    still allowing ordinary widgets and layout managers inside each card.
-    """
-
-    def __init__(self, parent, width, height, fill=None, outline=None,
-                 radius=18, inset=3, **kw):
-        parent_bg = kw.pop("parent_bg", None) or parent["bg"]
-        fill = fill or COLORS["bg2"]
-        outline = outline or COLORS["line"]
-        super().__init__(parent, width=width, height=height, bg=parent_bg,
-                         highlightthickness=0, bd=0, **kw)
-        self.fill = fill
-        # shift the polygon in by 1px on each side so its outline stroke
-        # (centered on the path) doesn't get clipped by the canvas edge
-        raw = _rounded_points(width - 2, height - 2, max(1, radius - 1))
-        pts = [v + 1 for v in raw]
-        self.create_polygon(pts, smooth=True, fill=fill, outline=outline, width=1)
-        self.body = tk.Frame(self, bg=fill)
-        self.create_window(inset, inset, anchor="nw", window=self.body,
-                           width=width - inset * 2, height=height - inset * 2)
-
-
 def _tracked(text):
     """Light letter-spacing for short caps labels/buttons -- part of the
     'quantum nav console' look, distinct from the in-game overlay text
@@ -709,86 +672,39 @@ class RingGauge(tk.Canvas):
                                         font=("Segoe UI", 34, "bold"))
         self.caption = self.create_text(cx, cy + 30, text=_tracked("READING"),
                                          fill=COLORS["text_dim"], font=("Segoe UI", 9, "bold"))
+        self._reading = None
+        self.bind("<Map>", self._draw_ring)
         self.set("--", 0.0, COLORS["cyan"])
 
     def set(self, text, fraction, color):
         # cap just under a full circle -- an exact 360deg arc wraps to 0
         fraction = max(0.0, min(0.999, fraction))
-        # The PIL render (with a real Gaussian blur) costs ~15ms; the UI tick
-        # calls this 20x/sec regardless of whether the reading actually moved,
-        # so re-rendering unconditionally burns real CPU for no visual change
-        # most of the time. Round to well below one pixel of arc movement on
-        # a ring this size, so nothing is ever visibly skipped.
-        key = (round(fraction, 3), color)
-        if key != self._last_render_key:
-            img = _render_ring_image(self.size, self.thickness, fraction, color, COLORS["line"])
-            self._photo = ImageTk.PhotoImage(img)
-            self.itemconfig(self.image_id, image=self._photo)
-            self._last_render_key = key
+        reading = (text, round(fraction, 3), color)
+        if reading == self._reading:
+            return
+        self._reading = reading
+        # Orbit reads the number even while the classic page is hidden.
         self.itemconfig(self.number, text=text, fill=color)
-        self.tag_raise(self.number)
-        self.tag_raise(self.caption)
+        if self.winfo_ismapped():
+            self._draw_ring()
 
-
-class GlassRingGauge(RingGauge):
-    """Segmented glass cockpit instrument with cached high-resolution artwork."""
-    def __init__(self, parent, size=360, thickness=18, **kw):
-        super().__init__(parent, size=size, thickness=thickness, **kw)
-        self.itemconfigure(self.number, font=("Segoe UI", 66, "bold"))
-        self.coords(self.number, size/2, size/2-9)
-        self.itemconfigure(self.caption, font=("Segoe UI", 12, "bold"), fill=COLORS["cyan"])
-        self.coords(self.caption, size/2, size/2+55)
-
-    def set(self, text, fraction, color):
-        fraction = max(0.0, min(1.0, fraction))
-        key = (round(fraction, 3), color)
-        if key != self._last_render_key:
-            scale, size = 2, self.size
-            S, c = size*scale, size*scale/2
-            img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-            d = ImageDraw.Draw(img)
-            rgb = _hex_to_rgb(color)
-            def circle(r, fill, width=1):
-                d.ellipse((c-r*scale,c-r*scale,c+r*scale,c+r*scale), outline=fill, width=width*scale)
-            circle(175, (43, 100, 129, 210))
-            circle(147, (35, 109, 140, 255))
-            circle(121, (32, 97, 122, 230))
-            circle(115, (20, 59, 79, 200))
-            for deg in range(0, 360, 3):
-                a = math.radians(deg-90)
-                outer = 171 if deg % 30 == 0 else 168
-                inner = 157 if deg % 30 == 0 else 162
-                d.line((c+inner*scale*math.cos(a),c+inner*scale*math.sin(a),
-                        c+outer*scale*math.cos(a),c+outer*scale*math.sin(a)),
-                        fill=(93, 170, 200, 220) if deg%30==0 else (40, 95, 123, 190), width=scale)
-            box = (c-149*scale,c-149*scale,c+149*scale,c+149*scale)
-            for i in range(8):
-                start, end = -90+i*45+1, -90+(i+1)*45-1
-                d.arc(box, start, end, fill=(22, 58, 78, 255), width=18*scale)
-                progress = -90+360*fraction
-                if progress > start:
-                    d.arc(box, start, min(end, progress), fill=rgb+(255,), width=18*scale)
-            # Cardinal crosshair ticks and the top index beacon.
-            for deg in range(0, 360, 90):
-                a=math.radians(deg)
-                d.line((c+176*scale*math.cos(a),c+176*scale*math.sin(a),
-                        c+180*scale*math.cos(a),c+180*scale*math.sin(a)), fill=rgb+(255,),width=2*scale)
-            d.ellipse((c-5*scale,c-154*scale,c+5*scale,c-144*scale),fill=rgb+(255,))
-            halo = img.filter(ImageFilter.GaussianBlur(4*scale))
-            halo.putalpha(halo.getchannel("A").point(lambda a: int(a*.32)))
-            img = Image.alpha_composite(halo, img)
-            self._photo = ImageTk.PhotoImage(img.resize((size,size), Image.Resampling.LANCZOS))
-            self.itemconfigure(self.image_id, image=self._photo)
-            self._last_render_key = key
-        self.itemconfigure(self.number, text=text, fill=color)
-        self.tag_raise(self.number)
-        self.tag_raise(self.caption)
+    def _draw_ring(self, event=None):
+        _, fraction, color = self._reading
+        key = (fraction, color)
+        if key == self._last_render_key:
+            return
+        img = _render_ring_image(self.size, self.thickness, fraction, color, COLORS["line"])
+        self._photo = ImageTk.PhotoImage(img)
+        self.itemconfig(self.image_id, image=self._photo)
+        self._last_render_key = key
 
 
 def calibrate(parent=None):
     """Runs the whole calibration flow as tkinter dialogs/windows -- box
     selection, then a results screen showing exactly what was read, with the
     alert threshold set right there. Returns True if a new config was saved."""
+    import mss
+
     check_tesseract_or_die()
 
     owns_root = parent is None
@@ -910,7 +826,7 @@ def _calibrate_show_results(root, img, region):
     test_crop = img.crop((region["left"], region["top"],
                            region["left"] + region["width"], region["top"] + region["height"]))
     groups = find_number_groups(test_crop)
-    vals = read_numbers_from_crop(test_crop, None)
+    vals = read_numbers_from_crop(test_crop)
 
     debug_crop_path = os.path.join(app_dir(), "calibration_crop.png")
     test_crop.save(debug_crop_path)
@@ -1032,7 +948,7 @@ def _calibrate_customize_overlay(root, img, region, threshold):
     try:
         crop = img.crop((region["left"], region["top"],
                          region["left"] + region["width"], region["top"] + region["height"]))
-        seen = read_numbers_from_crop(crop, None)
+        seen = read_numbers_from_crop(crop)
         cfg["reference_full"] = max(seen) if seen else None
     except Exception:
         cfg["reference_full"] = None
@@ -1285,6 +1201,8 @@ def _run_winget_install_tesseract():
 
 
 def check_tesseract_or_die(parent=None):
+    import pytesseract
+
     try:
         pytesseract.get_tesseract_version()
         return
@@ -1443,17 +1361,11 @@ def preprocess(img: Image.Image):
     return bw
 
 
-def _ocr_from_bw(bw: Image.Image):
-    text = pytesseract.image_to_string(
-        bw, config="--psm 7 -c tessedit_char_whitelist=0123456789%"
-    )
-    match = re.search(r"\d{1,4}", text)
-    return int(match.group()) if match else None
-
-
 def ocr_numbers(img: Image.Image):
     """Preprocess a crop and OCR out every number found in it (for HUDs that
     show multiple readouts side by side, e.g. one per weapon hardpoint)."""
+    import pytesseract
+
     bw = preprocess(img)
 
     for config in (
@@ -1479,6 +1391,8 @@ def ocr_number(img: Image.Image):
     """Fast single-number OCR for one already-isolated crop (used per-group
     after find_number_groups has split the numbers apart). Tries the OCR
     mode best suited for one isolated word first; only falls back once."""
+    import pytesseract
+
     bw = preprocess(img)
     for config in (
         "--psm 8 -c tessedit_char_whitelist=0123456789%",   # single word -- best fit here
@@ -1570,7 +1484,7 @@ def find_number_groups(img: Image.Image, min_group_px=6):
     return [g for g in groups if g[1] - g[0] >= min_group_px]
 
 
-def read_numbers_from_crop(img: Image.Image, expected_count=None):
+def read_numbers_from_crop(img: Image.Image):
     """Read every number in a crop by splitting it at real background gaps
     between digit groups, then OCRing each group individually."""
     groups = find_number_groups(img)
@@ -1597,7 +1511,7 @@ def read_values(sct, cfg):
     region = cfg["region"]
     raw = sct.grab(region)
     img = Image.frombytes("RGB", raw.size, raw.rgb)
-    return read_numbers_from_crop(img, None)
+    return read_numbers_from_crop(img)
 
 
 # ---------------------------------------------------------------------------
@@ -1683,10 +1597,6 @@ class ShipScaler:
 # ---------------------------------------------------------------------------
 # Overlay window
 # ---------------------------------------------------------------------------
-OUTLINE_OFFSETS = [(-1, 0), (1, 0), (0, -1), (0, 1)]      # thin edge for crispness
-EXTRUSION_STEPS = [(3, 0.28), (2, 0.42), (1, 0.58)]         # (px offset, shade factor) -- far-to-near
-
-
 class Overlay:
     """The click-through HUD alert window. Also doubles as the live preview
     used by the calibration wizard's placement/style step -- in that mode
@@ -1732,6 +1642,7 @@ class Overlay:
                                      fill=COLORS["text_dim"], font=("Segoe UI", 8))
 
         self._alert_image = None
+        self._bitmap_key = None
         self._last_alert = ("", "", LOW_COLOR, False)
         self._image_item = self.canvas.create_image(self.w // 2, self.h // 2)
         self.set_text_size(cfg.get("overlay_text_size", "medium"))
@@ -1822,9 +1733,17 @@ class Overlay:
             pass
 
     def _apply(self, label, sub, color, visible):
+        was_visible = self._last_alert[3]
         self._last_alert = (label, sub, color, visible)
         if not visible:
-            self.canvas.itemconfigure(self._image_item, state="hidden")
+            if was_visible:
+                self.canvas.itemconfigure(self._image_item, state="hidden")
+            return
+        # Blink by toggling visibility, reusing the last Tk image.
+        key = (label, sub, color, self._font_px)
+        if self._bitmap_key == key:
+            if not was_visible:
+                self.canvas.itemconfigure(self._image_item, state="normal")
             return
         text = label + ("  -  " + sub if label and sub else "")
         bitmap = render_alert(text, color, self._font_px)
@@ -1845,6 +1764,7 @@ class Overlay:
         self._alert_image = ImageTk.PhotoImage(bitmap, master=self.canvas)
         self.canvas.coords(self._image_item, self.w // 2, self.h // 2)
         self.canvas.itemconfigure(self._image_item, image=self._alert_image, state="normal")
+        self._bitmap_key = key
 
     def preview(self, label, sub, color):
         """Static preview for the calibration wizard -- no blinking, no
@@ -1862,7 +1782,6 @@ class Overlay:
             self._alert_started_at = None
             return
 
-        threshold = self.cfg["low_threshold_value"]
         if not confirmed:
             phase, color, label = "nominal", COLORS["cyan"], ""
         elif val <= 0:
@@ -2311,6 +2230,8 @@ class App:
         self._ui_tick()
 
     def _capture_loop(self, cfg, stop_event):
+        import mss
+
         threshold = cfg["low_threshold_value"]
         scaler = ShipScaler(threshold, cfg.get("reference_full"), cfg.get("capacitor_autoscale", True))
         self.scaler = scaler

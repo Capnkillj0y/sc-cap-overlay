@@ -67,6 +67,7 @@ def install_pack(folder, source):
 
 class Audio:
     def __init__(self, folder):
+        self.live_volume = None
         os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
         from pygame import mixer
 

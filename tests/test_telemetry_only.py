@@ -46,6 +46,31 @@ class TelemetryOnly(unittest.TestCase):
         r.counts = {"FLARE": Mock(), "NOISE": Mock()}
         r.stream = Mock(last=time.monotonic(), events=SimpleQueue())
 
+    def test_repeated_ticks_reuse_levels_and_update_on_change(self):
+        r = self.ui
+        self.send("nominal")
+        r.update()
+        for channel in (r.audio.altitude, r.audio.beep, r.audio.radar):
+            channel.set_volume.assert_called_once_with(0.35)
+        r.counts["FLARE"].config.assert_called_once()
+        r.vol.get.return_value = 0
+        r.values["Flare low"].get.return_value = "25"
+        r.current = (*r.current[:5], True)
+        r.update()
+        r.audio.beep.set_volume.assert_called_with(0)
+        self.assertIn("LOW", r.counts["FLARE"].config.call_args.kwargs["text"])
+
+    def test_history_read_once_per_batch(self):
+        r = self.ui
+        r.log.get.return_value = ("first",)
+        r.record(time.time(), ("first",))
+        self.assertEqual(r.recent_log, "first")
+        self.assertEqual(r.recent_log, "first")
+        r.log.get.assert_called_once_with(0, 49)
+        r.log.get.return_value = ("second", "first")
+        r.record(time.time(), ("second",))
+        self.assertEqual(r.recent_log, "second\nfirst")
+
     def send(self, state):
         self.ui.stream.events.put(
             (time.monotonic(), time.time(), ("AEGS_Gladius", "Aegis", state, 22, 3))
