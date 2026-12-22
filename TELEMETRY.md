@@ -1,4 +1,4 @@
-# RWR-X 2.5.0 • RWR setup
+# RWR-X 2.5.1 • RWR setup
 
 Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open **Telemetry** and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Changing pages leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
@@ -66,10 +66,10 @@ The voice track uses the RWR volume and plays independently of missile tones and
 | --- | --- |
 | Overall shields fall to the configured threshold or lower, above zero | Shield health critical |
 | Overall shields reach zero | Shield down |
-| Noise falls to the configured low limit, above zero | Noise ammo low |
-| Noise reaches zero | Noise ammo depleted |
-| Flares fall to the configured low limit, above zero | Flare ammo low |
-| Flares reach zero | Flare ammo depleted |
+| Noise falls to the configured low limit, above zero | Chaff low |
+| Noise reaches zero | Chaff dry, out or empty |
+| Flares fall to the configured low limit, above zero | Flare low |
+| Flares reach zero | Flare dry, out or empty |
 | Remaining boost drops to or below the threshold | Boost low |
 
 Shield cues are audio only. They use vehicle.state.shields.level from the Star Citizen 5.0.4 SDK, independent of hull health and individual faces. Missing shields and NAV mode suppress shield detection. Set **Shield critical** under **RWR setup → Alert thresholds** from 1% to 99% (default 25%). Off disables only the critical callout. Critical rearms five percentage points above the threshold, capped at 100%. Shield down rearms at 5%. A direct drop to zero skips the critical cue. Shield down can interrupt other speech. Queued calls expire after five seconds. Power loss, stale telemetry and ship changes clear pending calls.

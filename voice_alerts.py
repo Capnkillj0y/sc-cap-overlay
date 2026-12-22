@@ -9,10 +9,10 @@ PACKS = {"AEGS": "aegis", "ANVL": "anvil", "KRIG": "kruger"}
 CLIPS = {
     "SHIELD DOWN": "shield_down.mp3",
     "SHIELD CRITICAL": "shield_critical.mp3",
-    "FLARE OUT": "flare_out.mp3",
-    "NOISE OUT": "noise_out.mp3",
-    "FLARE LOW": "flare_low.mp3",
-    "NOISE LOW": "noise_low.mp3",
+    "FLARE OUT": "flare_out.wav",
+    "NOISE OUT": "noise_out.wav",
+    "FLARE LOW": "flare_low.wav",
+    "NOISE LOW": "noise_low.wav",
     "BOOST LOW": "boost_low.mp3",
 }
 

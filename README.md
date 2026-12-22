@@ -1,10 +1,10 @@
 # RWR-X — Advanced Combat Warning System
 
-**Star Citizen · Windows x64 · v2.5.0**
+**Star Citizen · Windows x64 · v2.5.1**
 
 RWR-X gives fighter pilots audible radar, missile, shield and boost warnings, plus live flare and noise counts. It reads Star Citizen’s local telemetry and keeps monitoring while you switch tabs. Previously called SC Overlay.
 
-[Download the Windows installer](https://github.com/Capnkillj0y/sc-cap-overlay/releases/latest/download/RWR-X-Setup.exe) · [Release notes](releases/v2.5.0.md) · [Telemetry and audio guide](TELEMETRY.md)
+[Download the Windows installer](https://github.com/Capnkillj0y/sc-cap-overlay/releases/latest/download/RWR-X-Setup.exe) · [Release notes](releases/v2.5.1.md) · [Telemetry and audio guide](TELEMETRY.md)
 
 ## Get started
 
@@ -26,7 +26,7 @@ With ship power on, you’ll hear one chirp when the radar indicator first enter
 | Missile Lock | Slow tone when MISL reports `major_on` |
 | Missile Inbound | Fast tone and a red **FLARE** prompt when MISL reports `major_flashing` |
 | Flare ammo | **LOW** at 5 remaining and **OUT** at zero |
-| Noise ammo | **LOW** at 1 remaining and **OUT** at zero |
+| Noise ammo (spoken as chaff) | **LOW** at 1 remaining and **OUT** at zero |
 | Shield health critical | Voice callout when overall shield health drops to 25% or below |
 | Boost Low | Voice callout when boost drops to the selected threshold (25%–50%). Recharge 15 percentage points above it to rearm. |
 | Shield down | Voice callout at zero shields. A direct drop to zero skips the critical callout. |
