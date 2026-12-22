@@ -1,10 +1,10 @@
 # RWR-X — Advanced Combat Warning System
 
-**Star Citizen · Windows x64 · v2.1.1**
+**Star Citizen · Windows x64 · v2.5.0**
 
-RWR-X gives fighter pilots audible radar, missile and shield warnings, plus live flare and noise counts. It reads Star Citizen’s local telemetry and keeps monitoring while you switch tabs. Previously called SC Overlay.
+RWR-X gives fighter pilots audible radar, missile, shield and boost warnings, plus live flare and noise counts. It reads Star Citizen’s local telemetry and keeps monitoring while you switch tabs. Previously called SC Overlay.
 
-[Download the Windows installer](https://github.com/Capnkillj0y/sc-cap-overlay/releases/latest/download/RWR-X-Setup.exe) · [Release notes](https://github.com/Capnkillj0y/sc-cap-overlay/blob/v2.1.1/releases/v2.1.1.md) · [Telemetry and audio guide](https://github.com/Capnkillj0y/sc-cap-overlay/blob/v2.1.1/TELEMETRY.md)
+[Download the Windows installer](https://github.com/Capnkillj0y/sc-cap-overlay/releases/latest/download/RWR-X-Setup.exe) · [Release notes](releases/v2.5.0.md) · [Telemetry and audio guide](TELEMETRY.md)
 
 ## Get started
 
@@ -19,7 +19,7 @@ No screen calibration or OCR is needed for combat warnings.
 
 The **F/A-18 Super Hornet** audio is used for the radar chirp and the missile warning tones in the RWR sound pack. Without the pack, RWR-X generates the missile tones. Use the play buttons in **RWR Setup** to preview them before flying.
 
-**Radar Lock** is a standard feature in v2.1.1. With ship power on, you’ll hear one chirp when the radar indicator first enters Minor On or Major On. Going from Minor to Major stays quiet. The next chirp is armed when the indicator returns to Nominal or Off. Missile tones take priority.
+With ship power on, you’ll hear one chirp when the radar indicator first enters Minor On or Major On. Going from Minor to Major stays quiet. The next chirp is armed when the indicator returns to Nominal or Off. Missile tones take priority.
 
 | Alert | Default behavior |
 | --- | --- |
@@ -28,13 +28,14 @@ The **F/A-18 Super Hornet** audio is used for the radar chirp and the missile wa
 | Flare ammo | **LOW** at 5 remaining and **OUT** at zero |
 | Noise ammo | **LOW** at 1 remaining and **OUT** at zero |
 | Shield health critical | Voice callout when overall shield health drops to 25% or below |
+| Boost Low | Voice callout when boost drops to the selected threshold (25%–50%). Recharge 15 percentage points above it to rearm. |
 | Shield down | Voice callout at zero shields. A direct drop to zero skips the critical callout. |
 
 RWR-X interprets the game’s radar and missile indicators. A radar chirp alone cannot identify who targeted you, tell friend from foe or rule out radar damage.
 
 ### Ship voices and thresholds
 
-Shield, flare and noise callouts use separate **ship-specific voices**. RWR-X automatically selects the **Aegis, Anvil or Kruger** voice pack based on your ship. Other manufacturers keep the standard tones and HUD warnings without borrowing another ship’s voice.
+Boost, shield, flare and noise callouts use separate **ship-specific voices**. RWR-X automatically selects the **Aegis, Anvil or Kruger** voice pack based on your ship. Other manufacturers keep the standard tones and HUD warnings without borrowing another ship’s voice.
 
 - The first reading sets a baseline. Voice alerts play on subsequent drops. Switching ships clears pending speech.
 - Under **RWR Setup → Alert thresholds**, set either ammo limit to zero for depleted warnings only. Powering down clears countermeasure warnings while keeping counts visible.
@@ -59,7 +60,7 @@ For example, a threshold of 25 on a ship with 75 capacity becomes about 8 on a s
 
 ## Development
 
-Use the [v2.1.1 source](https://github.com/Capnkillj0y/sc-cap-overlay/tree/v2.1.1) for this version. On Windows with Python 3.12, run these commands from the project folder.
+On Windows with Python 3.12, run these commands from the project folder.
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -67,4 +68,4 @@ python -m unittest discover -s tests
 python sc_capacitor_ocr.py
 ```
 
-See the [Windows release guide](https://github.com/Capnkillj0y/sc-cap-overlay/blob/v2.1.1/GITHUB_WALKTHROUGH.md) for installer builds and updater compatibility.
+See the [Windows release guide](GITHUB_WALKTHROUGH.md) for installer builds and updater compatibility.

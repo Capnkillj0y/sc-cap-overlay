@@ -163,6 +163,7 @@ class RWR:
             ("Major steady", ["Lock", "Inbound", "Advisory", "Silent"]),
             ("Pull Up", [str(i) for i in range(11)]),
             ("Altitude", [str(i) for i in range(0, 5001, 25)]),
+            ("Boost low", [str(i) for i in range(25, 51)]),
             ("Shield critical", ["25"] + [str(i) for i in range(100) if i != 25]),
             ("Flare low", ["5"] + [str(i) for i in range(101) if i != 5]),
             ("Noise low", ["1", "0"] + [str(i) for i in range(2, 101)]),
@@ -407,6 +408,7 @@ class RWR:
         now = time.monotonic()
         pending_radar_ship = None
         altitude_limit = int(self.values["Altitude"].get())
+        boost_limit = int(self.values["Boost low"].get()) / 100
         critical = int(self.values["Shield critical"].get()) / 100
         limits = [int(self.values[k].get()) for k in ("Flare low", "Noise low")]
         if self.stream:
@@ -422,7 +424,7 @@ class RWR:
                         pending_radar_ship = self.radar_ship
                     if not self.radar_locked or frame[2] in ("major_on", "major_flashing"):
                         pending_radar_ship = None
-                    self.voice.update(frame, limits, received, critical)
+                    self.voice.update(frame, limits, received, critical, boost_limit)
                 else:
                     # Keep stale flight instruments out of the per-tick impact check.
                     self.current = frame[:8]
@@ -538,7 +540,7 @@ class RWR:
             self.audio.beep.set_volume(volume)
             self.audio.radar.set_volume(volume)
             self.audio.live_volume = volume
-        self.voice.update(self.current, limits, now, critical)
+        self.voice.update(self.current, limits, now, critical, boost_limit)
         try:
             if self.voice.pending and volume and not self.audio:
                 self.audio = Audio(self.folder)

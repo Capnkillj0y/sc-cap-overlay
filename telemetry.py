@@ -24,7 +24,8 @@ def frame_type():
     file = descriptor_pb2.FileDescriptorProto(name="rwr.proto", syntax="proto3")
     for name, fields in (
         ("FlightState", [("is_landed", 1, "bool"), ("gear", 2, "int")]),
-        ("Instruments", [("radar_altitude", 7, "float"), ("vertical_speed_indicator", 8, "float")]),
+        ("Boost", [("reserves", 3, "float")]),
+        ("Instruments", [("boost", 5, "Boost"), ("radar_altitude", 7, "float"), ("vertical_speed_indicator", 8, "float")]),
         ("Flight", [("state", 1, "FlightState"), ("instruments", 3, "Instruments")]),
         ("Power", [("powerplants", 1, "bool")]),
         ("Shields", [("level", 1, "float")]),
@@ -74,6 +75,12 @@ def decode(raw):
         if 0 <= state.shields.level <= 1:
             shield = state.shields.level
     flight = state.flight
+    # A present empty boost message represents depleted reserves in proto3.
+    boost = None
+    if flight.instruments.HasField("boost"):
+        reserves = flight.instruments.boost.reserves
+        if 0 <= reserves <= 1:
+            boost = reserves
     agl = flight.instruments.radar_altitude
     # Proto3 also returns zero when no terrain reading is available.
     # SC reports FLT_MAX for out-of-range terrain. Never arm on that sentinel.
@@ -96,7 +103,7 @@ def decode(raw):
          else state.annunciators.pwr in (1, 3, 4, 5, 6)),
         shield,
         STATES[radar] if 0 <= radar < len(STATES) else "unknown",
-        agl, airborne, vsi,
+        agl, airborne, vsi, boost,
     )
 
 

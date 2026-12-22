@@ -789,14 +789,14 @@
         <button aria-label="Increase ${name.toLowerCase()}" onclick="step(${i},1)">+</button>
       </div></div>`;
   }
-  const cm = (i) =>
+  const cm = (i, name) =>
     '<div class="cm"><h3>' +
-    ["FLARE", "NOISE", "Shield critical"][i] +
-    (i === 2 ? '</h3><small>Audio only</small>' : '</h3><strong>—</strong><small>Low at</small>') +
+    name +
+    (i >= 2 ? '</h3><small>Audio only</small>' : '</h3><strong>—</strong><small>Low at</small>') +
     '<div class="step"><button onclick="step(' +
     i +
     ',-1)">−</button><b>' +
-    (i === 2 ? (low[i] ? low[i] + "%" : "Off") : low[i]) +
+    (i >= 2 ? (low[i] ? low[i] + "%" : "Off") : low[i]) +
     '</b><button onclick="step(' +
     i +
     ',1)">+</button></div></div>';
@@ -910,7 +910,7 @@
     if (!e.target.closest(".pick,.popup")) dismiss();
   });
   function step(i, n) {
-    low[i] = Math.max(0, Math.min([100,100,99,5000,10][i], low[i] + n * (i === 3 ? 25 : 1)));
+    low[i] = Math.max(i === 5 ? 25 : 0, Math.min([100,100,99,5000,10,50][i], low[i] + n * (i === 3 ? 25 : 1)));
     post("limit", [i, low[i]]);
     render();
   }
@@ -935,9 +935,10 @@
       rows() +
       vol() + hudOptions() +
       '</div><div class=card><h2 style="margin-bottom:10px">Alert thresholds</h2>' +
-      cm(0) +
-      cm(1) +
-      cm(2) +
+      cm(0, "FLARE") +
+      cm(1, "NOISE") +
+      cm(2, "Shield critical") +
+      cm(5, "Boost Low") +
       terrainRow(3) +
       terrainRow(4) +
       "</div></div></section>"

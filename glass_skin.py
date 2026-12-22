@@ -402,7 +402,15 @@ class Dashboard:
         screen.bind("<Configure>", draw)
         button(hud, "Cycle warnings   →", self.cycle, "top")
         label(hud, "Preview only   /   No audio", 13, DIM)
-        cm = card(page, "Alert thresholds")
+        border, cm = shell(page)
+        border.pack(fill="x", pady=6)
+        line = panel(cm)
+        label(line, "Alert thresholds", 18, INK, "left", True)
+        boost = r.values["Boost low"]
+        label(line, "  Boost Low (%) ", 14, INK, "left", True)
+        button(line, "−", lambda: self.step(boost, -1, 50, 25), "left", CYAN)
+        label(line, "", 15, INK, "left", mono=True, textvariable=boost, width=2)
+        button(line, "+", lambda: self.step(boost, 1, 50, 25), "left", CYAN)
         line = panel(cm)
         self.switch = ctk.CTkSwitch(
             line,

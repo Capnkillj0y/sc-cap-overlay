@@ -33,7 +33,7 @@ def exercise(tab, folder, captures):
     tab.evaluate("""() => {
       window.sample = {
         ship:'No ship', maker:'Vehicle', misl:'NOMINAL', radar:'NOMINAL',
-        connected:true, running:true, counts:[24,3], low:[5,1,25,5000,10],
+        connected:true, running:true, counts:[24,3], low:[5,1,25,5000,10,25],
         volume:35, enabled:true, tones:[0,1], source:'Recorded', note:'',
         keyStatus:'Key saved', feed:'', log:'', status:'READY', position:'Center Low',
         reading:22, threshold:12, hotkeys:'', version:'2.4.0', updates:'', calibrated:true
@@ -41,6 +41,20 @@ def exercise(tab, folder, captures):
       update({data:sample});
       go(0);
     }""")
+    tab.evaluate("go(1)")
+    rows = tab.locator(".cm h3").all_text_contents()
+    assert rows[rows.index("Altitude") - 1] == "Boost Low"
+    boost = tab.locator(".cm").filter(has_text="Boost Low")
+    assert boost.locator("b").inner_text() == "25%"
+    boost.locator("button").last.click()
+    assert boost.locator("b").inner_text() == "26%"
+    assert tab.evaluate("sent.at(-1).value") == [5, 26]
+    tab.evaluate("step(5, 30)")
+    assert boost.locator("b").inner_text() == "50%"
+    tab.evaluate("step(5, -30)")
+    assert boost.locator("b").inner_text() == "25%"
+    assert tab.locator("#altLimit").input_value() == "5000 m"
+    tab.evaluate("go(0)")
     image = tab.locator('#shipArt')
     title = tab.locator('#ship')
 

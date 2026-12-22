@@ -31,6 +31,47 @@ class TestVoice(unittest.TestCase):
         self.v.pump(self.audio, volume, now)
         return [c.args[0] for c in self.audio.voice.play.call_args_list]
 
+    def test_boost_crossing_and_recharge(self):
+        boost = self.state.flight.instruments.boost
+        for n in (.80, .25, .30, .24, .39, .25, .40, 0, .39, .24):
+            boost.reserves = n
+            self.send(1)
+        self.assertEqual(self.send(1), ["BOOST LOW", "BOOST LOW"])
+
+    def test_boost_missing_invalid_power_and_ship_change(self):
+        instruments = self.state.flight.instruments
+        for n in (None, float("nan"), -1, 1.2):
+            instruments.boost.reserves = .8
+            self.send(1)
+            if n is None:
+                instruments.ClearField("boost")
+            else:
+                instruments.boost.reserves = n
+            self.send(1)
+            instruments.boost.reserves = .1
+            self.assertEqual(self.send(1), [])
+        for ship, power, reserve in [
+            ("AEGS_Gladius", True, 1), ("AEGS_Gladius", False, 0),
+            ("AEGS_Gladius", True, 0), ("AEGS_Gladius", True, 1),
+            ("ANVL_Arrow", True, .1), ("DRAK_Cutlass", True, .9),
+            ("DRAK_Cutlass", True, .1),
+        ]:
+            self.state.class_name = ship
+            self.state.power.powerplants = power
+            instruments.boost.reserves = reserve
+            self.assertEqual(self.send(1), [])
+
+    def test_boost_waits_for_shield_and_cancels_on_recharge(self):
+        boost = self.state.flight.instruments.boost
+        boost.reserves = .9
+        self.send(1)
+        boost.reserves = .2
+        self.assertEqual(self.send(0), ["SHIELD DOWN"])
+        self.assertIn("BOOST", self.v.pending)
+        boost.reserves = .5
+        self.assertEqual(self.send(0), ["SHIELD DOWN"])
+        self.assertNotIn("BOOST", self.v.pending)
+
     def test_crossing_and_recovery(self):
         for level in (1, CRITICAL, 0.26, 0.24, 0, 0, 0.01, 0, 0.12, 0.8):
             self.send(level)
@@ -136,6 +177,10 @@ class TestVoice(unittest.TestCase):
                 self.send(.8)
                 self.noise.amount = 1
                 self.send(.8)
+                self.state.flight.instruments.boost.reserves = 1
+                self.send(.8)
+                self.state.flight.instruments.boost.reserves = .25
+                self.send(.8)
                 self.noise.amount = 0
                 self.assertCountEqual(self.send(.8), [expected + " " + name for name in CLIPS])
 
@@ -166,7 +211,7 @@ class TestVoice(unittest.TestCase):
 
     def test_assets(self):
         assets = dict(voice_assets())
-        self.assertEqual(len(assets), 18)
+        self.assertEqual(len(assets), 21)
         for relative in assets.values():
             path = Path(__file__).resolve().parents[1] / relative
             self.assertGreater(path.stat().st_size, 0)

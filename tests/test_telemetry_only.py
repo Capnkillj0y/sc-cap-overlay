@@ -34,11 +34,11 @@ class TelemetryOnly(unittest.TestCase):
                 "Flare low",
                 "Noise low",
                 "Shield critical",
-                "Altitude", "Pull Up",
+                "Altitude", "Pull Up", "Boost low",
             ]
         }
         for control, val in zip(
-            r.values.values(), ["Inbound", "Lock", "5", "1", "25", "0", "0"]
+            r.values.values(), ["Inbound", "Lock", "5", "1", "25", "0", "0", "25"]
         ):
             control.get.return_value = val
         r.vol.get.return_value = 35
@@ -90,6 +90,42 @@ class TelemetryOnly(unittest.TestCase):
             state.flight.instruments.radar_altitude = height
         frame = decode(f.SerializeToString())
         self.ui.stream.events.put((time.monotonic() - age, time.time(), frame))
+
+    def test_boost_sdk_wire(self):
+        # Vehicle 3 / state 2 / flight 8 / instruments 3 / boost 5 / reserves 3.
+        raw = bytes.fromhex("1a0d120b42091a072a051d0000003f")
+        self.assertEqual(decode(raw)[11], .5)
+        self.assertEqual(decode(bytes.fromhex("1a08120642041a022a00"))[11], 0)
+        self.assertIsNone(decode(b"")[11])
+
+    def test_boost_setting_and_stale_feed(self):
+        r = self.ui
+        r.audio.voice.get_busy.return_value = False
+        r.audio.clips = {("aegis", "BOOST LOW"): "boost clip"}
+        frame = Frame()
+        state = frame.vehicle.state
+        state.class_name = "AEGS_Gladius"
+        state.power.powerplants = True
+        state.annunciators.misl = 1
+        def send_boost(percent, age=0):
+            state.flight.instruments.boost.reserves = percent / 100
+            r.stream.events.put((time.monotonic() - age, time.time(), decode(frame.SerializeToString())))
+            r.update()
+        send_boost(40)
+        r.values["Boost low"].get.return_value = "50"
+        r.update()
+        send_boost(60)
+        send_boost(35, age=2)
+        send_boost(30)
+        r.audio.voice.play.assert_not_called()
+        send_boost(64)
+        send_boost(49)
+        r.audio.voice.play.assert_not_called()
+        send_boost(65)
+        r.audio.voice.play.assert_not_called()
+        send_boost(50)
+        send_boost(30)
+        r.audio.voice.play.assert_called_once_with("boost clip")
 
     def test_altitude_sdk_wire(self):
         # Star Citizen SDK 5.0.4 TelemetryStreamResponse, MSL 3655 m, AGL 152.5 m.

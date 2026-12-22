@@ -4,6 +4,7 @@ from pathlib import Path
 
 CRITICAL = 0.25
 RECOVERY = 0.05
+BOOST_RECOVERY = 0.15
 PACKS = {"AEGS": "aegis", "ANVL": "anvil", "KRIG": "kruger"}
 CLIPS = {
     "SHIELD DOWN": "shield_down.mp3",
@@ -12,6 +13,7 @@ CLIPS = {
     "NOISE OUT": "noise_out.mp3",
     "FLARE LOW": "flare_low.mp3",
     "NOISE LOW": "noise_low.mp3",
+    "BOOST LOW": "boost_low.mp3",
 }
 
 
@@ -33,6 +35,8 @@ class VoiceAlerts:
     def reset(self):
         self.ship = ""
         self.pack = None
+        self.boost_limit = None
+        self.boost_armed = False
         self.threshold = None
         self.shield = None
         self.critical = self.down = False
@@ -40,7 +44,29 @@ class VoiceAlerts:
         self.pending = {}
         self.playing = None
 
-    def update(self, frame, limits, now, threshold=CRITICAL):
+    def update_boost(self, reserves, limit, now):
+        if reserves is None:
+            self.boost_limit = None
+            self.boost_armed = False
+            self.pending.pop("BOOST", None)
+            if self.playing == "BOOST LOW":
+                self.playing = None
+            return
+        # Baseline on first valid sample or a settings change. Allow float32 error.
+        low = reserves <= limit + 1e-7
+        if limit != self.boost_limit:
+            self.boost_limit = limit
+            self.boost_armed = not low
+            self.pending.pop("BOOST", None)
+        elif low and self.boost_armed:
+            self.pending["BOOST"] = ("BOOST LOW", now)
+            self.boost_armed = False
+        elif not low:
+            self.pending.pop("BOOST", None)
+            if reserves + 1e-7 >= limit + BOOST_RECOVERY:
+                self.boost_armed = True
+
+    def update(self, frame, limits, now, threshold=CRITICAL, boost_limit=0.25):
         ship, maker = frame[:2]
         powered = len(frame) >= 6 and frame[5]
         pack = voice_pack(ship, maker) if ship and powered else None
@@ -51,6 +77,7 @@ class VoiceAlerts:
             self.pack = pack
         if not active:
             return
+        self.update_boost(frame[11] if len(frame) > 11 else None, boost_limit, now)
         shield = frame[6] if len(frame) > 6 else None
         if self.threshold != threshold:
             # Editing the setting cannot simulate damage or cancel a down event.

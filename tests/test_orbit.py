@@ -12,7 +12,7 @@ class TestOrbit(unittest.TestCase):
         self.r = self.app.rwr
         self.r.values = {n: Mock() for n in MAPPINGS + LIMITS}
         for control, value in zip(
-            self.r.values.values(), ["Lock", "Inbound", "5", "1", "25", "0", "0"]
+            self.r.values.values(), ["Lock", "Inbound", "5", "1", "25", "0", "0", "25"]
         ):
             control.get.return_value = value
         self.r.recent_log = ""
@@ -25,6 +25,15 @@ class TestOrbit(unittest.TestCase):
         self.send("limit", [2, 40])
         self.r.values["Shield critical"].set.assert_called_once_with("40")
         self.r.save.assert_called_once()
+
+    def test_boost_range(self):
+        for invalid in (24, 51, True, 25.5, "30"):
+            self.send("limit", [5, invalid])
+        self.r.save.assert_not_called()
+        for percent in range(25, 51):
+            self.send("limit", [5, percent])
+            self.r.values["Boost low"].set.assert_called_with(str(percent))
+        self.assertEqual(self.r.save.call_count, 26)
 
     def test_altitude(self):
         for invalid in (True, -25, 17, 5025):
@@ -81,7 +90,7 @@ class TestOrbit(unittest.TestCase):
             True,
         )
         state = snapshot(self.app, "test")
-        self.assertEqual(state["low"], [5, 1, 25, 0, 0])
+        self.assertEqual(state["low"], [5, 1, 25, 0, 0, 25])
         self.assertEqual(state["ship"], "Gladius")
         self.assertEqual(state["counts"], [0, 3])
         self.assertEqual(state["tones"], [0, 1])

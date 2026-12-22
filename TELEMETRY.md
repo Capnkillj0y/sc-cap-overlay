@@ -1,4 +1,4 @@
-# RWR-X 2.4.2 • RWR setup
+# RWR-X 2.5.0 • RWR setup
 
 Enable Game Telemetry in Star Citizen and leave access local. Game Telemetry Actions can stay off. Open **Telemetry** and paste the current passphrase. The overlay subscribes only to the local stream at 127.0.0.1 port 2942. Changing pages leaves alerts running. Disconnect pauses until the next game launch or manual connection.
 
@@ -9,6 +9,12 @@ After the first successful stream, the key is saved in Windows Credential Manage
 The Overview matches the raw vehicle class from Star Citizen to a FleetYards ship ID, ignoring case and retaining variant suffixes. Changing ships updates the name and artwork automatically. On foot, when the feed drops, or when a class is unrecognized, the previous image clears. An unknown vehicle still shows its telemetry name and readings.
 
 The ship images are static WebP renders made from FleetYards textured models. The app reads them from bundled manufacturer archives, keeps only the images you have used in its temporary WebView folder, and removes that folder when the dashboard closes. It sends no telemetry to FleetYards. Paints reflect the source models and may differ from your in-game livery.
+
+## Boost Low
+
+In **RWR setup → Alert thresholds**, set **Boost Low** directly above **Altitude**. The audio-only warning uses `vehicle.state.flight.instruments.boost.reserves`. Choose 25% to 50% in one-point steps. The default is 25%.
+
+The first valid reading establishes a baseline. Crossing down to or below the threshold plays the current ship’s voice once. Recharge 15 percentage points above the threshold to rearm. For example, a 40% warning rearms at 55%. Changing the setting resets the baseline.
 
 ## Altitude
 
@@ -64,6 +70,7 @@ The voice track uses the RWR volume and plays independently of missile tones and
 | Noise reaches zero | Noise ammo depleted |
 | Flares fall to the configured low limit, above zero | Flare ammo low |
 | Flares reach zero | Flare ammo depleted |
+| Remaining boost drops to or below the threshold | Boost low |
 
 Shield cues are audio only. They use vehicle.state.shields.level from the Star Citizen 5.0.4 SDK, independent of hull health and individual faces. Missing shields and NAV mode suppress shield detection. Set **Shield critical** under **RWR setup → Alert thresholds** from 1% to 99% (default 25%). Off disables only the critical callout. Critical rearms five percentage points above the threshold, capped at 100%. Shield down rearms at 5%. A direct drop to zero skips the critical cue. Shield down can interrupt other speech. Queued calls expire after five seconds. Power loss, stale telemetry and ship changes clear pending calls.
 
