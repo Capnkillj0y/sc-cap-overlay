@@ -61,18 +61,20 @@ Type: files; Name: "{app}\{#AppExe}.previous"
 const
   RuntimeKey = 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
 
-function RuntimeIn(Root: HKEY): Boolean;
+function InitializeSetup: Boolean;
 var
   V: String;
 begin
-  Result := RegQueryStringValue(Root, RuntimeKey, 'pv', V) and
-    (Trim(V) <> '') and (V <> '0.0.0.0');
-end;
-
-function InitializeSetup: Boolean;
-begin
+  // Pass built-in registry roots directly for Inno Setup 6 compatibility.
   // Evergreen Runtime: per-machine 32-bit registry view, or per-user installation.
-  Result := RuntimeIn(HKLM32) or RuntimeIn(HKCU);
+  Result := RegQueryStringValue(HKLM32, RuntimeKey, 'pv', V) and
+    (Trim(V) <> '') and (V <> '0.0.0.0');
+  if not Result then
+  begin
+    V := '';
+    Result := RegQueryStringValue(HKCU, RuntimeKey, 'pv', V) and
+      (Trim(V) <> '') and (V <> '0.0.0.0');
+  end;
   if not Result then
     SuppressibleMsgBox('Microsoft Edge WebView2 Runtime is required. Install the Evergreen Runtime from https://developer.microsoft.com/microsoft-edge/webview2/ and then run this setup again.', mbError, MB_OK, IDOK);
 end;
