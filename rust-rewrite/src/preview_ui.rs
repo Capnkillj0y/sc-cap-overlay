@@ -61,7 +61,13 @@ mod tests {
 
     #[test]
     fn preview_omits_capacitor_in_both_checkout_formats() {
-        for source in [HTML.to_owned(), HTML.replace("\n", "\r\n")] {
+        // Generate both test fixtures from canonical LF, not from the
+        // platform's checkout. Otherwise a Windows checkout creates CRCRLF.
+        let lf = HTML.replace("\r\n", "\n");
+        let crlf = lf.replace("\n", "\r\n");
+        assert_eq!(transform(HTML), transform(&lf));
+        assert_eq!(transform(&lf), transform(&crlf));
+        for source in [lf, crlf] {
             let page = transform(&source);
             for forbidden in [
                 "\"Capacitor\",",
