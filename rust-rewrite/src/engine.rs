@@ -74,16 +74,10 @@ pub enum Event {
     Voice(VoiceAction),
     Volume(u8),
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Band {
-    Ok,
-    Low,
-    Out,
-}
 #[derive(Default)]
 struct Inventory {
     ship: String,
-    bands: [Option<Band>; 2],
+    counts: [Option<u64>; 2],
     expires: [Option<u64>; 2],
 }
 
@@ -197,6 +191,7 @@ impl Engine {
     }
 
     pub fn disconnect(&mut self) {
+        self.inventory.counts = [None; 2];
         self.last = None;
         self.current = None;
         self.voice = Voice::default();
@@ -244,22 +239,21 @@ impl Engine {
                     self.inventory.expires[i] = None;
                     out.push(Event::HideAmmo(i));
                 }
-                let Some(n) = f.ammo[i] else {
+                // A newly seated pilot can receive zero before the loaded count.
+                // Only a decrease across known readings represents ammunition use.
+                let previous = self.inventory.counts[i];
+                self.inventory.counts[i] = f.ammo[i];
+                let (Some(old), Some(n)) = (previous, f.ammo[i]) else {
+                    if self.inventory.expires[i].take().is_some() {
+                        out.push(Event::HideAmmo(i));
+                    }
                     continue;
                 };
-                let band = if n == 0 {
-                    Band::Out
-                } else if n <= s.ammo_low[i] {
-                    Band::Low
-                } else {
-                    Band::Ok
-                };
-                let old = self.inventory.bands[i].replace(band);
-                if old != Some(band)
-                    && band != Band::Ok
-                    && !(old == Some(Band::Out) && band == Band::Low)
-                {
-                    let cue = if band == Band::Out {
+                if n > old && self.inventory.expires[i].take().is_some() {
+                    out.push(Event::HideAmmo(i));
+                }
+                if n < old && (n == 0 || (old > s.ammo_low[i] && n <= s.ammo_low[i])) {
+                    let cue = if n == 0 {
                         [Cue::FlareOut, Cue::NoiseOut][i]
                     } else {
                         [Cue::FlareLow, Cue::NoiseLow][i]

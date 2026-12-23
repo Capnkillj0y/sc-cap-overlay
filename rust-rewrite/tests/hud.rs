@@ -69,14 +69,17 @@ fn real_engine_power_hud_switch_and_feed_loss() {
     let mut f = Frame {
         ship: "AEGS_Gladius".into(),
         powered: true,
-        ammo: [Some(0), Some(1)],
+        ammo: [Some(48), Some(5)],
         missile: Annunciator::MajorFlashing,
         ..Default::default()
     };
     engine.ingest(f.clone(), s, 0);
     hud.apply(&engine.tick(s, 0, false, |_, _| true), 0);
+    f.ammo = [Some(0), Some(1)];
+    engine.ingest(f.clone(), s, 10);
+    hud.apply(&engine.tick(s, 10, false, |_, _| true), 10);
     assert_eq!(
-        hud.display(0).slots,
+        hud.display(10).slots,
         [
             Some(Alert::Flare),
             Some(Alert::FlareOut),

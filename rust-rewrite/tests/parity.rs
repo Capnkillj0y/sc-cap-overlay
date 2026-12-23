@@ -346,3 +346,31 @@ fn hud_switch_clears_active_missile_and_shield_visuals() {
     assert!(!unpowered.contains(&Event::MissileHud(true)));
     assert!(!unpowered.iter().any(|event| matches!(event, Event::ShieldFlash(Some(_)))));
 }
+
+#[test]
+fn seat_entry_zero_then_full_is_silent_but_real_depletion_warns() {
+    let mut e = Engine::default();
+    let mut f = frame();
+    let s = Settings::default();
+    for (t, ammo) in [
+        (0, [None, None]),
+        (10, [Some(0), None]),
+        (100, [Some(0), Some(0)]),
+        (200, [Some(48), Some(5)]),
+        (300, [None, None]),
+        (400, [Some(0), Some(0)]),
+        (500, [Some(48), Some(5)]),
+    ] {
+        f.ammo = ammo;
+        let events = feed(&mut e, &f, s, t);
+        assert!(!events.iter().any(|ev| matches!(ev, Event::ShowAmmo(_) | Event::Voice(VoiceAction::Play(_, _)))), "{events:?}");
+    }
+    f.ammo = [Some(0), Some(0)];
+    let out = feed(&mut e, &f, s, 600);
+    assert!(out.contains(&Event::ShowAmmo(Cue::FlareOut)));
+    assert!(out.contains(&Event::ShowAmmo(Cue::NoiseOut)));
+    f.ammo = [Some(48), Some(5)];
+    let refill = feed(&mut e, &f, s, 700);
+    assert!(refill.contains(&Event::HideAmmo(0)));
+    assert!(refill.contains(&Event::HideAmmo(1)));
+}
