@@ -103,7 +103,9 @@ try {
         Assert-Hash "$exe.previous" $oldHash
         $ok = $children | Where-Object { $_.Current.Name -eq 'OK' } | Select-Object -First 1
         if (!$ok) { throw 'Unable to acknowledge legacy cleanup warning' }
-        $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class LegacyCleanupDialog { [DllImport("user32.dll", SetLastError=true)] public static extern bool PostMessageW(IntPtr hwnd, uint msg, IntPtr wp, IntPtr lp); }'
+        if (![LegacyCleanupDialog]::PostMessageW($updater.MainWindowHandle, 0x111, [IntPtr]1, [IntPtr]::Zero)) { throw 'Cleanup acknowledgement failed' }
+        [void]$updater.WaitForExit(5000)
         Write-Warning 'Legacy helper needed confirmation for temporary directory cleanup after successful swap'
       }
       if ([DateTime]::UtcNow -ge $limit) { throw 'Legacy helper did not exit within 120 seconds' }

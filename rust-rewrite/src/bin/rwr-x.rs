@@ -7,8 +7,17 @@ fn main() {
     // A v2 PyInstaller helper can pass its temporary DLL directory to us.
     // Restore Windows defaults before loading WebView2 or spawning children.
     unsafe { windows_sys::Win32::System::LibraryLoader::SetDllDirectoryW(std::ptr::null()); }
+    let from_python = std::env::var_os("PYINSTALLER_RESET_ENVIRONMENT").is_some()
+        && std::env::args_os().len() == 1;
     for key in ["_PYI_APPLICATION_HOME_DIR", "_PYI_ARCHIVE_FILE", "_PYI_PARENT_PROCESS_LEVEL", "PYINSTALLER_RESET_ENVIRONMENT"] {
         std::env::remove_var(key);
+    }
+    // Windows can map runtime DLLs from the inherited search path before main.
+    // Release those mappings by exiting this first process immediately.
+    if from_python {
+        if let Ok(exe) = std::env::current_exe() {
+            if std::process::Command::new(exe).spawn().is_ok() { return; }
+        }
     }
     let args: Vec<_> = std::env::args_os().collect();
     if args.get(1).is_some_and(|s| s == "--credential-smoke") {
