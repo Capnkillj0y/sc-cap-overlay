@@ -24,6 +24,7 @@ pub struct Settings {
     pub inbound: Tone,
     pub radar_chirp: bool,
     pub hud: bool,
+    pub shield_hud: bool,
     pub volume: u8,
     pub ammo_low: [u64; 2],
     pub shield_critical_pct: u8,
@@ -38,6 +39,7 @@ impl Default for Settings {
             inbound: Tone::Inbound,
             radar_chirp: true,
             hud: true,
+            shield_hud: true,
             volume: 35,
             ammo_low: [5, 1],
             shield_critical_pct: 25,
@@ -66,6 +68,7 @@ pub enum Event {
     RadarChirp,
     StopRadar,
     ShowAmmo(Cue),
+    ShieldFlash(Option<Cue>),
     HideAmmo(usize),
     ClearAmmo,
     Terrain(Terrain),
@@ -141,6 +144,7 @@ pub struct Engine {
     tone: Tone,
     tone_ship: String,
     missile_hud: bool,
+    shield_ship: String,
     volume: Option<u8>,
     voice: Voice,
 }
@@ -151,6 +155,9 @@ impl Engine {
     /// Feed every fresh telemetry sample, even if several arrive between UI updates.
     pub fn ingest(&mut self, frame: Frame, settings: Settings, ms: u64) {
         let s = settings.normalized();
+        if self.last.is_some_and(|last| ms.saturating_sub(last) > 1000) {
+            self.voice.interrupt_recovery();
+        }
         self.altitude.update(&frame, s.altitude_m);
         let ship = if frame.powered {
             frame.ship.as_str()
@@ -364,8 +371,18 @@ impl Engine {
             s.ammo_low,
             s.shield_critical_pct as f64 / 100.0,
             s.boost_low_pct as f64 / 100.0,
-            ms,
+            self.last.unwrap_or(ms),
         );
+        let flash = self.voice.shield_flash.take();
+        let allowed = s.shield_hud && f.powered && !f.ship.is_empty() && f.shield.is_some();
+        if !self.shield_ship.is_empty() && (!allowed || self.shield_ship != f.ship) {
+            self.shield_ship.clear();
+            out.push(Event::ShieldFlash(None));
+        }
+        if allowed && flash.is_some() {
+            self.shield_ship.clone_from(&f.ship);
+            out.push(Event::ShieldFlash(flash));
+        }
         out.extend(
             self.voice
                 .pump(voice_busy, s.volume, ms, has_clip)

@@ -188,7 +188,7 @@ fn shield_and_boost_recovery_and_priority() {
     f.shield = Some(0.3);
     feed(&mut e, &f, s, 800);
     f.shield = Some(0.25);
-    assert!(feed(&mut e, &f, s, 900).contains(&play(Cue::ShieldCritical)));
+    assert!(!feed(&mut e, &f, s, 900).contains(&play(Cue::ShieldCritical)));
 }
 #[test]
 fn altitude_and_pull_up_gear_and_stale() {
@@ -273,4 +273,54 @@ fn ship_switch_drops_pending_voice_and_unsupported_is_silent() {
     assert!(!feed(&mut e, &f, s, 500)
         .iter()
         .any(|o| matches!(o, Event::Voice(VoiceAction::Play(_, _)))));
+}
+
+#[test]
+fn both_shield_warnings_require_sustained_recovery() {
+    let mut e = Engine::default();
+    let mut f = frame();
+    let s = Settings { shield_critical_pct: 30, ..Settings::default() };
+    let mut sample = |t, level, expected: Option<Cue>| {
+        f.shield = level;
+        let events = feed(&mut e, &f, s, t);
+        for cue in [Cue::ShieldCritical, Cue::ShieldDown] {
+            assert_eq!(events.contains(&Event::ShieldFlash(Some(cue))), expected == Some(cue), "HUD at {t}");
+            assert_eq!(events.contains(&play(cue)), expected == Some(cue), "audio at {t}");
+        }
+    };
+    sample(0, Some(1.0), None);
+    sample(100, Some(0.30), Some(Cue::ShieldCritical));
+    sample(200, Some(0.0), Some(Cue::ShieldDown));
+    for (t, value) in [(300,0.15),(400,0.0),(500,0.45),(1500,0.45),(2500,0.45),
+                       (3499,0.45),(3500,0.44),(3600,0.29),(3700,0.0)] {
+        sample(t, Some(value), None);
+    }
+    for t in [4000,5000,6000,7000] {
+        sample(t, Some(0.45), None);
+    }
+    sample(7100, Some(0.29), Some(Cue::ShieldCritical));
+    sample(7200, Some(0.0), Some(Cue::ShieldDown));
+}
+
+#[test]
+fn shield_toggle_only_mutes_visual_and_previews_use_flare_style() {
+    use rwr_x_core::hud::{Alert, Hud, HOLD_MS};
+    let mut e = Engine::default();
+    let mut f = frame();
+    let s = Settings { shield_hud: false, ..Settings::default() };
+    feed(&mut e, &f, s, 0);
+    f.shield = Some(0.2);
+    let events = feed(&mut e, &f, s, 100);
+    assert!(events.contains(&play(Cue::ShieldCritical)));
+    assert!(!events.iter().any(|e| matches!(e, Event::ShieldFlash(_))));
+    let mut hud = Hud::default();
+    for (i, alert, reference) in [(5, Alert::ShieldCritical, Alert::FlareLow), (6, Alert::ShieldsDown, Alert::FlareOut)] {
+        assert!(hud.preview(i, 0));
+        assert_eq!(hud.display(0).slots[3], Some(alert));
+        assert_eq!(alert.font_px(hud.style), reference.font_px(hud.style));
+        assert_eq!(alert.color(hud.style), reference.color(hud.style));
+        assert_eq!(hud.display(400).slots[3], None);
+        assert_eq!(hud.display(500).slots[3], Some(alert));
+        assert_eq!(hud.display(HOLD_MS).slots[3], None);
+    }
 }

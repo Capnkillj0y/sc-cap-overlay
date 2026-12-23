@@ -65,6 +65,7 @@ impl Preferences {
             },
         );
         s.radar_chirp = original.get("Radar chirp").and_then(Value::as_bool) != Some(false);
+        s.shield_hud = original.get("Shield HUD").and_then(Value::as_bool) != Some(false);
         s.hud = original.get("HUD").and_then(Value::as_bool) != Some(false);
         // Legacy threshold values are strings; an invalid value uses its field default.
         let n = |key: &str, min: u64, max: u64, step: u64, default: u64| {
@@ -97,6 +98,7 @@ impl Preferences {
         next.insert("Major steady".into(), tone_name(s.lock).into());
         next.insert("Major flashing".into(), tone_name(s.inbound).into());
         next.insert("Radar chirp".into(), s.radar_chirp.into());
+        next.insert("Shield HUD".into(), s.shield_hud.into());
         next.insert("HUD".into(), s.hud.into());
         next.insert("Volume".into(), s.volume.into());
         for (key, value) in [

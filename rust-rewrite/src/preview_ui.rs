@@ -5,6 +5,17 @@ fn transform(source: &str) -> String {
     // Git's Windows checkout may use CRLF. Normalize before matching markup.
     let mut html = source.replace("\r\n", "\n");
     html = html
+        .replace(r#""NOISE LOW", "NOISE OUT"].map"#, r#""NOISE LOW", "NOISE OUT", "SHIELD CRITICAL", "SHIELDS DOWN"].map"#)
+        .replace("i >= 2 ? '</h3>", "i === 2 ? '</h3><small>Low at</small>' : i >= 2 ? '</h3>")
+        .replace(r#""NOISE OUT", "FLARE"][warning]"#, r#""NOISE OUT", "FLARE", "SHIELD CRITICAL", "SHIELDS DOWN"][warning]"#)
+        .replace("warning=(warning+1)%5", "warning=(warning+1)%7")
+        .replace("warning % 2 ?", "[1,3,4,6].includes(warning) ?")
+        .replace("toggle() +", r#"toggle() + `<button id="shieldHud" class="toggle" style="margin-left:16px" onclick="post('shieldHud',!data.shieldHud)">Shield HUD <i></i></button>` +"#)
+        .replace("if (el(\"radarToggle\")) {", r#"if (el("shieldHud")) {
+      el("shieldHud").classList.toggle("off", !data.shieldHud);
+      el("shieldHud").setAttribute("aria-pressed", String(data.shieldHud));
+    }
+    if (el("radarToggle")) {"#)
         .replace("window.chrome.webview", "window.rwrBridge")
         // Preserve numeric page IDs for telemetry and HUD navigation.
         .replace("\"Capacitor\",", "null,")
@@ -50,7 +61,10 @@ pub fn smoke_html() -> String {
         throw new Error("Rust preview overview/navigation regression");
       go(3);
       if (main.querySelector(".pos")) throw new Error("Legacy capacitor HUD controls present");
+      if (!main.textContent.includes("SHIELDS DOWN") || !main.textContent.includes("SHIELD CRITICAL"))
+        throw new Error("Missing shield previews");
       go(1);
+      if (!main.querySelector('#shieldHud')) throw new Error("Missing shield toggle");
       post("painted");"#,
     )
 }

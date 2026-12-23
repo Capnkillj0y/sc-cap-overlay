@@ -117,7 +117,7 @@ impl Layer {
         }
         let bitmap = &self.cached.as_ref().unwrap().1;
         let (x, y) = hud::position(screen, alert, (bitmap.width, bitmap.height), style);
-        let opacity = if alert.slot() == 3 {
+        let opacity = if matches!(alert, Alert::CapacitorLow(_) | Alert::CapacitorEmpty(_)) {
             (u16::from(style.opacity) * 255 / 100) as u8
         } else {
             255

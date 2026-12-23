@@ -72,6 +72,7 @@ pub fn dispatch(settings: &mut Settings, message: &Value) -> Option<Action> {
             settings.volume = n as u8;
             Some(Action::SettingsChanged)
         }
+        "shieldHud" => { settings.shield_hud = value.as_bool()?; Some(Action::SettingsChanged) }
         "hud" => {
             settings.hud = value.as_bool()?;
             Some(Action::SettingsChanged)
@@ -87,7 +88,7 @@ pub fn dispatch(settings: &mut Settings, message: &Value) -> Option<Action> {
         "pullUpPreview" => Some(Action::Preview(Preview::Terrain(Terrain::PullUp))),
         "preview" => {
             let n = value.as_u64()?;
-            (n <= 4).then_some(Action::HudPreview(n as u8))
+            (n <= 6).then_some(Action::HudPreview(n as u8))
         }
         "ready" => Some(Action::Ready),
         _ => None,
@@ -148,7 +149,7 @@ pub fn snapshot(
         "connected":running&&frame.is_some()&&!matches!(f.missile,Annunciator::Unknown(_)),
         "running":running,"counts":counts,"tones":[index(s.lock),index(s.inbound)],
         "low":[s.ammo_low[0],s.ammo_low[1],u64::from(s.shield_critical_pct),u64::from(s.altitude_m),u64::from(s.impact_seconds),u64::from(s.boost_low_pct)],
-        "volume":s.volume,"enabled":s.hud,"source":match source{ToneSource::Recorded=>"Recorded",ToneSource::BuiltIn=>"Built-in RWR"},
+        "volume":s.volume,"enabled":s.hud,"shieldHud":s.shield_hud,"source":match source{ToneSource::Recorded=>"Recorded",ToneSource::BuiltIn=>"Built-in RWR"},
         "shipArt":if f.ship.is_empty(){""}else{ship_art},"shipLabel":if f.ship.is_empty(){""}else{ship_label},
         "note":"","keyStatus":"Not connected to Windows credential storage","feed":"","log":"",
         "status":"UNAVAILABLE","monitoring":false,"calibrated":false,"reading":"—","threshold":"—",

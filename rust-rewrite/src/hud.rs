@@ -6,6 +6,8 @@ pub const HOLD_MS: u64 = 2200;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Alert {
+    ShieldCritical,
+    ShieldsDown,
     Flare,
     FlareLow,
     FlareOut,
@@ -17,6 +19,8 @@ pub enum Alert {
 impl Alert {
     pub fn text(self) -> String {
         match self {
+            Self::ShieldCritical => "SHIELD CRITICAL".into(),
+            Self::ShieldsDown => "SHIELDS DOWN".into(),
             Self::Flare => "FLARE".into(),
             Self::FlareLow => "FLARE LOW".into(),
             Self::FlareOut => "FLARE OUT".into(),
@@ -45,13 +49,14 @@ impl Alert {
     }
     pub fn color(self, style: Style) -> [u8; 3] {
         match self {
-            Self::Flare | Self::FlareOut | Self::NoiseOut => [255, 48, 56],
-            Self::FlareLow | Self::NoiseLow => [255, 178, 56],
+            Self::ShieldsDown | Self::Flare | Self::FlareOut | Self::NoiseOut => [255, 48, 56],
+            Self::ShieldCritical | Self::FlareLow | Self::NoiseLow => [255, 178, 56],
             Self::CapacitorLow(_) => style.low,
             Self::CapacitorEmpty(_) => style.empty,
         }
     }
     pub fn font_px(self, style: Style) -> u32 {
+        if matches!(self, Self::ShieldCritical | Self::ShieldsDown) { return 42; }
         match self.slot() {
             0 => 72,
             1 | 2 => 42,
@@ -139,6 +144,7 @@ pub struct Hud {
     missile: bool,
     ammo: [Option<(Alert, u64)>; 2],
     previews: [Option<(Alert, u64)>; 4],
+    shield: Option<(Alert,u64)>,
     capacitor: Option<Alert>,
     pub style: Style,
 }
@@ -146,6 +152,13 @@ impl Hud {
     pub fn apply(&mut self, events: &[Event], now: u64) {
         for e in events {
             match *e {
+                Event::ShieldFlash(cue) => {
+                    self.shield = match cue {
+                        Some(Cue::ShieldCritical) => Some((Alert::ShieldCritical, now.saturating_add(HOLD_MS))),
+                        Some(Cue::ShieldDown) => Some((Alert::ShieldsDown, now.saturating_add(HOLD_MS))),
+                        _ => None,
+                    };
+                }
                 Event::MissileHud(v) => self.missile = v,
                 Event::ShowAmmo(c) => {
                     if let Some(a) = Alert::from_cue(c) {
@@ -159,6 +172,7 @@ impl Hud {
         }
     }
     pub fn clear_live(&mut self) {
+        self.shield = None;
         self.missile = false;
         self.ammo = [None, None];
     }
@@ -172,6 +186,8 @@ impl Hud {
             2 => Alert::FlareOut,
             3 => Alert::NoiseLow,
             4 => Alert::NoiseOut,
+            5 => Alert::ShieldCritical,
+            6 => Alert::ShieldsDown,
             _ => return false,
         };
         self.previews[a.slot()] = Some((a, now.saturating_add(HOLD_MS)));
@@ -182,20 +198,30 @@ impl Hud {
     }
     /// Reserved for the capacitor OCR adapter: it supplies the actual threshold/blink state.
     pub fn capacitor(&mut self, alert: Option<Alert>) {
-        self.capacitor = alert.filter(|a| a.slot() == 3);
+        self.capacitor = alert.filter(|a| matches!(a, Alert::CapacitorLow(_) | Alert::CapacitorEmpty(_)));
     }
     pub fn display(&self, now: u64) -> Display {
         let mut slots = [
             self.missile.then_some(Alert::Flare),
             self.ammo[0].filter(|(_, end)| now < *end).map(|(a, _)| a),
             self.ammo[1].filter(|(_, end)| now < *end).map(|(a, _)| a),
-            self.capacitor,
+            self.shield.filter(|(_,end)| now < *end).map(|(a,_)| a).or(self.capacitor),
         ];
         for (i, slot) in slots.iter_mut().enumerate() {
             if slot.is_none() {
                 *slot = self.previews[i]
                     .filter(|(_, end)| now < *end)
                     .map(|(a, _)| a);
+            }
+        }
+        // Use the same row as FLARE LOW. Reserve the row through each blink.
+        if matches!(slots[3], Some(Alert::ShieldCritical | Alert::ShieldsDown)) {
+            let end = self.shield.filter(|(_,t)| now < *t).or(self.previews[3]).unwrap().1;
+            if self.missile {
+                slots[3] = None;
+            } else {
+                slots[1] = None;
+                if HOLD_MS.saturating_sub(end - now) % 500 >= 350 { slots[3] = None; }
             }
         }
         Display {
@@ -222,6 +248,7 @@ pub fn position(screen: Rect, alert: Alert, bitmap: (i32, i32), style: Style) ->
             y.clamp(screen.y, screen.y + (screen.h - h).max(0)),
         )
     };
+    if matches!(alert, Alert::ShieldCritical | Alert::ShieldsDown) { return position(screen, Alert::FlareLow, bitmap, style); }
     if alert.slot() < 3 {
         let offset = [0, 100, 170][alert.slot()];
         return clamp(

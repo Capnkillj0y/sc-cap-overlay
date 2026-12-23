@@ -148,11 +148,17 @@ pub struct Voice {
     shield: Option<f64>,
     critical: bool,
     down: bool,
+    recovery: Option<u64>,
+    pub(crate) shield_flash: Option<Cue>,
     ammo: [Option<u64>; 2],
     pending: [Option<(Cue, u64)>; 4],
     playing: Option<Cue>,
 }
 impl Voice {
+    pub(crate) fn interrupt_recovery(&mut self) {
+        self.recovery = None;
+    }
+
     pub fn update(
         &mut self,
         frame: &Frame,
@@ -166,13 +172,13 @@ impl Voice {
         } else {
             None
         };
-        let ship = if p.is_some() { frame.ship.as_str() } else { "" };
+        let ship = if frame.powered { frame.ship.as_str() } else { "" };
         if self.ship != ship || p != self.pack {
             *self = Self::default();
             self.ship = ship.to_owned();
             self.pack = p;
         }
-        if p.is_none() {
+        if ship.is_empty() {
             return;
         }
         match frame.boost {
@@ -201,44 +207,52 @@ impl Voice {
                 }
             }
         }
-        if self.threshold != Some(threshold) {
-            if matches!(self.pending[0], Some((Cue::ShieldCritical, _))) {
-                self.pending[0] = None;
-            }
-            self.critical = self.shield.is_some_and(|s| s <= threshold + EPS);
-            self.threshold = Some(threshold);
+        let changed = self.threshold != Some(threshold);
+        self.threshold = Some(threshold);
+        if changed || frame.shield.is_none() {
+            self.pending[0] = None;
+            self.shield_flash = None;
+            self.recovery = None;
         }
         match frame.shield {
             None => {
-                self.pending[0] = None;
-                if self.playing.is_some_and(|c| c.slot() == 0) {
-                    self.playing = None;
-                }
-            }
-            Some(s) if self.shield.is_none() => {
-                self.critical = s <= threshold + EPS;
-                self.down = s == 0.0;
+                if self.playing.is_some_and(|c| c.slot() == 0) { self.playing = None; }
             }
             Some(s) => {
-                if s + EPS >= (threshold + 0.05).min(1.0) {
-                    self.critical = false;
+                // First readings establish a baseline. Missing data cannot rearm a warning.
+                let baseline = changed || self.shield.is_none();
+                if baseline {
+                    self.critical |= s <= threshold + EPS;
+                    self.down |= s == 0.0;
                 }
-                if s >= 0.05 {
-                    self.down = false;
+                if s + EPS >= (threshold + 0.15).min(1.0) {
+                    let start = *self.recovery.get_or_insert(ms);
+                    if ms.saturating_sub(start) >= 3000 {
+                        self.critical = false;
+                        self.down = false;
+                    }
+                } else {
+                    self.recovery = None;
                 }
-                if s == 0.0 && !self.down {
-                    self.pending[0] = Some((Cue::ShieldDown, ms));
-                    self.critical = true;
-                    self.down = true;
-                } else if s > 0.0 && s <= threshold + EPS && threshold > 0.0 && !self.critical {
-                    self.pending[0] = Some((Cue::ShieldCritical, ms));
-                    self.critical = true;
-                } else if s > threshold + EPS {
+                if s > threshold + EPS || (s > 0.0 && matches!(self.pending[0], Some((Cue::ShieldDown, _)))) {
                     self.pending[0] = None;
+                }
+                let cue = if !baseline && s == 0.0 && !self.down {
+                    self.down = true;
+                    self.critical = true;
+                    Some(Cue::ShieldDown)
+                } else if !baseline && threshold > 0.0 && s > 0.0 && s <= threshold + EPS && !self.critical {
+                    self.critical = true;
+                    Some(Cue::ShieldCritical)
+                } else { None };
+                if let Some(c) = cue {
+                    self.shield_flash = Some(c);
+                    self.pending[0] = Some((c, ms));
                 }
             }
         }
         self.shield = frame.shield;
+        if p.is_none() { return; }
         for i in 0..2 {
             let old = self.ammo[i];
             self.ammo[i] = frame.ammo[i];
