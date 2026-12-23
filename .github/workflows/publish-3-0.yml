@@ -1,0 +1,35 @@
+name: Publish tested RWR-X 3.0.0
+on:
+  push:
+    branches: ['publish/rwr-x-3.0.0']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 65d3df80c5f47bb025bdea1f3d70361ddcf877be
+          persist-credentials: false
+      - name: Verify tested artifact and publish stable release
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/actions/runs/51234107917 | jq -e '.conclusion=="success" and .head_sha=="b64214f5f05a8b98a2868ace87a289edc380964b"'
+          gh api repos/$GH_REPO/actions/artifacts/17620014624 | jq -e '.workflow_run.id==51234107917 and .expired==false'
+          gh api repos/$GH_REPO/actions/artifacts/17620014624/zip > /tmp/tested.zip
+          mkdir /tmp/tested
+          unzip -q /tmp/tested.zip -d /tmp/tested
+          notes="$PWD/releases/v3.0.0.md"
+          cd /tmp/tested
+          for f in SC_Capacitor_Overlay.exe RWR-X-Setup.exe; do
+            test -s "$f"
+            tr -d '\r' < "$f.sha256" | sha256sum -c -
+          done
+          gh release create v3.0.0 --target 65d3df80c5f47bb025bdea1f3d70361ddcf877be --draft --title 'RWR-X 3.0.0 — Advanced Combat Warning System' --notes-file "$notes" SC_Capacitor_Overlay.exe SC_Capacitor_Overlay.exe.sha256 RWR-X-Setup.exe RWR-X-Setup.exe.sha256
+          gh release view v3.0.0 --json assets | jq -e '.assets | length == 4 and all(.[]; .size > 0)'
+          gh release edit v3.0.0 --draft=false --latest
