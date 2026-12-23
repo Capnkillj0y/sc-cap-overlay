@@ -81,12 +81,12 @@ struct Connection {
     status: &'static str,
 }
 impl Connection {
-    fn new() -> Self {
+    fn new(data: &std::path::Path) -> Self {
         Self {
             generation: 0,
             task: None,
             pending: None,
-            key: platform::read_key().ok().flatten(),
+            key: platform::read_key(data).ok().flatten(),
             paused: false,
             needs_key: false,
             status: "Offline",
@@ -138,9 +138,9 @@ pub fn spawn(
             let mut hud=Hud::default();
             hud.style=layout.style;
             let mut prefs=Preferences::load(&prefs_path).unwrap_or_default();
-            let mut conn=if smoke {Connection{generation:0,task:None,pending:None,key:None,paused:true,needs_key:false,status:"Offline"}}else{Connection::new()};
+            let mut conn=if smoke {Connection{generation:0,task:None,pending:None,key:None,paused:true,needs_key:false,status:"Offline"}}else{Connection::new(&data)};
             let device=Device::default();
-            let mut note="3.0 Rust preview".to_owned();
+            let mut note="Monitoring active across all pages.".to_owned();
             let mut audio=Controller::new(Bank::new(&root,&data),device);
             audio.apply(&[rwr_x_core::engine::Event::Volume(prefs.settings.volume)],0);
             let mut engine=Engine::default();
@@ -177,7 +177,7 @@ pub fn spawn(
                                 }
                                 "disconnect"=>{conn.stop(&mut engine);conn.paused=true;conn.status="Offline";}
                                 "forget"=>{conn.stop(&mut engine);conn.paused=true;conn.key=None;conn.status="Offline";
-                                    note=if platform::forget_key().is_ok(){"Saved preview key removed"}else{"Unable to remove preview key"}.into();}
+                                    note=if platform::forget_key(&data).is_ok(){"Saved telemetry key removed"}else{"Unable to remove telemetry key"}.into();}
                                 "position"=>{
                                     if let Some(anchor)=msg.get("value").and_then(Value::as_u64).and_then(Anchor::from_index){
                                         if layout.save_anchor(&layout_path,anchor).is_err(){note="Unable to save HUD position".into();}
@@ -187,9 +187,9 @@ pub fn spawn(
                                 }
                                 "monitor"|"calibrate"=>note="Capacitor OCR is available only in the legacy Python app".into(),
                                 "updates"=>note="Updates are handled by the native host".into(),
-                                "reset"=>note="Reset is disabled in the preview".into(),
+                                "reset"=>{prefs.settings=Default::default(); if prefs.save(&prefs_path).is_err(){note="Unable to save settings".into();}else{note="Alert settings reset to defaults".into();}} ,
                                 _=>match orbit::dispatch(&mut prefs.settings,&msg){
-                                    Some(Action::SettingsChanged)=>{if prefs.save(&prefs_path).is_err(){note="Unable to save preview settings".into();}}
+                                    Some(Action::SettingsChanged)=>{if prefs.save(&prefs_path).is_err(){note="Unable to save settings".into();}}
                                     Some(Action::Preview(p))=>{if audio.preview(p,ms()).is_err(){note="Audio preview unavailable".into();}}
                                     Some(Action::StopPreview)=>{audio.stop_preview();hud.clear_previews();}
                                     Some(Action::HudPreview(index))=>{hud.preview(index,ms());}
@@ -207,7 +207,7 @@ pub fn spawn(
                                 conn.status="Connected";
                                 if !matches!(frame.missile,rwr_x_core::telemetry::Annunciator::Unknown(_)){
                                 if let Some(key)=conn.pending.take(){
-                                    note=if platform::save_key(&key).is_ok(){"Preview key saved • Credential Manager"}else{"Connected • unable to save preview key"}.into();
+                                    note=match platform::save_key(&data,&key){Ok(method)=>format!("Telemetry key saved • {method}"),Err(_)=>"Connected • unable to save telemetry key".into()};
                                     conn.key=Some(key);
                                 }}
                                 engine.ingest(frame,prefs.settings,received.saturating_duration_since(start).as_millis() as u64);
@@ -254,7 +254,7 @@ pub fn spawn(
                             let meta=orbit::DashboardMeta{
                                 settings:prefs.settings,running:conn.task.is_some(),source:audio.bank.source(),
                                 note:&note,feed:if conn.task.is_some()&&f.is_none(){"Waiting for telemetry"}else{conn.status},
-                                key_status:if conn.needs_key{"Passphrase rejected"}else if conn.key.is_some(){"Preview key available"}else{"No preview key saved"},
+                                key_status:if conn.needs_key{"Passphrase rejected"}else if conn.key.is_some(){"Saved telemetry key available"}else{"No telemetry key saved"},
                                 position:hud.style.anchor.label(),hud_available:available,
                             };
                             if dashboard.changed(f,meta) {

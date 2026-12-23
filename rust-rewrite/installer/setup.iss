@@ -1,29 +1,30 @@
 #ifndef AppVersion
-  #error AppVersion must be supplied by the Rust preview workflow
+  #error AppVersion must be supplied by the Rust production-candidate workflow
 #endif
 #ifndef AppFileVersion
-  #error AppFileVersion must be supplied by the Rust preview workflow
+  #error AppFileVersion must be supplied by the Rust production-candidate workflow
 #endif
-#define AppName "RWR-X 3 Preview"
-#define AppExe "RWR-X-3-Preview.exe"
+#define AppName "RWR-X"
+#define LegacyFolder "SC Capacitor Overlay"
+#define AppExe "SC_Capacitor_Overlay.exe"
 
 [Setup]
-AppId={{D6DDB272-B08C-4CEF-8E88-86579EAF5399}
+AppId={{A737BD14-5A13-44C5-BBFA-6A37FA93C870}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher=RWR-X
 AppPublisherURL=https://github.com/Capnkillj0y/sc-cap-overlay
-DefaultDirName={localappdata}\Programs\{#AppName}
-UsePreviousAppDir=no
-DisableDirPage=yes
+DefaultDirName={localappdata}\Programs\{#LegacyFolder}
+UsePreviousAppDir=yes
+DisableDirPage=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
-OutputDir=..\target\preview
-OutputBaseFilename=RWR-X-3-Preview-Setup
+OutputDir=..\target\production
+OutputBaseFilename=RWR-X-Setup
 SetupIconFile=..\..\sc_capacitor.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
@@ -32,27 +33,29 @@ VersionInfoTextVersion={#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-AppMutex=Local\RWR-X-3-Preview,Local\RWR-X-3-Update
+AppMutex=Local\SCCapacitor.GlassCockpit.Desktop.SingleInstance,Local\RWR-X-3-Update
 SetupMutex=Local\RWR-X-3-Setup
 CloseApplications=no
 RestartApplications=no
 SetupLogging=yes
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
 
 [Files]
-Source: "..\target\preview\{#AppExe}"; DestDir: "{app}"; Flags: replacesameversion
+Source: "..\..\sc_capacitor.ico"; DestDir: "{app}"; DestName: "Orbit-Glass.ico"; Flags: ignoreversion
+Source: "..\target\production\{#AppExe}"; DestDir: "{app}"; Flags: replacesameversion
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExe}"; AppUserModelID: "RWRX.RustPreview.Desktop"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExe}"; AppUserModelID: "RWRX.RustPreview.Desktop"; Tasks: desktopicon
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\Orbit-Glass.ico"; AppUserModelID: "SCCapacitor.GlassCockpit.Desktop"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\Orbit-Glass.ico"; AppUserModelID: "SCCapacitor.GlassCockpit.Desktop"; Tasks: desktopicon
+Name: "{autoprograms}\RWR-X Settings Folder"; Filename: "{localappdata}\{#LegacyFolder}"; IconFilename: "{app}\Orbit-Glass.ico"
 
 [Dirs]
-Name: "{localappdata}\{#AppName}"; Flags: uninsneveruninstall
+Name: "{localappdata}\{#LegacyFolder}"; Flags: uninsneveruninstall
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "Launch RWR-X 3 Preview"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "Launch RWR-X"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: files; Name: "{app}\{#AppExe}.previous"
@@ -82,27 +85,24 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   InstalledVersion, PackageVersion: Int64;
-  Target: String;
+  Target, OldDir, OldVersion: String;
 begin
   Result := '';
-  // Fixed, user-writable location: a preview installer must never use the Python install directory.
-  if CompareText(ExpandFileName(ExpandConstant('{app}')), ExpandFileName(ExpandConstant('{localappdata}\Programs\{#AppName}'))) <> 0 then
-  begin
-    Result := 'The Rust preview must be installed in its own per-user folder.';
-    Exit;
-  end;
-  if FileExists(ExpandConstant('{app}\SC_Capacitor_Overlay.exe')) then
-  begin
-    Result := 'This folder contains the legacy Python application. Setup will not modify it.';
-    Exit;
-  end;
   Target := ExpandConstant('{app}\{#AppExe}');
   if FileExists(Target) then
   begin
     if not GetPackedVersion(Target, InstalledVersion) then
     begin
-      Result := 'The existing preview executable version cannot be verified. Back up or remove that executable before reinstalling.';
-      Exit;
+      // The old Python executable did not always contain PE version metadata.
+      // Only trust the prior installed-app record when its location matches.
+      if not (RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A737BD14-5A13-44C5-BBFA-6A37FA93C870}_is1', 'InstallLocation', OldDir) and
+        (CompareText(RemoveBackslashUnlessRoot(OldDir), RemoveBackslashUnlessRoot(ExpandConstant('{app}'))) = 0) and
+        RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{A737BD14-5A13-44C5-BBFA-6A37FA93C870}_is1', 'DisplayVersion', OldVersion) and
+        StrToVersion(OldVersion, InstalledVersion)) then
+      begin
+        Result := 'Existing executable version could not be verified. Back up the existing executable before installing.';
+        Exit;
+      end;
     end;
     if not StrToVersion('{#AppFileVersion}', PackageVersion) then
     begin
@@ -110,6 +110,12 @@ begin
       Exit;
     end;
     if ComparePackedVersion(InstalledVersion, PackageVersion) > 0 then
-      Result := 'A newer RWR-X 3 Preview is already installed. Use its Updates button or download a newer setup.';
+    begin
+      Result := 'A newer RWR-X is already installed. Use its Updates button or download a newer setup.';
+      Exit;
+    end;
+    if ComparePackedVersion(InstalledVersion, PackageVersion) < 0 then
+      if not FileCopy(Target, Target + '.previous', False) then
+        Result := 'Unable to preserve the previous executable. Setup has not replaced it.';
   end;
 end;

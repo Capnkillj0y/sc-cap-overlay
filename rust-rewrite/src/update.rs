@@ -1,11 +1,11 @@
-//! Rust preview release policy; no stable/Python release may enter this channel.
+//! Stable Rust release policy, compatible with the legacy updater asset name.
 use crate::audio::AudioResult;
 use semver::Version;
 use serde_json::Value;
 use std::{fs, path::Path};
 use url::Url;
 pub const REPO: &str = "Capnkillj0y/sc-cap-overlay";
-pub const ASSET: &str = "RWR-X-3-Preview.exe";
+pub const ASSET: &str = "SC_Capacitor_Overlay.exe";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const MAX_EXE: usize = 128 * 1024 * 1024;
 pub const API: &str =
@@ -38,23 +38,18 @@ pub fn trusted_url(raw: &str) -> AudioResult<Url> {
     }
     Ok(url)
 }
-fn preview(v: &Version) -> bool {
-    v.major == 3
-        && v.build.is_empty()
-        && v.pre
-            .as_str()
-            .strip_prefix("alpha.")
-            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+fn stable(v: &Version) -> bool {
+    v.major >= 3 && v.pre.is_empty() && v.build.is_empty()
 }
 pub fn select(data: &[u8], current: &str) -> AudioResult<Option<Release>> {
     let current = Version::parse(current)?;
-    if !preview(&current) {
-        return Err("Not a Rust alpha build".into());
+    if !stable(&current) {
+        return Err("Not a stable Rust build".into());
     }
     let rows: Vec<Value> = serde_json::from_slice(data)?;
     let mut best: Option<Release> = None;
     for r in rows {
-        if r["draft"].as_bool() != Some(false) || r["prerelease"].as_bool() != Some(true) {
+        if r["draft"].as_bool() != Some(false) || r["prerelease"].as_bool() != Some(false) {
             continue;
         }
         let Some(tag) = r["tag_name"].as_str() else {
@@ -63,7 +58,7 @@ pub fn select(data: &[u8], current: &str) -> AudioResult<Option<Release>> {
         let Some(v) = tag.strip_prefix('v').and_then(|s| Version::parse(s).ok()) else {
             continue;
         };
-        if !preview(&v) || v <= current || best.as_ref().is_some_and(|b| b.version >= v) {
+        if !stable(&v) || v <= current || best.as_ref().is_some_and(|b| b.version >= v) {
             continue;
         }
         let find = |name: &str| {

@@ -5,6 +5,9 @@ mod desktop;
 #[cfg(windows)]
 fn main() {
     let args: Vec<_> = std::env::args_os().collect();
+    if args.get(1).is_some_and(|s| s == "--credential-smoke") {
+        std::process::exit(if desktop::credential_smoke().is_ok() {0} else {1});
+    }
     if args.get(1).is_some_and(|s| s == "--updater-smoke") {
         std::process::exit(if desktop::updater_smoke().is_ok() {
             0
@@ -17,7 +20,7 @@ fn main() {
             rfd::MessageDialog::new()
                 .set_title("RWR-X update failed")
                 .set_description(format!(
-                    "{e}\nCheck the preview folder for the previous executable if necessary."
+                    "{e}\nCheck the application folder for the previous executable if necessary."
                 ))
                 .show();
             std::process::exit(1);
@@ -36,11 +39,11 @@ fn main() {
             desktop::smoke_log(&format!("Startup failed: {error}"));
             std::process::exit(1);
         }
-        eprintln!("RWR-X preview startup failed: {error}");
-        rfd::MessageDialog::new().set_title("RWR-X 3.0 Preview").set_description("Unable to initialize the Windows dashboard. Verify that WebView2 and the preview assets are installed.").show();
+        eprintln!("RWR-X startup failed: {error}");
+        rfd::MessageDialog::new().set_title("RWR-X 3.0").set_description("Unable to initialize the Windows dashboard. Verify that Microsoft Edge WebView2 is installed. If you upgraded from v2, your previous executable is retained as .previous.").show();
     }
 }
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("The RWR-X desktop preview runs on Windows. Use cargo test for portable core tests.");
+    eprintln!("The RWR-X desktop runs on Windows. Use cargo test for portable core tests.");
 }

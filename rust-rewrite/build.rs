@@ -51,12 +51,10 @@ fn windows_resources(root: &std::path::Path) {
     }
     println!("cargo:rerun-if-env-changed=RWR_RC");
     let version = env::var("CARGO_PKG_VERSION").unwrap();
-    let (core, alpha) = version
-        .split_once("-alpha.")
-        .expect("preview alpha version");
+    let core = version.as_str();
     let numbers: Vec<u16> = core
         .split('.')
-        .chain([alpha])
+        .chain(["0"])
         .map(|s| s.parse().expect("version component must be a u16"))
         .collect();
     assert_eq!(numbers.len(), 4);
@@ -76,7 +74,7 @@ fn windows_resources(root: &std::path::Path) {
 FILEVERSION {comma}
 PRODUCTVERSION {comma}
 FILEFLAGSMASK 0x3fL
-FILEFLAGS 0x2L
+FILEFLAGS 0x0L
 FILEOS 0x40004L
 FILETYPE 0x1L
 FILESUBTYPE 0x0L
@@ -86,11 +84,11 @@ BEGIN
   BLOCK "040904B0"
   BEGIN
    VALUE "CompanyName", "RWR-X\0"
-   VALUE "FileDescription", "RWR-X 3 Preview - Advanced Combat Warning System\0"
+   VALUE "FileDescription", "RWR-X - Advanced Combat Warning System\0"
    VALUE "FileVersion", "{version}\0"
-   VALUE "InternalName", "RWR-X-3-Preview\0"
-   VALUE "OriginalFilename", "RWR-X-3-Preview.exe\0"
-   VALUE "ProductName", "RWR-X 3 Preview\0"
+   VALUE "InternalName", "SC_Capacitor_Overlay\0"
+   VALUE "OriginalFilename", "SC_Capacitor_Overlay.exe\0"
+   VALUE "ProductName", "RWR-X\0"
    VALUE "ProductVersion", "{version}\0"
   END
  END

@@ -5,30 +5,26 @@ fn release(tag: &str, prerelease: bool, draft: bool) -> serde_json::Value {
     json!({"tag_name":tag,"draft":draft,"prerelease":prerelease,"assets":[asset(ASSET,4096),asset(&format!("{ASSET}.sha256"),100)]})
 }
 #[test]
-fn selects_only_newer_rust_prerelease() {
+fn selects_only_newer_stable_rust_release() {
     let rows = json!([
-        release("v3.0.0-alpha.2", true, false),
-        release("v3.0.0-alpha.10", true, false),
-        release("v3.0.0-alpha.20", true, true),
+        release("v3.0.1", false, false),
+        release("v3.0.10", false, false),
+        release("v3.1.0", false, true),
         release("v2.99.9", false, false),
         release("v3.0.0", false, false),
         release("v4.0.0-alpha.1", true, false)
     ]);
-    let r = select(&serde_json::to_vec(&rows).unwrap(), "3.0.0-alpha.1")
-        .unwrap()
-        .unwrap();
-    assert_eq!(r.version.to_string(), "3.0.0-alpha.10");
-    assert!(
-        select(&serde_json::to_vec(&rows).unwrap(), "3.0.0-alpha.10")
-            .unwrap()
-            .is_none()
-    );
+    let r = select(&serde_json::to_vec(&rows).unwrap(), "3.0.0")
+        .unwrap().unwrap();
+    assert_eq!(r.version.to_string(), "3.0.10");
+    assert!(select(&serde_json::to_vec(&rows).unwrap(), "3.0.10")
+        .unwrap().is_none());
 }
 #[test]
 fn reject_other_repo_or_untrusted_urls() {
-    let mut r = release("v3.0.0-alpha.2", true, false);
+    let mut r = release("v3.0.1", false, false);
     r["assets"][0]["browser_download_url"] = json!(
-        "https://github.com/another/repo/releases/download/v3.0.0-alpha.2/RWR-X-3-Preview.exe"
+        "https://github.com/another/repo/releases/download/v3.0.1/SC_Capacitor_Overlay.exe"
     );
     assert!(select(&serde_json::to_vec(&vec![r]).unwrap(), VERSION).is_err());
     for bad in [
@@ -43,9 +39,9 @@ fn reject_other_repo_or_untrusted_urls() {
     assert!(trusted_url("https://release-assets.githubusercontent.com/a?token=x").is_ok());
 }
 #[test]
-fn rejects_incomplete_and_legacy_assets() {
-    let mut r = release("v3.0.0-alpha.2", true, false);
-    r["assets"][0]["name"] = json!("SC_Capacitor_Overlay.exe");
+fn rejects_incomplete_and_preview_assets() {
+    let mut r = release("v3.0.1", false, false);
+    r["assets"][0]["name"] = json!("RWR-X-3-Preview.exe");
     assert!(select(&serde_json::to_vec(&vec![r]).unwrap(), VERSION)
         .unwrap()
         .is_none());

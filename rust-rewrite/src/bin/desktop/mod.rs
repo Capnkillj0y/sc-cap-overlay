@@ -1,6 +1,7 @@
 mod native_hud;
 mod native_update;
 pub use native_update::{apply as apply_update, smoke as updater_smoke};
+pub use platform::credential_smoke;
 mod platform;
 mod worker;
 use rwr_x_core::audio::AudioResult;
@@ -86,7 +87,7 @@ pub fn run(
     installed_smoke: bool,
     health: Option<std::path::PathBuf>,
 ) -> AudioResult<()> {
-    if smoke { smoke_log("Starting Windows preview"); }
+    if smoke { smoke_log("Starting Windows RWR-X"); }
     platform::app_identity()?;
     let instance = platform::Instance::acquire()?;
     let scratch = if smoke && !installed_smoke {
@@ -99,6 +100,10 @@ pub fn run(
     } else {
         platform::data_dir()?
     };
+    if installed_smoke && data.join("telemetry-key.dpapi").exists() {
+        if platform::read_key(&data)?.is_none() { return Err("Legacy protected key unavailable".into()); }
+        smoke_log("Existing DPAPI telemetry key readable");
+    }
     let root = platform::resource_dir(&data)?;
     if !smoke {
         native_update::cleanup();
@@ -107,7 +112,7 @@ pub fn run(
     let event_loop = EventLoopBuilder::<UiEvent>::with_user_event().build();
     let icon = Icon::from_path(root.join("sc_capacitor.ico"), None).ok();
     let window = WindowBuilder::new()
-        .with_title("RWR-X / Advanced Combat Warning System 3.0 Preview")
+        .with_title("RWR-X / Advanced Combat Warning System")
         .with_inner_size(LogicalSize::new(1160.0, 750.0))
         .with_min_inner_size(LogicalSize::new(900.0, 580.0))
         .with_window_icon(icon.clone())
@@ -246,6 +251,7 @@ pub fn run(
     let notes = include_str!("../../../RELEASE_NOTES.md");
     let show_notes = !smoke
         && (health.is_some()
+            || (!marker.is_file() && data.join("rwr.json").is_file())
             || std::fs::read_to_string(&marker)
                 .ok()
                 .and_then(|s| semver::Version::parse(s.trim()).ok())
@@ -294,6 +300,11 @@ pub fn run(
                     },
                     "painted" => {
                         painted = true;
+                        if native_update::eligible() {
+                            if let Ok(exe) = std::env::current_exe().and_then(|p| p.canonicalize()) {
+                                if let Some(root) = exe.parent() { native_update::sync_installed_version(root, version); }
+                            }
+                        }
                         if let Some(ref stage) = health {
                             if native_update::health_marker(stage).is_err() { std::process::exit(1); }
                         }
@@ -302,9 +313,9 @@ pub fn run(
                     "updates" => {
                         if smoke { return; }
                         auto_at = None;
-                        if !native_update::eligible() { update_status = "Updates require the packaged Rust preview EXE".into(); }
+                        if !native_update::eligible() { update_status = "Updates require the packaged RWR-X EXE".into(); }
                         else if !busy && offered.is_none() && staged.is_none() {
-                            busy = true; update_status = "Checking for Rust preview updates…".into(); check();
+                            busy = true; update_status = "Checking for RWR-X updates…".into(); check();
                         }
                     }
                     "scriptError" => {}
@@ -317,7 +328,7 @@ pub fn run(
                 busy = false;
                 match result {
                     Ok(Some(r)) => { update_status = format!("v{} available",r.version); offered = Some(r); }
-                    Ok(None) => update_status = "Rust preview is up to date".into(),
+                    Ok(None) => update_status = "RWR-X is up to date".into(),
                     Err(e) => update_status = format!("Update check failed: {e}"),
                 }
             }
@@ -331,14 +342,14 @@ pub fn run(
             Event::UserEvent(UiEvent::HudChanged) => {}
             Event::MainEventsCleared => {
                 if auto_at.is_some_and(|t|Instant::now() >= t) {
-                    auto_at=None; busy=true; update_status="Checking for Rust preview updates…".into(); check();
+                    auto_at=None; busy=true; update_status="Checking for RWR-X updates…".into(); check();
                 }
                 // Never pop update dialogs or restart during a running game.
                 if (offered.is_some() || staged.is_some()) && Instant::now() >= next_offer_check {
                     next_offer_check = Instant::now() + Duration::from_secs(2);
                     if !platform::game_running() {
                     if let Some(r)=offered.take() {
-                        if confirm("RWR-X preview update", &format!("v{} is available. Download the verified Rust preview update?", r.version)) {
+                        if confirm("RWR-X update", &format!("v{} is available. Download the verified RWR-X update?", r.version)) {
                             busy=true; update_status="Downloading update…".into(); stage_update(r);
                         } else { update_status="Update postponed".into(); }
                     }

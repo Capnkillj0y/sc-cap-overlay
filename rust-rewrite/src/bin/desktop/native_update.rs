@@ -51,7 +51,7 @@ fn get(raw: &str, limit: usize) -> AudioResult<Vec<u8>> {
     let started = Instant::now();
     unsafe {
         let session = Http::new(WinHttpOpen(
-            wide("RWR-X-3-Preview-Updater").as_ptr(),
+            wide("RWR-X-Updater").as_ptr(),
             WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
             ptr::null(),
             ptr::null(),
@@ -186,7 +186,7 @@ pub fn eligible() -> bool {
 }
 pub fn stage(release: Release) -> AudioResult<PathBuf> {
     if !eligible() {
-        return Err("Run the packaged Rust preview EXE to install updates".into());
+        return Err("Run the packaged RWR-X EXE to install updates".into());
     }
     let exe = std::env::current_exe()?.canonicalize()?;
     let parent = exe.parent().ok_or("No executable folder")?;
@@ -266,7 +266,7 @@ impl UpdateGuard {
         let already = unsafe { GetLastError() } == 183;
         let guard = Self(h);
         if already {
-            return Err("Another preview update is in progress".into());
+            return Err("Another RWR-X update is in progress".into());
         }
         // The installer exposes SetupMutex. Fail closed on access errors.
         let setup = unsafe { OpenMutexW(0x00100000, 0, wide("Local\\RWR-X-3-Setup").as_ptr()) };
@@ -274,7 +274,7 @@ impl UpdateGuard {
             unsafe {
                 CloseHandle(setup);
             }
-            return Err("Close the RWR-X preview installer before updating".into());
+            return Err("Close the RWR-X installer before updating".into());
         }
         let e = io::Error::last_os_error();
         if e.raw_os_error() != Some(2) {
@@ -290,12 +290,11 @@ impl Drop for UpdateGuard {
         }
     }
 }
-/// Refresh Installed Apps only if this EXE is actually in the registered Rust
-/// preview directory. Portable copies never create or modify uninstall entries.
-fn sync_installed_version(root: &Path, version: &str) {
+/// Refresh Installed Apps only if this EXE is in the registered install directory. Portable copies never create or modify uninstall entries.
+pub fn sync_installed_version(root: &Path, version: &str) {
     use windows_sys::Win32::System::Registry::*;
     let key_name = wide(
-        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{D6DDB272-B08C-4CEF-8E88-86579EAF5399}_is1",
+        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{A737BD14-5A13-44C5-BBFA-6A37FA93C870}_is1",
     );
     unsafe {
         let mut key = ptr::null_mut();

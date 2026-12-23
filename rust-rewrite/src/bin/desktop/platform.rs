@@ -1,4 +1,4 @@
-//! Windows preview paths and credentials are independent of the installed v2 app.
+//! Stable Windows identity, compatible with existing 2.x installations.
 use rwr_x_core::audio::AudioResult;
 use std::{
     ffi::c_void,
@@ -6,7 +6,7 @@ use std::{
     ptr,
 };
 use windows_sys::Win32::{
-    Foundation::{CloseHandle, GetLastError, HANDLE, INVALID_HANDLE_VALUE},
+    Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE},
     Security::Credentials::{
         CredDeleteW, CredFree, CredReadW, CredWriteW, CREDENTIALW, CRED_PERSIST_LOCAL_MACHINE,
         CRED_TYPE_GENERIC,
@@ -16,12 +16,12 @@ use windows_sys::Win32::{
         TH32CS_SNAPPROCESS,
     },
 };
-const TARGET: &str = "RWR-X 3 Preview/Telemetry/127.0.0.1:2942";
+const TARGET: &str = "SC Capacitor Overlay/Telemetry/127.0.0.1:2942";
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
 pub fn app_identity() -> AudioResult<()> {
-    let id = wide("RWRX.RustPreview.Desktop");
+    let id = wide("SCCapacitor.GlassCockpit.Desktop");
     let status = unsafe {
         windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(id.as_ptr())
     };
@@ -33,7 +33,7 @@ pub fn app_identity() -> AudioResult<()> {
 pub fn valid_key(key: &str) -> bool {
     !key.is_empty() && key.len() <= 512 && key.bytes().all(|b| (32..=126).contains(&b))
 }
-pub fn read_key() -> AudioResult<Option<String>> {
+fn read_credential() -> AudioResult<Option<String>> {
     let target = wide(TARGET);
     let mut cred: *mut CREDENTIALW = ptr::null_mut();
     unsafe {
@@ -64,7 +64,7 @@ pub fn read_key() -> AudioResult<Option<String>> {
         Ok(result)
     }
 }
-pub fn save_key(key: &str) -> AudioResult<()> {
+fn save_credential(key: &str) -> AudioResult<()> {
     if !valid_key(key) {
         return Err("Invalid telemetry key".into());
     }
@@ -83,12 +83,12 @@ pub fn save_key(key: &str) -> AudioResult<()> {
     if ok == 0 {
         return Err(std::io::Error::last_os_error().into());
     }
-    if read_key()?.as_deref() != Some(key) {
+    if read_credential()?.as_deref() != Some(key) {
         return Err("Credential verification failed".into());
     }
     Ok(())
 }
-pub fn forget_key() -> AudioResult<()> {
+fn forget_credential() -> AudioResult<()> {
     let target = wide(TARGET);
     if unsafe { CredDeleteW(target.as_ptr(), CRED_TYPE_GENERIC, 0) } == 0 {
         let e = std::io::Error::last_os_error();
@@ -96,6 +96,90 @@ pub fn forget_key() -> AudioResult<()> {
             return Err(e.into());
         }
     }
+    Ok(())
+}
+// Python v2 stored its fallback as a user-scoped DPAPI UTF-8 blob.
+// Keep its precedence and format so a rollback can still read the saved key.
+fn dpapi(bytes: &[u8], protect: bool) -> AudioResult<Vec<u8>> {
+    use windows_sys::Win32::{
+        Foundation::LocalFree,
+        Security::Cryptography::{CryptProtectData, CryptUnprotectData, CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN},
+    };
+    let mut input = bytes.to_vec();
+    let blob = CRYPT_INTEGER_BLOB { cbData: input.len() as u32, pbData: input.as_mut_ptr() };
+    let mut output = CRYPT_INTEGER_BLOB { cbData: 0, pbData: ptr::null_mut() };
+    let ok = unsafe {
+        if protect {
+            CryptProtectData(&blob, ptr::null(), ptr::null(), ptr::null_mut(), ptr::null(), CRYPTPROTECT_UI_FORBIDDEN, &mut output)
+        } else {
+            CryptUnprotectData(&blob, ptr::null_mut(), ptr::null(), ptr::null_mut(), ptr::null(), CRYPTPROTECT_UI_FORBIDDEN, &mut output)
+        }
+    };
+    input.fill(0);
+    if ok == 0 { return Err(std::io::Error::last_os_error().into()); }
+    let result = if !output.pbData.is_null() && output.cbData > 0 {
+        let data = unsafe { std::slice::from_raw_parts_mut(output.pbData, output.cbData as usize) };
+        let result = data.to_vec();
+        data.fill(0);
+        result
+    } else { Vec::new() };
+    if !output.pbData.is_null() { unsafe { LocalFree(output.pbData.cast()); } }
+    Ok(result)
+}
+fn read_dpapi(path: &Path) -> AudioResult<Option<String>> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path)?.take(16 * 1024 + 1);
+    let mut raw = Vec::new();
+    file.read_to_end(&mut raw)?;
+    if raw.len() > 16 * 1024 { return Err("Protected key file too large".into()); }
+    let value = String::from_utf8(dpapi(&raw, false)?)?;
+    Ok(valid_key(&value).then_some(value))
+}
+pub fn read_key(data: &Path) -> AudioResult<Option<String>> {
+    let path = data.join("telemetry-key.dpapi");
+    match read_dpapi(&path) {
+        Ok(key) => Ok(key),
+        Err(_) if !path.exists() => read_credential(),
+        Err(e) => Err(e),
+    }
+}
+pub fn save_key(data: &Path, key: &str) -> AudioResult<&'static str> {
+    use std::io::Write;
+    if !valid_key(key) { return Err("Invalid telemetry key".into()); }
+    let path = data.join("telemetry-key.dpapi");
+    if save_credential(key).is_ok() && remove_key_file(&path).is_ok() {
+        return Ok("Credential Manager");
+    }
+    let encrypted = dpapi(key.as_bytes(), true)?;
+    let mut temp = tempfile::NamedTempFile::new_in(data)?;
+    temp.write_all(&encrypted)?;
+    temp.as_file().sync_all()?;
+    if read_dpapi(temp.path())?.as_deref() != Some(key) {
+        return Err("Protected key verification failed".into());
+    }
+    temp.persist(path)?;
+    Ok("Windows DPAPI")
+}
+fn remove_key_file(path: &Path) -> AudioResult<()> {
+    match std::fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.into()),
+    }
+}
+pub fn forget_key(data: &Path) -> AudioResult<()> {
+    let credential = forget_credential();
+    let fallback = remove_key_file(&data.join("telemetry-key.dpapi"));
+    credential.and(fallback)
+}
+/// Test DPAPI compatibility without writing the user's real credentials.
+pub fn credential_smoke() -> AudioResult<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("telemetry-key.dpapi");
+    let secret = "local-smoke-fixture";
+    std::fs::write(&path, dpapi(secret.as_bytes(), true)?)?;
+    if read_key(dir.path())?.as_deref() != Some(secret) { return Err("DPAPI compatibility test failed".into()); }
+    remove_key_file(&path)?;
     Ok(())
 }
 /// Read process names only, without opening the game process.
@@ -127,27 +211,9 @@ pub fn game_running() -> bool {
     }
 }
 pub fn data_dir() -> AudioResult<PathBuf> {
-    // The preview never writes to the production directory.
     let base = std::env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA missing")?;
-    let base = PathBuf::from(base);
-    let folder = base.join("RWR-X 3 Preview");
+    let folder = PathBuf::from(base).join("SC Capacitor Overlay");
     std::fs::create_dir_all(&folder)?;
-    let old = base.join("SC Capacitor Overlay");
-    for name in ["rwr.json", "RWR-Tones.zip", "config.json"] {
-        let src = old.join(name);
-        let dst = folder.join(name);
-        if !dst.exists() && src.is_file() {
-            // Create a new destination only; never replace production files.
-            if let Ok(mut f) = std::fs::File::open(src) {
-                let size = f.metadata()?.len();
-                if size <= 4_000_000 {
-                    let mut staged = tempfile::NamedTempFile::new_in(&folder)?;
-                    std::io::copy(&mut f, &mut staged)?;
-                    let _ = staged.persist_noclobber(dst);
-                }
-            }
-        }
-    }
     Ok(folder)
 }
 include!(concat!(env!("OUT_DIR"), "/bundled.rs"));
@@ -172,28 +238,29 @@ pub fn resource_dir(data: &Path) -> AudioResult<PathBuf> {
     Ok(root)
 }
 
-/// A preview-specific mutex avoids two copies competing over settings or sounds.
+/// Reuse the v2 mutex and actually own it, preventing mixed-version duplicate audio.
 pub struct Instance(HANDLE);
 impl Instance {
     pub fn acquire() -> AudioResult<Self> {
-        let name = wide("Local\\RWR-X-3-Preview");
+        let name = wide("Local\\SCCapacitor.GlassCockpit.Desktop.SingleInstance");
         let h = unsafe {
             windows_sys::Win32::System::Threading::CreateMutexW(ptr::null(), 0, name.as_ptr())
         };
         if h.is_null() {
             return Err(std::io::Error::last_os_error().into());
         }
-        let already = unsafe { GetLastError() } == 183;
-        let guard = Self(h);
-        if already {
-            return Err("RWR-X 3 Preview is already running".into());
+        let result = unsafe { windows_sys::Win32::System::Threading::WaitForSingleObject(h, 0) };
+        if result != 0 && result != 0x80 {
+            unsafe { CloseHandle(h); }
+            return Err("RWR-X is already running or could not acquire its lock".into());
         }
-        Ok(guard)
+        Ok(Self(h))
     }
 }
 impl Drop for Instance {
     fn drop(&mut self) {
         unsafe {
+            windows_sys::Win32::System::Threading::ReleaseMutex(self.0);
             CloseHandle(self.0);
         }
     }
