@@ -10,13 +10,20 @@ fn transform(source: &str) -> String {
         .replace(r#""NOISE OUT", "FLARE"][warning]"#, r#""NOISE OUT", "FLARE", "SHIELD CRITICAL", "SHIELDS DOWN"][warning]"#)
         .replace("warning=(warning+1)%5", "warning=(warning+1)%7")
         .replace("warning % 2 ?", "[1,3,4,6].includes(warning) ?")
-        .replace("toggle() +", r#"toggle() + `<button id="shieldHud" class="toggle" style="margin-left:16px" onclick="post('shieldHud',!data.shieldHud)">Shield HUD <i></i></button>` +"#)
+        .replace("HUD warnings <i>", "Hud Warnings <i>")
+        .replace("toggle() +", r#"'<div class="hud-switches">' + toggle() + `<button id="shieldHud" class="toggle" onclick="post('shieldHud',!data.shieldHud)">Shield Alerts <i></i></button></div>` +"#)
         .replace("if (el(\"radarToggle\")) {", r#"if (el("shieldHud")) {
       el("shieldHud").classList.toggle("off", !data.shieldHud);
       el("shieldHud").setAttribute("aria-pressed", String(data.shieldHud));
     }
     if (el("radarToggle")) {"#)
         .replace("  #info {grid-row:3}", r#"  #info {grid-row:3}
+  .hud-switches {
+    display: flex;
+    align-items: center;
+    gap: clamp(12px, 2vw, 28px);
+    white-space: nowrap;
+  }
   #info #updates.waiting {
     flex: 0 0 auto;
     color: #ffb650;
@@ -95,7 +102,13 @@ pub fn smoke_html() -> String {
       if (!main.textContent.includes("SHIELDS DOWN") || !main.textContent.includes("SHIELD CRITICAL"))
         throw new Error("Missing shield previews");
       go(1);
-      if (!main.querySelector('#shieldHud')) throw new Error("Missing shield toggle");
+      const switches = main.querySelectorAll('.hud-switches button');
+      if (switches.length !== 2 || switches[0].textContent.trim() !== "Hud Warnings" ||
+          switches[1].textContent.trim() !== "Shield Alerts") throw new Error("Missing HUD controls");
+      const [leftSwitch, rightSwitch] = [...switches].map(b => b.getBoundingClientRect());
+      if (Math.abs(leftSwitch.top - rightSwitch.top) > 1 || leftSwitch.right >= rightSwitch.left ||
+          rightSwitch.right > switches[0].parentElement.getBoundingClientRect().right + 1)
+        throw new Error("HUD controls must fit on one row");
       post("painted");"#,
     )
 }
