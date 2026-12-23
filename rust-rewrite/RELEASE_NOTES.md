@@ -1,9 +1,8 @@
-# RWR-X 3.0
+# RWR-X 3.0.1
 
-## Native Rust architecture
-- Completely rewritten in Rust for efficient telemetry, warning audio and transparent HUD overlays.
-- Orbit Glass dashboard, automatic ship artwork and manufacturer-specific callouts.
-- Retained settings, HUD configuration, custom tones, Windows credentials and existing shortcuts for 2.x users.
-- Reduced idle polling, redundant dashboard updates and warning-engine allocations.
-- Verified downloads, improved native updater and rollback for future updates.
-- Weapon capacitor monitoring is awaiting telemetry implementation from CIG. Experimental OCR and screen capture remain exclusive to the legacy Python application.
+## Shield HUD warnings
+
+- SHIELD CRITICAL flashes amber at your configured shield threshold. SHIELDS DOWN flashes red when shields reach zero.
+- Both warnings use the same text style and position as FLARE LOW. Preview them in HUD layout.
+- Switch off Shield HUD in RWR setup to keep voice alerts only.
+- After a warning, shields must recover 15 percentage points above the critical threshold for three seconds before it can repeat. Recovery is capped at 100%. A drop from critical to zero still triggers SHIELDS DOWN once.

@@ -14,6 +14,7 @@ fn selects_only_newer_stable_rust_release() {
         release("v3.0.0", false, false),
         release("v4.0.0-alpha.1", true, false)
     ]);
+    assert!(select(&serde_json::to_vec(&vec![release("v3.0.1", false, false)]).unwrap(), "3.0.0").unwrap().is_some());
     let r = select(&serde_json::to_vec(&rows).unwrap(), "3.0.0")
         .unwrap().unwrap();
     assert_eq!(r.version.to_string(), "3.0.10");
@@ -26,7 +27,7 @@ fn reject_other_repo_or_untrusted_urls() {
     r["assets"][0]["browser_download_url"] = json!(
         "https://github.com/another/repo/releases/download/v3.0.1/SC_Capacitor_Overlay.exe"
     );
-    assert!(select(&serde_json::to_vec(&vec![r]).unwrap(), VERSION).is_err());
+    assert!(select(&serde_json::to_vec(&vec![r]).unwrap(), "3.0.0").is_err());
     for bad in [
         "http://github.com/a",
         "https://github.com.evil.test/a",
@@ -42,7 +43,7 @@ fn reject_other_repo_or_untrusted_urls() {
 fn rejects_incomplete_and_preview_assets() {
     let mut r = release("v3.0.1", false, false);
     r["assets"][0]["name"] = json!("RWR-X-3-Preview.exe");
-    assert!(select(&serde_json::to_vec(&vec![r]).unwrap(), VERSION)
+    assert!(select(&serde_json::to_vec(&vec![r]).unwrap(), "3.0.0")
         .unwrap()
         .is_none());
 }

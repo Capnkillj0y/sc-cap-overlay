@@ -1,4 +1,4 @@
-name: Build RWR-X 3.0 production candidate
+name: Build RWR-X and draft Windows release
 on:
   workflow_dispatch:
   push:
@@ -12,6 +12,8 @@ permissions:
 jobs:
   candidate:
     runs-on: windows-2025
+    outputs:
+      version: ${{ steps.installer.outputs.version }}
     timeout-minutes: 35
     defaults:
       run:
@@ -79,12 +81,14 @@ jobs:
             Remove-Item Env:RWR_SMOKE_LOG -ErrorAction SilentlyContinue
           }
       - name: Build Windows production installer
+        id: installer
         shell: pwsh
         run: |
           $metadata = cargo +1.85.1 metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata failed' }
           $version = ($metadata.packages | Where-Object name -eq 'rwr-x-core').version
           if ($version -notmatch '^3\.\d+\.\d+$') { throw "Unexpected production version: $version" }
+          "version=$version" >> $env:GITHUB_OUTPUT
           $fileVersion = "$version.0"
           $exe = Join-Path $PWD 'target/production/SC_Capacitor_Overlay.exe'
           $info = (Get-Item $exe).VersionInfo
@@ -113,6 +117,57 @@ jobs:
       - name: Upload candidate test files
         uses: actions/upload-artifact@v4
         with:
-          name: RWR-X-3.0-production-candidate-windows-x64
+          name: RWR-X-windows-x64
           path: rust-rewrite/target/production/
           if-no-files-found: error
+
+  draft:
+    needs: candidate
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: rwr-release-${{ needs.candidate.outputs.version }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: rust-rewrite/RELEASE_NOTES.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: RWR-X-windows-x64
+          path: assets
+      - name: Check release notes and both executable checksums
+        env:
+          VERSION: ${{ needs.candidate.outputs.version }}
+        run: |
+          set -euo pipefail
+          grep -Fxq "# RWR-X $VERSION" rust-rewrite/RELEASE_NOTES.md
+          cd assets
+          for file in RWR-X-Setup.exe SC_Capacitor_Overlay.exe; do
+            test -s "$file"
+            test "$(sha256sum "$file")" = "$(tr -d '\r' < "$file.sha256")"
+          done
+      - name: Create unpublished draft with installer and updater assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.candidate.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          tags=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
+          releases=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')
+          if grep -Fxq "refs/tags/$tag" <<< "$tags" || grep -Fxq "$tag" <<< "$releases"; then
+            echo "::error::The tag or release $tag already exists. No changes made."
+            exit 1
+          fi
+          gh release create "$tag" --draft --target "$GITHUB_SHA" \
+            --title "RWR-X $tag" --notes-file rust-rewrite/RELEASE_NOTES.md \
+            assets/RWR-X-Setup.exe assets/RWR-X-Setup.exe.sha256 \
+            assets/SC_Capacitor_Overlay.exe assets/SC_Capacitor_Overlay.exe.sha256
+          echo "[Review the $tag draft](https://github.com/$GH_REPO/releases)" >> "$GITHUB_STEP_SUMMARY"
