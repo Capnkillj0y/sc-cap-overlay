@@ -84,6 +84,7 @@ struct Inventory {
 #[derive(Default)]
 struct Altitude {
     context: Option<(String, u32)>,
+    recovery: Option<u64>,
     armed: bool,
     pending: bool,
 }
@@ -95,7 +96,7 @@ fn terrain_height(f: &Frame) -> Option<f64> {
         .filter(|v| v.is_finite() && *v > 0.0 && *v < f32::MAX as f64)
 }
 impl Altitude {
-    fn update(&mut self, f: &Frame, limit: u32) {
+    fn update(&mut self, f: &Frame, limit: u32, ms: u64) {
         let Some(height) = terrain_height(f).filter(|_| limit > 0) else {
             *self = Self::default();
             return;
@@ -107,19 +108,63 @@ impl Altitude {
             .is_some_and(|(ship, old)| ship == &f.ship && *old == limit)
         {
             self.context = Some((f.ship.clone(), limit));
+            self.recovery = None;
             self.armed = height > h;
             self.pending = false;
-        } else if height > h {
-            self.pending = false;
-            if height >= h + (0.1 * h).max(10.0) {
+        }
+        if !self.armed && height >= h + 200.0 {
+            if ms.saturating_sub(*self.recovery.get_or_insert(ms)) >= 5000 {
                 self.armed = true;
             }
-        } else if self.armed {
+        } else {
+            self.recovery = None;
+        }
+        if height <= h && self.armed {
             self.armed = false;
             self.pending = true;
         }
     }
 }
+#[derive(Default)]
+struct Impact {
+    ship: String,
+    limit: u8,
+    warned: bool,
+    recovery: Option<u64>,
+    danger: Option<u64>,
+    finished: Option<u64>,
+}
+
+impl Impact {
+    fn update(&mut self, f: &Frame, limit: u8, ms: u64) {
+        let Some(h) = terrain_height(f).filter(|_| limit > 0) else {
+            *self = Self::default();
+            return;
+        };
+        if self.ship != f.ship || self.limit != limit {
+            *self = Self { ship: f.ship.clone(), limit, ..Self::default() };
+        }
+        let Some(v) = f.vsi.filter(|v| v.is_finite()) else {
+            self.danger = None;
+            self.recovery = None;
+            return;
+        };
+        let seconds = if v < 0.0 { h / -v } else { f64::INFINITY };
+        if v <= -20.0 && seconds <= limit as f64 {
+            self.danger.get_or_insert(ms);
+        } else {
+            self.danger = None;
+        }
+        if self.warned && seconds >= limit as f64 + 5.0 {
+            if ms.saturating_sub(*self.recovery.get_or_insert(ms)) >= 3000 {
+                self.warned = false;
+            }
+        } else {
+            self.recovery = None;
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Engine {
     current: Option<Frame>,
@@ -127,7 +172,8 @@ pub struct Engine {
     inventory: Inventory,
     altitude: Altitude,
     terrain_playing: Option<(String, Terrain, u32)>,
-    pull_up_next: Option<u64>,
+    impact: Impact,
+    pub(crate) terrain_busy: bool,
     radar_ship: String,
     radar_locked: bool,
     radar_pending: bool,
@@ -149,8 +195,12 @@ impl Engine {
         let s = settings.normalized();
         if self.last.is_some_and(|last| ms.saturating_sub(last) > 1000) {
             self.voice.interrupt_recovery();
+            self.altitude.recovery = None;
+            self.impact.recovery = None;
+            self.impact.danger = None;
         }
-        self.altitude.update(&frame, s.altitude_m);
+        self.altitude.update(&frame, s.altitude_m, ms);
+        self.impact.update(&frame, s.impact_seconds, ms);
         let ship = if frame.powered {
             frame.ship.as_str()
         } else {
@@ -196,6 +246,7 @@ impl Engine {
         self.current = None;
         self.voice = Voice::default();
         self.altitude = Altitude::default();
+        self.impact = Impact::default();
         self.stop_radar = true;
         self.radar_ship.clear();
         self.radar_locked = false;
@@ -294,49 +345,44 @@ impl Engine {
             self.missile_hud = hud;
             out.push(Event::MissileHud(hud));
         }
-        self.altitude.update(f, s.altitude_m);
-        let urgent = s.impact_seconds > 0
-            && terrain_height(f).zip(f.vsi).is_some_and(|(h, v)| {
-                v.is_finite() && v <= -20.0 && h / -v <= s.impact_seconds as f64
-            });
-        let context = if urgent {
-            Some((f.ship.as_str(), Terrain::PullUp, 0))
-        } else {
-            self.altitude
-                .context
-                .as_ref()
-                .map(|(ship, limit)| (ship.as_str(), Terrain::Altitude, *limit))
-        };
-        if self.terrain_playing.is_some()
-            && self
-                .terrain_playing
-                .as_ref()
-                .map(|(ship, terrain, limit)| (ship.as_str(), *terrain, *limit))
-                != context
-        {
+        // Only fresh telemetry advances recovery. A UI tick can still change settings.
+        let sample_ms = self.last.unwrap_or(ms);
+        self.altitude.update(f, s.altitude_m, sample_ms);
+        self.impact.update(f, s.impact_seconds, sample_ms);
+        let live = self.terrain_playing.as_ref().map(|(_, kind, _)| *kind);
+        let invalid = self.terrain_playing.as_ref().is_some_and(|(ship, kind, limit)| {
+            ship != &f.ship || terrain_height(f).is_none() || match kind {
+                Terrain::Altitude => s.altitude_m != *limit,
+                Terrain::PullUp => u32::from(s.impact_seconds) != *limit,
+            }
+        });
+        if invalid {
             out.push(Event::StopTerrain);
             self.terrain_playing = None;
-            self.pull_up_next = None;
+        } else if live == Some(Terrain::PullUp) && !self.terrain_busy {
+            self.impact.finished.get_or_insert(ms);
         }
-        if urgent {
+
+        if let Some(start) = self.impact.danger {
             self.altitude.pending = false;
-            if self.pull_up_next.is_none_or(|next| ms >= next) {
-                if s.volume > 0 {
-                    out.push(Event::Terrain(Terrain::PullUp));
-                    self.terrain_playing =
-                        context.map(|(ship, terrain, limit)| (ship.to_owned(), terrain, limit));
+            // A repeat needs both sustained danger and a quiet gap after completion.
+            let repeat = ms.saturating_sub(start) >= 2000
+                && self.impact.finished.is_some_and(|end| ms.saturating_sub(end) >= 2000);
+            let playing = !invalid && live == Some(Terrain::PullUp) && self.terrain_busy;
+            if !playing && (!self.impact.warned || repeat) && s.volume > 0 {
+                if !invalid && live == Some(Terrain::Altitude) {
+                    out.push(Event::StopTerrain);
                 }
-                self.pull_up_next = Some(ms.saturating_add(2000));
+                out.push(Event::Terrain(Terrain::PullUp));
+                self.terrain_playing = Some((f.ship.clone(), Terrain::PullUp, s.impact_seconds.into()));
+                self.impact.warned = true;
+                self.impact.finished = None;
             }
-        } else {
-            self.pull_up_next = None;
-            if self.altitude.pending {
-                self.altitude.pending = false;
-                if s.volume > 0 {
-                    out.push(Event::Terrain(Terrain::Altitude));
-                    self.terrain_playing =
-                        context.map(|(ship, terrain, limit)| (ship.to_owned(), terrain, limit));
-                }
+        } else if self.altitude.pending {
+            self.altitude.pending = false;
+            if (invalid || !self.terrain_busy || live.is_none()) && s.volume > 0 {
+                out.push(Event::Terrain(Terrain::Altitude));
+                self.terrain_playing = Some((f.ship.clone(), Terrain::Altitude, s.altitude_m));
             }
         }
         let suppressed = tone != Tone::Silent || f.missile.missile_threat() || !s.radar_chirp;

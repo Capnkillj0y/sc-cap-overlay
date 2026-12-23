@@ -206,7 +206,7 @@ fn altitude_and_pull_up_gear_and_stale() {
     assert!(out.contains(&Event::StopTerrain));
     assert!(out.contains(&Event::Terrain(Terrain::PullUp)));
     assert!(!feed(&mut e, &f, s, 1000).contains(&Event::Terrain(Terrain::PullUp)));
-    assert!(feed(&mut e, &f, s, 2200).contains(&Event::Terrain(Terrain::PullUp)));
+    assert!(!feed(&mut e, &f, s, 2200).contains(&Event::Terrain(Terrain::PullUp)));
     f.airborne = false;
     assert!(feed(&mut e, &f, s, 2300).contains(&Event::StopTerrain));
     f.airborne = true;
@@ -373,4 +373,46 @@ fn seat_entry_zero_then_full_is_silent_but_real_depletion_warns() {
     let refill = feed(&mut e, &f, s, 700);
     assert!(refill.contains(&Event::HideAmmo(0)));
     assert!(refill.contains(&Event::HideAmmo(1)));
+}
+
+#[test]
+fn altitude_needs_two_hundred_metres_for_five_continuous_seconds() {
+    let mut engine = Engine::default();
+    let mut f = frame();
+    let s = Settings { altitude_m: 500, ..Settings::default() };
+    let mut sample = |t, h, expected| {
+        f.agl = Some(h);
+        let events = feed(&mut engine, &f, s, t);
+        assert_eq!(events.contains(&Event::Terrain(Terrain::Altitude)), expected, "at {t}");
+        assert!(!events.contains(&Event::StopTerrain));
+    };
+    sample(0, 501.0, false);
+    sample(100, 499.0, true);
+    sample(200, 501.0, false);
+    sample(300, 499.0, false);
+    for t in [400,1400,2400,3400,4400,5399] { sample(t, 700.0, false); }
+    sample(5400, 699.0, false);
+    sample(5500, 499.0, false);
+    for t in [5600,6600,7600,8600,9600,10600] { sample(t, 700.0, false); }
+    sample(10700, 500.0, true);
+}
+
+#[test]
+fn impact_jitter_does_not_stop_or_restart_the_clip() {
+    let mut engine = Engine::default();
+    let mut f = frame();
+    f.vsi = Some(-20.0);
+    let s = Settings { impact_seconds: 10, ..Settings::default() };
+    let mut sample = |t, h, expected| {
+        f.agl = Some(h);
+        let events = feed(&mut engine, &f, s, t);
+        assert_eq!(events.contains(&Event::Terrain(Terrain::PullUp)), expected, "at {t}");
+        assert!(!events.contains(&Event::StopTerrain));
+    };
+    sample(0, 200.0, true);
+    for t in 1..=8 { sample(t * 500, if t % 2 == 1 { 201.0 } else { 199.0 }, false); }
+    for t in [4100,5100,6100,7099] { sample(t, 300.0, false); }
+    sample(7100, 199.0, false);
+    for t in [7200,8200,9200,10200] { sample(t, 300.0, false); }
+    sample(10300, 199.0, true);
 }

@@ -249,3 +249,28 @@ fn controller_ticks_real_engine_and_stops_stale_feed() {
     assert!(audio.bank.active_pack().is_none());
     assert!(Channel::ALL.iter().all(|c| !audio.output().busy(*c)));
 }
+
+#[test]
+fn pull_up_waits_for_playback_and_two_seconds_of_silence() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut audio = Controller::new(Bank::new(&root(), dir.path()), MockOutput::default());
+    let mut engine = Engine::default();
+    let mut f = powered("AEGS_Gladius");
+    f.airborne = true;
+    f.vsi = Some(-25.0);
+    f.agl = Some(200.0);
+    let s = Settings { impact_seconds: 10, ..Settings::default() };
+    let ch = Channel::Terrain;
+    for t in [0, 1000, 2000, 3000] {
+        engine.ingest(f.clone(), s, t);
+        audio.tick(&mut engine, s, t);
+        assert!(audio.output().busy(ch));
+        assert_eq!(audio.output().started[ch as usize], 1);
+    }
+    audio.output_mut().stop(ch);
+    for t in [3100,4100,5099,5100] {
+        engine.ingest(f.clone(), s, t);
+        audio.tick(&mut engine, s, t);
+        assert_eq!(audio.output().started[ch as usize], if t == 5100 { 2 } else { 1 });
+    }
+}

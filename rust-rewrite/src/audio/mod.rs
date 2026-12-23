@@ -270,6 +270,7 @@ impl<O: Output> Controller<O> {
         ms: u64,
     ) -> (Vec<Event>, Vec<String>) {
         self.bank.prepare(engine.current());
+        engine.terrain_busy = self.live_terrain && self.output.busy(Channel::Terrain);
         let events = engine.tick(settings, ms, self.voice_busy(), |p, c| {
             self.bank.has_voice(p, c)
         });
