@@ -11,7 +11,7 @@ fn transform(source: &str) -> String {
         .replace("warning=(warning+1)%5", "warning=(warning+1)%7")
         .replace("warning % 2 ?", "[1,3,4,6].includes(warning) ?")
         .replace("HUD warnings <i>", "Hud Warnings <i>")
-        .replace("FLARE and NOISE HUD alerts require ship power.", "Controls missile, flare, noise and shield visuals. Audio settings are unchanged.")
+        .replace("FLARE and NOISE HUD alerts require ship power.", "Hud warnings and alerts require ship power.")
         .replace("  #info {grid-row:3}", r#"  #info {grid-row:3}
   #info #updates.waiting {
     flex: 0 0 auto;

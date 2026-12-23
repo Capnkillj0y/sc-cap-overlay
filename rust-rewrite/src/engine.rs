@@ -295,7 +295,7 @@ impl Engine {
             self.tone_ship.clone_from(&f.ship);
             out.push(Event::Missile(tone));
         }
-        let hud = s.hud && tone == Tone::Inbound;
+        let hud = s.hud && f.powered && tone == Tone::Inbound;
         if self.missile_hud != hud {
             self.missile_hud = hud;
             out.push(Event::MissileHud(hud));

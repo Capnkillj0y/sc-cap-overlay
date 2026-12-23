@@ -340,4 +340,9 @@ fn hud_switch_clears_active_missile_and_shield_visuals() {
     let off = feed(&mut e, &f, s, 200);
     assert!(off.contains(&Event::MissileHud(false)));
     assert!(off.contains(&Event::ShieldFlash(None)));
+    s.hud = true;
+    f.powered = false;
+    let unpowered = feed(&mut e, &f, s, 300);
+    assert!(!unpowered.contains(&Event::MissileHud(true)));
+    assert!(!unpowered.iter().any(|event| matches!(event, Event::ShieldFlash(Some(_)))));
 }
