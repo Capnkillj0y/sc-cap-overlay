@@ -66,11 +66,43 @@ New-Item -ItemType Directory -Path $stage | Out-Null
 $helper = Join-Path $stage 'update-helper.exe'
 Copy-Item $oldExe $helper
 Copy-Item (Join-Path $artifact 'SC_Capacitor_Overlay.exe') (Join-Path $stage 'new.exe')
-$parent = Start-Process -FilePath $env:ComSpec -ArgumentList '/c exit 0' -PassThru -Wait
+# Give the helper a real, short-lived process to wait on.
+$parent = Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile -NonInteractive -Command "Start-Sleep -Seconds 8"' -PassThru
 $manifest = Join-Path $stage 'update.json'
-[IO.File]::WriteAllText($manifest,(@{target_name='SC_Capacitor_Overlay.exe';sha256=$expected.ToLowerInvariant();parent_pid=$parent.Id}|ConvertTo-Json -Compress),$utf8)
+[IO.File]::WriteAllText($manifest,(@{target_name='SC_Capacitor_Overlay.exe';sha256=$expected.ToLowerInvariant();parent_pid=[int]$parent.Id}|ConvertTo-Json -Compress),$utf8)
+$info = [Diagnostics.ProcessStartInfo]::new()
+$info.FileName = $helper
+$info.WorkingDirectory = $stage
+$info.UseShellExecute = $false
+$info.CreateNoWindow = $true
+$info.Environment['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
+$info.Environment.Remove('GH_TOKEN') | Out-Null
+$info.ArgumentList.Add('--apply-update')
+$info.ArgumentList.Add($manifest)
+$failure = Join-Path $stage 'update-error.txt'
 try {
-  if ((Run $helper @('--apply-update',('"' + $manifest + '"'))) -ne 0) { throw 'Actual legacy updater failed' }
+  Write-Host 'Launching v2.6.1 helper with staged Rust executable'
+  $updater = [Diagnostics.Process]::Start($info)
+  try {
+    $limit = [DateTime]::UtcNow.AddSeconds(120)
+    while (!$updater.WaitForExit(500)) {
+      if (Test-Path $failure) { throw "Legacy updater error: $(Get-Content $failure -Raw)" }
+      if ([DateTime]::UtcNow -ge $limit) { throw 'Legacy helper did not exit within 120 seconds' }
+    }
+    if ($updater.ExitCode -ne 0) { throw "Legacy helper exit code $($updater.ExitCode)" }
+    if ((Get-Content $manifest -Raw | ConvertFrom-Json).complete -ne $true) { throw 'Missing legacy swap acknowledgement' }
+    Write-Host 'Legacy updater completed executable replacement and restart'
+  } catch {
+    if (Test-Path $failure) { Write-Host (Get-Content $failure -Raw) }
+    Write-Host "Staged EXE present=$(Test-Path (Join-Path $stage 'new.exe')), backup present=$(Test-Path "$exe.previous")"
+    Get-Process -Name 'update-helper','SC_Capacitor_Overlay' -ErrorAction SilentlyContinue |
+      Select-Object Id,ProcessName,MainWindowTitle | Out-String | Write-Host
+    throw
+  } finally {
+    if (!$updater.HasExited) { & taskkill.exe /PID $updater.Id /T /F | Out-Null }
+    $updater.Dispose()
+    $parent.Dispose()
+  }
   Assert-Hash $exe $expected
   Assert-Hash "$exe.previous" $oldHash
   $deadline = [DateTime]::UtcNow.AddSeconds(60)
