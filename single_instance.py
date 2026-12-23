@@ -43,11 +43,11 @@ def enforce_single_instance():
     try:
         acquired = guard.acquire()
     except OSError as exc:
-        _message('SC Capacitor Overlay could not check for another running copy.\n\n'
+        _message('RWR-X could not check for another running copy.\n\n'
                  f'Close any existing copy and try again.\n\n{exc}', error=True)
         raise SystemExit(1)
     if not acquired:
-        _message('SC Capacitor Overlay is already running.\n\n'
+        _message('RWR-X is already running.\n\n'
                  'Open the existing window from the taskbar or Alt+Tab.\n'
                  'Close it before launching another copy.')
         raise SystemExit(0)
@@ -59,4 +59,4 @@ def _message(text, error=False):
         fn = ctypes.WinDLL('user32', use_last_error=True).MessageBoxW
         fn.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
         fn.restype = ctypes.c_int
-        fn(None, text, 'SC Capacitor Overlay', (0x10 if error else 0x40) | 0x10000)
+        fn(None, text, 'RWR-X', (0x10 if error else 0x40) | 0x10000)

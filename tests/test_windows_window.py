@@ -11,11 +11,36 @@ from unittest.mock import patch
 @unittest.skipUnless(os.name == 'nt', 'Requires a real Windows window manager')
 class WindowsWindowLifecycleTests(unittest.TestCase):
     def test_startup_minimize_restore_and_calibration_hide(self):
-        with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'SC_CAPACITOR_DATA_DIR':data}):
+        with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'SC_CAPACITOR_DATA_DIR':data, 'SC_OVERLAY_CLASSIC':'1'}):
             import sc_capacitor_ocr as module
             from desktop_window import window_handle
-            with patch.object(module,'missile_ai',None):
-                app=module.App()
+            app=module.App()
+            app.rwr.open()
+            app.root.update()
+            self.assertEqual(app.rwr.values['Major flashing'].get(),'Inbound')
+            self.assertEqual(app.rwr.values['Major steady'].get(),'Lock')
+            self.assertEqual(app.glass_surface.active,"Telemetry")
+            app.glass_surface.show("RWR setup")
+            app.glass_surface.cycle()
+            app.root.update()
+            self.assertEqual(app.glass_surface.screen.itemcget("warning","text"),"FLARE OUT")
+            view = app.glass_surface
+            view.switch.toggle()
+            self.assertFalse(app.rwr.hud_enabled)
+            view.switch.toggle()
+            self.assertTrue(app.rwr.hud_enabled)
+            original = app.root.geometry()
+            app.root.geometry("990x650")
+            app.root.update()
+            self.assertTrue(view.message.winfo_ismapped())
+            self.assertTrue(view.switch.winfo_ismapped())
+            self.assertTrue(view.shield_level.winfo_ismapped())
+            for page in view.pages:
+                view.show(page)
+                app.root.update_idletasks()
+                self.assertTrue(view.pages[page].winfo_ismapped())
+            view.show("RWR setup")
+            app.root.geometry(original)
             def pump():
                 end=time.monotonic()+0.25
                 while time.monotonic()<end:
@@ -37,6 +62,19 @@ class WindowsWindowLifecycleTests(unittest.TestCase):
                 self.assertTrue(user.IsWindowVisible(hwnd))
                 from types import SimpleNamespace
                 surface=app.glass_surface
+                # Check the real outer window, including its non-client edges.
+                user.GetWindowRgnBox.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+                user.GetWindowRgnBox.restype = ctypes.c_int
+                bounds = wintypes.RECT()
+                def check_corners():
+                    self.assertEqual(user.GetWindowRgnBox(hwnd, ctypes.byref(bounds)), 3)
+                    self.assertLessEqual(abs(bounds.right - app.root.winfo_width()), 1)
+                    self.assertLessEqual(abs(bounds.bottom - app.root.winfo_height()), 1)
+                check_corners()
+                surface.maximize();pump()
+                self.assertEqual(user.GetWindowRgnBox(hwnd, ctypes.byref(bounds)), 0)
+                surface.maximize();pump()
+                check_corners()
                 background=surface.background
                 surface.drag=(15,15)
                 for x,y in ((100,100),(-100,100),(100,-20),(240,160)):

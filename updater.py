@@ -49,7 +49,7 @@ class HTTPSRedirect(HTTPRedirectHandler):
 def read_url(url, limit, destination=None):
     if not trusted_url(url):
         raise ValueError('Updates must come from GitHub over HTTPS.')
-    request = Request(url, headers={'User-Agent': 'SC-Capacitor-Updater',
+    request = Request(url, headers={'User-Agent': 'RWR-X-Updater',
                                    'Accept': 'application/vnd.github+json' if 'api.github.com/' in url else 'application/octet-stream'})
     opener = build_opener(HTTPSRedirect())
     with opener.open(request, timeout=30) as response:
@@ -203,13 +203,50 @@ def apply_update(manifest_path):
         try: (log_dir/'update-error.txt').write_text(str(exc), encoding='utf-8')
         except OSError: pass
         if os.name == 'nt':
-            ctypes.windll.user32.MessageBoxW(None, f'Update could not finish:\n{exc}\n\nYour existing EXE or its .previous backup remains available.', 'SC Capacitor update', 0x10)
+            ctypes.windll.user32.MessageBoxW(None, f'Update could not finish:\n{exc}\n\nYour existing EXE or its .previous backup remains available.', 'RWR-X update', 0x10)
         return 1
+
+
+class ReleaseNotes:
+    """Show the installed build's notes offline once per successful upgrade."""
+
+    def __init__(self, module):
+        self.version = module.__version__
+        self.marker = Path(module.app_dir()) / 'orbit-version.txt'
+        self.automatic = False
+        self.track = False
+        try:
+            path = module.bundled_resource(f'releases/v{self.version}.md')
+            self.text = Path(path).read_text(encoding='utf-8-sig').strip()
+        except (OSError, UnicodeError):
+            self.text = ''
+        if not getattr(sys, 'frozen', False) or not self.text:
+            return
+        try:
+            last = self.marker.read_text(encoding='utf-8').strip()
+            self.automatic = version_tuple(last) < version_tuple(self.version)
+            self.track = self.automatic
+        except (OSError, ValueError):
+            # Earlier updaters already retain this backup after a successful swap.
+            self.automatic = Path(sys.executable + '.previous').is_file()
+            self.track = True
+
+    def displayed(self):
+        if not self.track:
+            return
+        try:
+            temp = self.marker.with_suffix('.tmp')
+            temp.write_text(self.version, encoding='utf-8')
+            os.replace(temp, self.marker)
+            self.track = False
+        except OSError as exc:
+            print('Could not save Orbit version:', type(exc).__name__)
 
 
 class Updater:
     def __init__(self, app, module):
         self.app, self.module, self.root = app, module, app.root
+        self.notes = ReleaseNotes(module)
         self.queue = queue.Queue()
         self.busy, self.closed = False, False
         self.settings_path = Path(module.app_dir())/'update_settings.json'
@@ -293,7 +330,7 @@ class Updater:
                 if not getattr(sys,'frozen',False) or os.name!='nt':
                     messagebox.showinfo('Update available', f"{value['tag']} is available. Source installations update with GitHub Desktop / git pull. In-app installation is for the Windows EXE.", parent=self.root)
                     return
-                if messagebox.askyesno('Update available', f"{value['tag']} is available (current: v{self.module.__version__}).\n\nDownload, install and restart? Your calibration and AI data will be kept.", parent=self.root):
+                if messagebox.askyesno('Update available', f"{value['tag']} is available (current: v{self.module.__version__}).\n\nDownload, install and restart? Your calibration and settings will be kept.", parent=self.root):
                     self.busy = True
                     self.status('Downloading update…')
                     def work():

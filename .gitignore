@@ -35,3 +35,16 @@ migration-state.json
 migration-state.tmp
 migration-source.txt
 .migration-*/
+
+# Local telemetry preferences, traces and separately supplied voice packs
+rwr.json
+rwr*.log
+voices/
+RWR-Tones.zip
+*.dpapi
+
+# Local FleetYards sources, intermediate renders and build tools
+assets/ships/
+tools/ship_art/node_modules
+tools/ship_art/scene.bundle.js
+tools/ship_art/.cache/

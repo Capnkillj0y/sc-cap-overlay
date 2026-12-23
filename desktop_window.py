@@ -22,6 +22,9 @@ def install_icon(root, resource):
     try:
         if os.name == 'nt':
             icon = resource('sc_capacitor.ico')
+            from windows_icons import refresh_shortcuts
+            root._orbit_icon = icon
+            root.after(1200, refresh_shortcuts, icon)
             root.iconbitmap(default=icon)
             root.iconbitmap(icon)
         else:
@@ -59,12 +62,12 @@ def set_rounded_region(hwnd, bounds, radius):
     return True
 
 
-def clear_region(root):
+def clear_region(hwnd):
     if os.name == 'nt':
         user32 = ctypes.windll.user32
         user32.SetWindowRgn.argtypes = [wintypes.HWND, wintypes.HANDLE, wintypes.BOOL]
         user32.SetWindowRgn.restype = ctypes.c_int
-        user32.SetWindowRgn(window_handle(root), None, True)
+        return bool(user32.SetWindowRgn(hwnd, None, True))
 
 
 class ManagedWindowFrame:
@@ -76,6 +79,7 @@ class ManagedWindowFrame:
     def __init__(self, root):
         self.root = root
         self.handles = set()
+        self._clip = None
         self.user32 = ctypes.windll.user32
         self.comctl32 = ctypes.windll.comctl32
         pointer = ctypes.c_ssize_t
@@ -115,7 +119,28 @@ class ManagedWindowFrame:
         if message == 0x0082:  # WM_NCDESTROY: detach before forwarding final destruction
             self.comctl32.RemoveWindowSubclass(hwnd, self.callback, self.subclass_id)
             self.handles.discard(hwnd)
+            self._clip = None
         return self.comctl32.DefSubclassProc(hwnd, message, wparam, lparam)
+
+    def update_corners(self, maximized):
+        """Shape the outer Tk wrapper, including the title bar and WebView2."""
+        width, height = self.root.winfo_width(), self.root.winfo_height()
+        if width <= 1 or height <= 1 or not self.root.winfo_ismapped():
+            return
+        hwnd = window_handle(self.root)
+        if hwnd not in self.handles:
+            return
+        clip = (hwnd, None if maximized else (width, height))
+        if clip == self._clip:
+            return
+        # SetWindowRgn can trigger another Configure event synchronously.
+        self._clip = clip
+        if maximized:
+            ok = clear_region(hwnd)
+        else:
+            ok = set_rounded_region(hwnd, (0, 0, width + 1, height + 1), 10)
+        if not ok:
+            self._clip = None
 
     def position(self):
         rect = wintypes.RECT()
@@ -140,6 +165,11 @@ class ManagedWindowFrame:
         if not self.comctl32.SetWindowSubclass(hwnd, self.callback, self.subclass_id, 0):
             raise OSError('Could not install the custom window frame')
         self.handles.add(hwnd)
+        from windows_icons import set_window_icons
+        try:
+            set_window_icons(self.root, hwnd)
+        except Exception as exc:
+            print('Window icon unavailable:', exc)
         ex_style = self.get_long(hwnd, -20)
         self.set_long(hwnd, -20, (ex_style | 0x00040000) & ~0x00000080)
         style = self.get_long(hwnd, -16)

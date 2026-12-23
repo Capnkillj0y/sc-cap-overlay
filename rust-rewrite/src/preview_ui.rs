@@ -1,0 +1,93 @@
+//! Share the Orbit Glass design, omitting all legacy-only capacitor controls.
+pub const HTML: &str = include_str!("../../orbit.html");
+
+fn transform(source: &str) -> String {
+    // Git's Windows checkout may use CRLF. Normalize before matching markup.
+    let mut html = source.replace("\r\n", "\n");
+    html = html
+        .replace("window.chrome.webview", "window.rwrBridge")
+        // Preserve numeric page IDs for telemetry and HUD navigation.
+        .replace("\"Capacitor\",", "null,")
+        .replace("(x, i) =>\n            '<button class=\"' +", "(x, i) => x === null ? '' :\n            '<button class=\"' +")
+        .replace("const go = (i) => {\n    page = i;", "const go = (i) => {\n    if (navs[i] == null) return;\n    page = i;")
+        .replace("x + (i === 2 ? experimental : \"\") +", "x +")
+        .replace("navs[page] + (page === 2 ? experimental : \"\") +", "navs[page] +")
+        .replace("        <div><small>CAP OCR · EXP</small><b id=\"cap\"></b></div>\n", "")
+        .replace("grid-template-columns:1.35fr 1.45fr 1fr 1fr 1.35fr", "grid-template-columns:repeat(4,minmax(0,1fr))")
+        .replace("      text(\"cap\", data.monitoring ? data.reading : data.status);\n", "")
+        .replace("text(\"monitor\", data.monitoring ? \"Stop CAP OCR\" : \"Start CAP OCR\");", "")
+        .replace("<div class=card><h2>Application</h2>", "<div class=card><h2>Weapon capacitor monitoring</h2><p>Awaiting telemetry implementation from CIG.</p></div><div class=card><h2>Application</h2>");
+
+    // Remove the capacitor page body and positioning controls instead of hiding them.
+    if let Some(start) = html.find("`<div class=card><h2>Weapon capacitor OCR</h2>") {
+        if let Some(end) = html[start..].find("`,\n") {
+            html.replace_range(start..start + end + 1, "\"\"");
+        }
+    }
+    if let Some(start) = html.find("<div class=card><h2>Capacitor position ${experimental}</h2>") {
+        if let Some(end) = html[start..].find("<div class=card><h2>Test on screen</h2>") {
+            html.replace_range(start..start + end, "");
+        }
+    }
+    html
+}
+
+pub fn html() -> String {
+    transform(HTML)
+}
+
+/// Exercise the actual rendered dashboard in the Windows preview smoke tests.
+pub fn smoke_html() -> String {
+    html().replace(
+        "      post(\"painted\");",
+        r#"      go(0);
+      const tabs = [...main.querySelectorAll(".nav button")].map(el => el.textContent.trim());
+      const tiles = [...main.querySelectorAll(".readings > div")];
+      if (tabs.join("|") !== "Overview|RWR setup|HUD layout|Telemetry|Settings" ||
+          tiles.map(el => el.querySelector("small").textContent.trim()).join("|") !== "Radar|Missile|Flare|Noise" ||
+          !tiles.every(el => el.getBoundingClientRect().width > 0 &&
+            Math.abs(el.getBoundingClientRect().top - tiles[0].getBoundingClientRect().top) < 1))
+        throw new Error("Rust preview overview/navigation regression");
+      go(3);
+      if (main.querySelector(".pos")) throw new Error("Legacy capacitor HUD controls present");
+      go(1);
+      post("painted");"#,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preview_omits_capacitor_in_both_checkout_formats() {
+        // Generate both test fixtures from canonical LF, not from the
+        // platform's checkout. Otherwise a Windows checkout creates CRCRLF.
+        let lf = HTML.replace("\r\n", "\n");
+        let crlf = lf.replace("\n", "\r\n");
+        assert_eq!(transform(HTML), transform(&lf));
+        assert_eq!(transform(&lf), transform(&crlf));
+        for source in [lf, crlf] {
+            let page = transform(&source);
+            for forbidden in [
+                "\"Capacitor\",",
+                "CAP OCR · EXP",
+                "Weapon capacitor OCR</h2>",
+                "Capacitor position",
+                "Start CAP OCR",
+                "Stop CAP OCR",
+            ] {
+                assert!(!page.contains(forbidden), "Legacy markup: {forbidden}");
+            }
+            assert!(page.contains("x === null ? ''"));
+            assert!(page.contains("if (navs[i] == null) return"));
+            assert!(page.contains("grid-template-columns:repeat(4,minmax(0,1fr))"));
+            assert!(page.contains("Awaiting telemetry implementation from CIG."));
+        }
+    }
+
+    #[test]
+    fn smoke_checks_the_overview_before_acknowledging_paint() {
+        assert!(smoke_html().contains("Rust preview overview/navigation regression"));
+    }
+}

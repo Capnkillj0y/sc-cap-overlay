@@ -1,0 +1,30 @@
+[package]
+name = "rwr-x-core"
+version = "3.0.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+
+[dependencies]
+prost = "0.13"
+tonic = { version = "0.12", default-features = false, features = ["transport", "prost", "codegen"] }
+tokio = { version = "1", features = ["rt", "macros", "time", "sync"] }
+hound = "3.5"
+symphonia = { version = "0.5.5", default-features = false, features = ["mp3"] }
+zip = { version = "0.6.6", default-features = false, features = ["deflate"] }
+tempfile = "=3.15.0"
+serde_json = "1"
+semver = "1"
+url = "2"
+ab_glyph = { version = "0.2.29", features = ["variable-fonts"] }
+
+[target.'cfg(windows)'.dependencies]
+rodio = { version = "0.20.1", default-features = false }
+wry = { version = "0.47", default-features = false, features = ["protocol"] }
+tao = "0.30"
+rfd = { version = "0.15", default-features = false }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_Security", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_Networking_WinHttp", "Win32_Security_Cryptography", "Win32_UI_Shell", "Win32_System_Registry"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

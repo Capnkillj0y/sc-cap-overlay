@@ -1,15 +1,17 @@
 #ifndef AppVersion
   #error AppVersion must be supplied by release_build.py
 #endif
-#define AppName "SC Capacitor Overlay"
+#define AppName "RWR-X"
+#define LegacyFolder "SC Capacitor Overlay"
 #define AppExe "SC_Capacitor_Overlay.exe"
 
 [Setup]
 AppId={{A737BD14-5A13-44C5-BBFA-6A37FA93C870}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=SC Capacitor Overlay
-DefaultDirName={localappdata}\Programs\{#AppName}
+AppPublisher=RWR-X
+AppVerName=RWR-X {#AppVersion} - Advanced Combat Warning System
+DefaultDirName={localappdata}\Programs\{#LegacyFolder}
 DefaultGroupName={#AppName}
 DisableDirPage=no
 DisableProgramGroupPage=yes
@@ -18,7 +20,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=..\dist
-OutputBaseFilename=SC-Capacitor-Setup
+OutputBaseFilename=RWR-X-Setup
 SetupIconFile=..\sc_capacitor.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
@@ -33,18 +35,19 @@ SetupLogging=yes
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
 
 [Files]
+Source: "..\sc_capacitor.ico"; DestDir: "{app}"; DestName: "Orbit-Glass.ico"; Flags: ignoreversion
 Source: "..\dist\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExe}"; AppUserModelID: "SCCapacitor.GlassCockpit.Desktop"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\{#AppExe}"; AppUserModelID: "SCCapacitor.GlassCockpit.Desktop"; Tasks: desktopicon
-Name: "{autoprograms}\SC Capacitor Settings Folder"; Filename: "{localappdata}\{#AppName}"; IconFilename: "{app}\{#AppExe}"
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\Orbit-Glass.ico"; AppUserModelID: "SCCapacitor.GlassCockpit.Desktop"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; IconFilename: "{app}\Orbit-Glass.ico"; AppUserModelID: "SCCapacitor.GlassCockpit.Desktop"; Tasks: desktopicon
+Name: "{autoprograms}\RWR-X Settings Folder"; Filename: "{localappdata}\{#LegacyFolder}"; IconFilename: "{app}\Orbit-Glass.ico"
 
 [Dirs]
-Name: "{localappdata}\{#AppName}"; Flags: uninsneveruninstall
+Name: "{localappdata}\{#LegacyFolder}"; Flags: uninsneveruninstall
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "Launch SC Capacitor Overlay"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "Launch RWR-X"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: files; Name: "{app}\{#AppExe}.previous"
@@ -70,7 +73,7 @@ begin
   // type provides -- this field now needs the path typed or pasted in.
   ImportPage := CreateInputQueryPage(wpSelectDir,
     'Keep your existing settings', 'Optional: import from an older portable copy.',
-    'Already used the app? Close the old copy, then enter the folder containing its config.json and missile_ai folder. Leave blank for a new installation. Existing saved settings will not be overwritten.');
+    'Already used the app? Close the old copy, then enter the folder containing its config.json. Leave blank for a new installation. Existing saved settings will not be overwritten.');
   ImportPage.Add('Previous app folder (optional):', False);
   ImportPage.Values[0] := ExpandConstant('{param:LEGACYDIR|}');
 end;
@@ -100,7 +103,7 @@ begin
     SourceDir := Trim(ImportPage.Values[0]);
     if SourceDir <> '' then
     begin
-      MarkerPath := ExpandConstant('{localappdata}\{#AppName}\migration-source.txt');
+      MarkerPath := ExpandConstant('{localappdata}\{#LegacyFolder}\migration-source.txt');
       if not SaveStringToFile(MarkerPath, Utf8Encode(SourceDir), False) then
         MsgBox('Setup could not schedule the settings import. Your old files are unchanged.', mbError, MB_OK);
     end;

@@ -1,0 +1,109 @@
+name: Build RWR-X 3.0 preview
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "rust-preview/**"
+    paths:
+      - "rust-rewrite/**"
+      - ".github/workflows/rust-preview.yml"
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: rust-rewrite
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.85.1 --profile minimal
+      - name: Locate Windows SDK resource compiler
+        shell: pwsh
+        run: |
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/bin'
+          $rc = Get-ChildItem $sdk -Filter rc.exe -Recurse -File |
+            Where-Object { $_.Directory.Name -eq 'x64' } |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$rc) { throw 'Windows SDK resource compiler not found' }
+          "RWR_RC=$($rc.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Test Rust core
+        run: cargo +1.85.1 test --locked
+      - name: Build standalone preview
+        run: cargo +1.85.1 build --locked --release --bin rwr-x
+      - name: Stage self-contained preview and SHA-256
+        shell: pwsh
+        run: |
+          $stage = Join-Path $PWD "target/preview"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          $exe = Join-Path $stage "RWR-X-3-Preview.exe"
+          Copy-Item target/release/rwr-x.exe $exe
+          $hash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLowerInvariant()
+          "$hash  RWR-X-3-Preview.exe" | Set-Content -Encoding ascii "$exe.sha256"
+          Copy-Item PREVIEW.md "$stage/README.txt"
+          Copy-Item tools/benchmark-windows.ps1 "$stage/benchmark-windows.ps1"
+          Copy-Item PERFORMANCE.md "$stage/PERFORMANCE.md"
+      - name: Measure synthetic Rust hot paths
+        shell: pwsh
+        run: |
+          cargo +1.85.1 run --locked --release --example perf_probe -- 500000 |
+            Set-Content -Encoding utf8 target/preview/perf-probe.json
+          if ($LASTEXITCODE -ne 0) { throw 'Synthetic performance probe failed' }
+      - name: Verify native updater primitives
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "target/preview/RWR-X-3-Preview.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList "--updater-smoke" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Native updater smoke failed: $($p.ExitCode)" }
+      - name: Verify WebView startup and native HUD
+        shell: pwsh
+        run: |
+          $stage = Join-Path $PWD "target/preview"
+          $env:RWR_SMOKE_LOG = Join-Path $env:RUNNER_TEMP 'rwr-preview-smoke.log'
+          Remove-Item $env:RWR_SMOKE_LOG -ErrorAction SilentlyContinue
+          $process = Start-Process -FilePath "$stage/RWR-X-3-Preview.exe" -ArgumentList "--smoke" -WorkingDirectory $stage -PassThru
+          try {
+            if (-not $process.WaitForExit(60000)) { throw "Orbit preview did not acknowledge first paint." }
+            if ($process.ExitCode -ne 0) { throw "Orbit preview exit code $($process.ExitCode)." }
+          } finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
+            if (Test-Path $env:RWR_SMOKE_LOG) { Get-Content $env:RWR_SMOKE_LOG }
+            Remove-Item Env:RWR_SMOKE_LOG -ErrorAction SilentlyContinue
+          }
+      - name: Build isolated Windows preview installer
+        shell: pwsh
+        run: |
+          $metadata = cargo +1.85.1 metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata failed' }
+          $version = ($metadata.packages | Where-Object name -eq 'rwr-x-core').version
+          if ($version -notmatch '^3\.\d+\.\d+-alpha\.\d+$') { throw "Unexpected preview version: $version" }
+          $fileVersion = $version -replace '-alpha\.', '.'
+          $exe = Join-Path $PWD 'target/preview/RWR-X-3-Preview.exe'
+          $info = (Get-Item $exe).VersionInfo
+          $actual = "$($info.FileMajorPart).$($info.FileMinorPart).$($info.FileBuildPart).$($info.FilePrivatePart)"
+          if ($actual -ne $fileVersion -or $info.ProductVersion -ne $version) {
+            throw "Embedded executable version mismatch: $actual / $($info.ProductVersion)"
+          }
+          $compiler = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          if (!$compiler) {
+            $compiler = @(${env:ProgramFiles(x86)}, $env:ProgramFiles) |
+              ForEach-Object { Join-Path $_ 'Inno Setup 6/ISCC.exe' } |
+              Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (!$compiler) { throw 'Inno Setup 6 not found on the Windows runner' }
+          & $compiler "/DAppVersion=$version" "/DAppFileVersion=$fileVersion" "installer/setup.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed: $LASTEXITCODE" }
+          $setup = Join-Path $PWD 'target/preview/RWR-X-3-Preview-Setup.exe'
+          $hash = (Get-FileHash -Algorithm SHA256 $setup).Hash.ToLowerInvariant()
+          "$hash  RWR-X-3-Preview-Setup.exe" | Set-Content -Encoding ascii "$setup.sha256"
+      - name: Test isolated installation, upgrade guard and uninstall
+        shell: pwsh
+        run: ./installer/smoke-test.ps1
+      - name: Upload preview files
+        uses: actions/upload-artifact@v4
+        with:
+          name: RWR-X-3.0-preview-windows-x64
+          path: rust-rewrite/target/preview/
+          if-no-files-found: error
