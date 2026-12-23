@@ -10,12 +10,29 @@ fn transform(source: &str) -> String {
         .replace(r#""NOISE OUT", "FLARE"][warning]"#, r#""NOISE OUT", "FLARE", "SHIELD CRITICAL", "SHIELDS DOWN"][warning]"#)
         .replace("warning=(warning+1)%5", "warning=(warning+1)%7")
         .replace("warning % 2 ?", "[1,3,4,6].includes(warning) ?")
-        .replace("toggle() +", r#"toggle() + `<button id="shieldHud" class="toggle" style="margin-left:16px" onclick="post('shieldHud',!data.shieldHud)">Shield HUD <i></i></button>` +"#)
-        .replace("if (el(\"radarToggle\")) {", r#"if (el("shieldHud")) {
-      el("shieldHud").classList.toggle("off", !data.shieldHud);
-      el("shieldHud").setAttribute("aria-pressed", String(data.shieldHud));
-    }
-    if (el("radarToggle")) {"#)
+        .replace("HUD warnings <i>", "Hud Warnings <i>")
+        .replace("FLARE and NOISE HUD alerts require ship power.", "Controls missile, flare, noise and shield visuals. Audio settings are unchanged.")
+        .replace("  #info {grid-row:3}", r#"  #info {grid-row:3}
+  #info #updates.waiting {
+    flex: 0 0 auto;
+    color: #ffb650;
+    font-weight: 600;
+    line-height: 17px;
+    text-align: right;
+    letter-spacing: .25px;
+    text-shadow: 0 0 12px #ffa00035;
+  }
+  .overview + #info #updates.waiting {text-align: center}
+  #updates.waiting::after {
+    content: "Waiting for Star Citizen to close";
+    display: block;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    color: #ffcc84;
+  }"#)
+        .replace("    text(\"misl\",", r#"    el("updates").classList.toggle("waiting", !!data.updateWaiting);
+    text("misl","#)
         .replace("window.chrome.webview", "window.rwrBridge")
         // Preserve numeric page IDs for telemetry and HUD navigation.
         .replace("\"Capacitor\",", "null,")
@@ -59,12 +76,23 @@ pub fn smoke_html() -> String {
           !tiles.every(el => el.getBoundingClientRect().width > 0 &&
             Math.abs(el.getBoundingClientRect().top - tiles[0].getBoundingClientRect().top) < 1))
         throw new Error("Rust preview overview/navigation regression");
+      const oldWaiting = data.updateWaiting;
+      data.updateWaiting = true;
+      refresh();
+      const statusEl = main.querySelector('#updates');
+      if (getComputedStyle(statusEl).color !== "rgb(255, 182, 80)" ||
+          !getComputedStyle(statusEl, "::after").content.includes("Waiting for Star Citizen to close") ||
+          statusEl.offsetHeight > 40) throw new Error("Update waiting status regression");
+      data.updateWaiting = oldWaiting;
+      refresh();
+      if (statusEl.classList.contains("waiting")) throw new Error("Stale update hint");
       go(3);
       if (main.querySelector(".pos")) throw new Error("Legacy capacitor HUD controls present");
       if (!main.textContent.includes("SHIELDS DOWN") || !main.textContent.includes("SHIELD CRITICAL"))
         throw new Error("Missing shield previews");
       go(1);
-      if (!main.querySelector('#shieldHud')) throw new Error("Missing shield toggle");
+      if (main.querySelector('#shieldHud') || !main.textContent.includes("Hud Warnings"))
+        throw new Error("Expected one Hud Warnings switch");
       post("painted");"#,
     )
 }

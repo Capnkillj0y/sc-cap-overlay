@@ -24,7 +24,6 @@ pub struct Settings {
     pub inbound: Tone,
     pub radar_chirp: bool,
     pub hud: bool,
-    pub shield_hud: bool,
     pub volume: u8,
     pub ammo_low: [u64; 2],
     pub shield_critical_pct: u8,
@@ -39,7 +38,6 @@ impl Default for Settings {
             inbound: Tone::Inbound,
             radar_chirp: true,
             hud: true,
-            shield_hud: true,
             volume: 35,
             ammo_low: [5, 1],
             shield_critical_pct: 25,
@@ -297,7 +295,7 @@ impl Engine {
             self.tone_ship.clone_from(&f.ship);
             out.push(Event::Missile(tone));
         }
-        let hud = tone == Tone::Inbound;
+        let hud = s.hud && tone == Tone::Inbound;
         if self.missile_hud != hud {
             self.missile_hud = hud;
             out.push(Event::MissileHud(hud));
@@ -374,7 +372,7 @@ impl Engine {
             self.last.unwrap_or(ms),
         );
         let flash = self.voice.shield_flash.take();
-        let allowed = s.shield_hud && f.powered && !f.ship.is_empty() && f.shield.is_some();
+        let allowed = s.hud && f.powered && !f.ship.is_empty() && f.shield.is_some();
         if !self.shield_ship.is_empty() && (!allowed || self.shield_ship != f.ship) {
             self.shield_ship.clear();
             out.push(Event::ShieldFlash(None));

@@ -236,6 +236,8 @@ pub fn run(
     let startup_deadline = Instant::now() + Duration::from_secs(45);
     let mut next_snapshot_retry = Instant::now();
     let mut previous: Option<Arc<Value>> = None;
+    let mut waiting_for_game = false;
+    let mut previous_waiting = false;
     let mut previous_status = String::new();
     let mut last_hud = None;
     let mut next_hud_check = Instant::now();
@@ -335,7 +337,7 @@ pub fn run(
             Event::UserEvent(UiEvent::Staged(result)) => {
                 busy = false;
                 match result {
-                    Ok(p) => { update_status = "Update verified • ready to install".into(); staged = Some(p); }
+                    Ok(p) => { update_status = "Update verified".into(); staged = Some(p); }
                     Err(e) => update_status = format!("Update download failed: {e}"),
                 }
             }
@@ -347,7 +349,8 @@ pub fn run(
                 // Never pop update dialogs or restart during a running game.
                 if (offered.is_some() || staged.is_some()) && Instant::now() >= next_offer_check {
                     next_offer_check = Instant::now() + Duration::from_secs(2);
-                    if !platform::game_running() {
+                    waiting_for_game = platform::game_running();
+                    if !waiting_for_game {
                     if let Some(r)=offered.take() {
                         if confirm("RWR-X update", &format!("v{} is available. Download the verified RWR-X update?", r.version)) {
                             busy=true; update_status="Downloading update…".into(); stage_update(r);
@@ -402,8 +405,9 @@ pub fn run(
                 if let Some(current)=current {
                     let fresh=previous.as_ref().is_none_or(|p|!Arc::ptr_eq(p,&current));
                     let retry_initial = !received && Instant::now() >= next_snapshot_retry;
-                    if fresh || previous_status!=update_status || retry_initial {
+                    if fresh || previous_status!=update_status || previous_waiting!=waiting_for_game || retry_initial {
                         let mut payload=if fresh || retry_initial { (*current).clone() } else { serde_json::json!({}) };
+                        payload["updateWaiting"]=serde_json::json!(waiting_for_game);
                         payload["updates"]=serde_json::json!(update_status);
                         if previous.is_none() || retry_initial {
                             payload["releaseNotes"]=serde_json::json!(notes);
@@ -415,6 +419,7 @@ pub fn run(
                         if smoke && previous.is_none() { smoke_log("Sending first dashboard snapshot"); }
                         if webview.evaluate_script(&format!("if (window.__rwrReceive) window.__rwrReceive({payload});")).is_ok() {
                             previous=Some(current);
+                            previous_waiting=waiting_for_game;
                             previous_status.clone_from(&update_status);
                         } else {
                             // A transient WebView failure must not suppress future delivery.

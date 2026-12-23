@@ -303,11 +303,11 @@ fn both_shield_warnings_require_sustained_recovery() {
 }
 
 #[test]
-fn shield_toggle_only_mutes_visual_and_previews_use_flare_style() {
+fn hud_toggle_only_mutes_visual_and_previews_use_flare_style() {
     use rwr_x_core::hud::{Alert, Hud, HOLD_MS};
     let mut e = Engine::default();
     let mut f = frame();
-    let s = Settings { shield_hud: false, ..Settings::default() };
+    let s = Settings { hud: false, ..Settings::default() };
     feed(&mut e, &f, s, 0);
     f.shield = Some(0.2);
     let events = feed(&mut e, &f, s, 100);
@@ -323,4 +323,21 @@ fn shield_toggle_only_mutes_visual_and_previews_use_flare_style() {
         assert_eq!(hud.display(500).slots[3], Some(alert));
         assert_eq!(hud.display(HOLD_MS).slots[3], None);
     }
+}
+
+#[test]
+fn hud_switch_clears_active_missile_and_shield_visuals() {
+    let mut e = Engine::default();
+    let mut f = frame();
+    let mut s = Settings::default();
+    feed(&mut e, &f, s, 0);
+    f.missile = A::MajorFlashing;
+    f.shield = Some(0.20);
+    let on = feed(&mut e, &f, s, 100);
+    assert!(on.contains(&Event::MissileHud(true)));
+    assert!(on.contains(&Event::ShieldFlash(Some(Cue::ShieldCritical))));
+    s.hud = false;
+    let off = feed(&mut e, &f, s, 200);
+    assert!(off.contains(&Event::MissileHud(false)));
+    assert!(off.contains(&Event::ShieldFlash(None)));
 }
