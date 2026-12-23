@@ -251,7 +251,7 @@ fn controller_ticks_real_engine_and_stops_stale_feed() {
 }
 
 #[test]
-fn pull_up_waits_for_playback_and_two_seconds_of_silence() {
+fn pull_up_waits_for_playback_and_half_a_second_of_silence() {
     let dir = tempfile::tempdir().unwrap();
     let mut audio = Controller::new(Bank::new(&root(), dir.path()), MockOutput::default());
     let mut engine = Engine::default();
@@ -268,9 +268,9 @@ fn pull_up_waits_for_playback_and_two_seconds_of_silence() {
         assert_eq!(audio.output().started[ch as usize], 1);
     }
     audio.output_mut().stop(ch);
-    for t in [3100,4100,5099,5100] {
+    for t in [3100,3599,3600] {
         engine.ingest(f.clone(), s, t);
         audio.tick(&mut engine, s, t);
-        assert_eq!(audio.output().started[ch as usize], if t == 5100 { 2 } else { 1 });
+        assert_eq!(audio.output().started[ch as usize], if t == 3600 { 2 } else { 1 });
     }
 }

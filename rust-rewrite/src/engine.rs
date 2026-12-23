@@ -133,6 +133,7 @@ struct Impact {
     recovery: Option<u64>,
     danger: Option<u64>,
     finished: Option<u64>,
+    interrupted: bool,
 }
 
 impl Impact {
@@ -145,6 +146,7 @@ impl Impact {
             *self = Self { ship: f.ship.clone(), limit, ..Self::default() };
         }
         let Some(v) = f.vsi.filter(|v| v.is_finite()) else {
+            self.interrupted |= self.warned;
             self.danger = None;
             self.recovery = None;
             return;
@@ -153,6 +155,7 @@ impl Impact {
         if v <= -20.0 && seconds <= limit as f64 {
             self.danger.get_or_insert(ms);
         } else {
+            self.interrupted |= self.warned;
             self.danger = None;
         }
         if self.warned && seconds >= limit as f64 + 5.0 {
@@ -197,6 +200,7 @@ impl Engine {
             self.voice.interrupt_recovery();
             self.altitude.recovery = None;
             self.impact.recovery = None;
+            self.impact.interrupted |= self.impact.warned;
             self.impact.danger = None;
         }
         self.altitude.update(&frame, s.altitude_m, ms);
@@ -366,8 +370,8 @@ impl Engine {
         if let Some(start) = self.impact.danger {
             self.altitude.pending = false;
             // A repeat needs both sustained danger and a quiet gap after completion.
-            let repeat = ms.saturating_sub(start) >= 2000
-                && self.impact.finished.is_some_and(|end| ms.saturating_sub(end) >= 2000);
+            let repeat = (!self.impact.interrupted || ms.saturating_sub(start) >= 2000)
+                && self.impact.finished.is_some_and(|end| ms.saturating_sub(end) >= 500);
             let playing = !invalid && live == Some(Terrain::PullUp) && self.terrain_busy;
             if !playing && (!self.impact.warned || repeat) && s.volume > 0 {
                 if !invalid && live == Some(Terrain::Altitude) {
@@ -376,6 +380,7 @@ impl Engine {
                 out.push(Event::Terrain(Terrain::PullUp));
                 self.terrain_playing = Some((f.ship.clone(), Terrain::PullUp, s.impact_seconds.into()));
                 self.impact.warned = true;
+                self.impact.interrupted = false;
                 self.impact.finished = None;
             }
         } else if self.altitude.pending {
