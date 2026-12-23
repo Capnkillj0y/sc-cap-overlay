@@ -1,8 +1,7 @@
-# RWR-X 3.0.1
+# RWR-X 3.0.2
 
-## Shield HUD warnings
+## HUD and update notifications
 
-- SHIELD CRITICAL flashes amber at your configured shield threshold. SHIELDS DOWN flashes red when shields reach zero.
-- Both warnings use the same text style and position as FLARE LOW. Preview them in HUD layout.
-- Switch off Shield HUD in RWR setup to keep voice alerts only.
-- After a warning, shields must recover 15 percentage points above the critical threshold for three seconds before it can repeat. Recovery is capped at 100%. A drop from critical to zero still triggers SHIELDS DOWN once.
+- One Hud Warnings switch controls missile, flare, noise and shield visuals. Audio settings stay independent.
+- Live HUD alerts clear when ship power is off.
+- An amber message explains when an update is waiting for Star Citizen to close.
