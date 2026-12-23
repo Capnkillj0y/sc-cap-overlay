@@ -16,6 +16,27 @@ fn transform(source: &str) -> String {
       el("shieldHud").setAttribute("aria-pressed", String(data.shieldHud));
     }
     if (el("radarToggle")) {"#)
+        .replace("  #info {grid-row:3}", r#"  #info {grid-row:3}
+  #info #updates.waiting {
+    flex: 0 0 auto;
+    color: #ffb650;
+    font-weight: 600;
+    line-height: 17px;
+    text-align: right;
+    letter-spacing: .25px;
+    text-shadow: 0 0 12px #ffa00035;
+  }
+  .overview + #info #updates.waiting {text-align: center}
+  #updates.waiting::after {
+    content: "Waiting for Star Citizen to close";
+    display: block;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    color: #ffcc84;
+  }"#)
+        .replace("    text(\"misl\",", r#"    el("updates").classList.toggle("waiting", !!data.updateWaiting);
+    text("misl","#)
         .replace("window.chrome.webview", "window.rwrBridge")
         // Preserve numeric page IDs for telemetry and HUD navigation.
         .replace("\"Capacitor\",", "null,")
@@ -59,6 +80,16 @@ pub fn smoke_html() -> String {
           !tiles.every(el => el.getBoundingClientRect().width > 0 &&
             Math.abs(el.getBoundingClientRect().top - tiles[0].getBoundingClientRect().top) < 1))
         throw new Error("Rust preview overview/navigation regression");
+      const oldWaiting = data.updateWaiting;
+      data.updateWaiting = true;
+      refresh();
+      const statusEl = main.querySelector('#updates');
+      if (getComputedStyle(statusEl).color !== "rgb(255, 182, 80)" ||
+          !getComputedStyle(statusEl, "::after").content.includes("Waiting for Star Citizen to close") ||
+          statusEl.offsetHeight > 40) throw new Error("Update waiting status regression");
+      data.updateWaiting = oldWaiting;
+      refresh();
+      if (statusEl.classList.contains("waiting")) throw new Error("Stale update hint");
       go(3);
       if (main.querySelector(".pos")) throw new Error("Legacy capacitor HUD controls present");
       if (!main.textContent.includes("SHIELDS DOWN") || !main.textContent.includes("SHIELD CRITICAL"))
