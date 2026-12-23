@@ -86,13 +86,10 @@ fn real_engine_power_hud_switch_and_feed_loss() {
     );
     s.hud = false;
     hud.apply(&engine.tick(s, 100, false, |_, _| true), 100);
-    assert_eq!(
-        hud.display(100).slots,
-        [Some(Alert::Flare), None, None, None]
-    );
+    assert_eq!(hud.display(100).slots, [None; 4]);
     s.hud = true;
     f.powered = false;
-    f.missile = Annunciator::Off;
+    // Keep the inbound signal active to exercise power gating.
     engine.ingest(f.clone(), s, 200);
     hud.apply(&engine.tick(s, 200, false, |_, _| true), 200);
     assert_eq!(hud.display(200).slots, [None; 4]);
