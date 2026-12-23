@@ -87,6 +87,25 @@ try {
     $limit = [DateTime]::UtcNow.AddSeconds(120)
     while (!$updater.WaitForExit(500)) {
       if (Test-Path $failure) { throw "Legacy updater error: $(Get-Content $failure -Raw)" }
+      $updater.Refresh()
+      if ($updater.MainWindowTitle -eq 'Warning' -and $updater.MainWindowHandle -ne 0) {
+        Add-Type -AssemblyName UIAutomationClient
+        Add-Type -AssemblyName UIAutomationTypes
+        $dialog = [System.Windows.Automation.AutomationElement]::FromHandle($updater.MainWindowHandle)
+        $children = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
+        $message = ($children | ForEach-Object { $_.Current.Name }) -join ' '
+        Write-Host "Legacy helper warning: $message"
+        if ($message -notmatch '(?i)failed to remove temporary directory' -or
+            (Get-Content $manifest -Raw | ConvertFrom-Json).complete -ne $true) {
+          throw 'Unexpected v2 helper warning'
+        }
+        Assert-Hash $exe $expected
+        Assert-Hash "$exe.previous" $oldHash
+        $ok = $children | Where-Object { $_.Current.Name -eq 'OK' } | Select-Object -First 1
+        if (!$ok) { throw 'Unable to acknowledge legacy cleanup warning' }
+        $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        Write-Warning 'Legacy helper needed confirmation for temporary directory cleanup after successful swap'
+      }
       if ([DateTime]::UtcNow -ge $limit) { throw 'Legacy helper did not exit within 120 seconds' }
     }
     if ($updater.ExitCode -ne 0) { throw "Legacy helper exit code $($updater.ExitCode)" }

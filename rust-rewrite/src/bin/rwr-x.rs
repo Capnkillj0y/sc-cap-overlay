@@ -4,6 +4,12 @@
 mod desktop;
 #[cfg(windows)]
 fn main() {
+    // A v2 PyInstaller helper can pass its temporary DLL directory to us.
+    // Restore Windows defaults before loading WebView2 or spawning children.
+    unsafe { windows_sys::Win32::System::LibraryLoader::SetDllDirectoryW(std::ptr::null()); }
+    for key in ["_PYI_APPLICATION_HOME_DIR", "_PYI_ARCHIVE_FILE", "_PYI_PARENT_PROCESS_LEVEL", "PYINSTALLER_RESET_ENVIRONMENT"] {
+        std::env::remove_var(key);
+    }
     let args: Vec<_> = std::env::args_os().collect();
     if args.get(1).is_some_and(|s| s == "--credential-smoke") {
         std::process::exit(if desktop::credential_smoke().is_ok() {0} else {1});
